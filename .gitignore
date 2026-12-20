@@ -1,0 +1,27 @@
+# Godot 4
+.godot/
+*.translation
+*.import.tmp
+export_presets.cfg
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Cloned external reference / skill repos (kept locally, update via git pull inside each folder)
+reference/
+.agents/skills/nb3-pixel-character-craft/
+
+# Large raw backups / temporary outputs
+assets_raw/tmp/
+*.tmp
+*.log
