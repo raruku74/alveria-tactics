@@ -24,13 +24,15 @@ Last Updated: `2026-12-21`
 - [x] Generated HD model benchmark reference illustration: `assets_raw/tripo_3d/refs/ref_treasure_chest_01.jpg`
 - [x] Benchmarked Tripo 3D H3.0 chest (`prop_treasure_chest_01_hd.glb`: 1.25 MB / 3,890 tris / full 3-map PBR `BaseColor+MR+Normal`) in Godot 4.8 — confirmed optimal split (**Standard Quad** for 80–85% general map props, **H3.0 + Godot matte override** `metallic=0, roughness=0.86, normal=0.55` for 15–20% hero props & landmarks)
 - [x] Locked official Tripo 3D production standard & HD-2D matte material override rules in `AGENTS.md` (Section 3 Rule #7)
+- [x] Created 60-prop Alveria Continent Tripo 3D Master List (`docs/alveria_prop_master_list.md`: 47 Standard Quad + 13 H3.0 covering Ch.1 + 7 nations + Mizunagi Autonomous Territory + Free City Lagseria)
+- [x] Generated Chapter 1 Batch 2 Image-to-3D reference illustrations (`#04` Fortress Gate H3.0, `#05` Iron Brazier, `#06` Wooden Ladder, `#07` Stone Rubble Pillar) in `assets_raw/tripo_3d/refs/`
+- [x] Configured `godot_project/project.godot` for Galaxy S26 Ultra landscape (`stretch/aspect="expand"`, `handheld/orientation=4`, `import_etc2_astc=true`), scaffolded Phase 1 folders (`scripts/core/`, `data/`), and wrote `docs/android_apk_setup_and_phase1_handoff.md`
 
 ### Next Up (Phase 0 Remaining)
+- [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra
 - [ ] Connect GitHub Private repo remote (`origin`) and push `main`
-- [ ] Configure Godot 4.8 built-in Android SDK Manager & verify blank horizontal APK on Galaxy S26 Ultra
 - [ ] **Tripo 3D Pro Asset Sprint (Pro 3,000 cr by `2027-01-17`)**:
-  - Finalize 50-60 diorama props & faction landmarks checklist (Standard Quad vs H3.0 split) and batch-generate into `assets_raw/tripo_3d/` before `2027-01-17`
+  - Generate Chapter 1 Batch 2 (`#04`–`#07`) from `assets_raw/tripo_3d/refs/` and continue through the 60-prop checklist in `docs/alveria_prop_master_list.md`
 
 ### Upcoming (Phase 1 — Codex Handoff)
-- [ ] Initialize main Godot 4.8 project in `godot_project/` (`gl_compatibility`, landscape 16:9, PC mouse + Android touch)
-- [ ] Implement core SRPG battle vertical slice (`scripts/core/` separated from `scripts/presentation/`) for Chapter 1
+- [ ] Hand off to Codex 6.3 Astra Ultra using the prompt in `docs/android_apk_setup_and_phase1_handoff.md` to implement core SRPG battle vertical slice (`scripts/core/` separated from `scripts/presentation/`, 100% data-driven `data/` JSON) for Chapter 1
