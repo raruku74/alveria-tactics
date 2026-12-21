@@ -7,19 +7,24 @@ const GATE_HD_PATH: String = "res://assets/props/prop_fortress_gate_01_hd.glb"
 const BRAZIER_PATH: String = "res://assets/props/prop_iron_brazier_01.glb"
 const LADDER_PATH: String = "res://assets/props/prop_wooden_ladder_01.glb"
 const RUBBLE_PATH: String = "res://assets/props/prop_stone_rubble_pillar_01.glb"
+
+const PIXEL_SHADER_PATH: String = "res://shaders/hd2d_prop_pixel.gdshader"
+const PIXEL_TEX_DIR: String = "res://assets/props/pixel_tex/"
+const RUBBLE_SMOOTH_FIX_PATH: String = "res://assets/props/tuned_smooth/prop_stone_rubble_pillar_01_antique_smooth.png"
 const HERO_REF_PATH: String = "d:/alveria-tactics/reference/hd2d-nano-banana-3-pipeline/godot_project/assets/hero_walk_0.png"
 const ARTIFACT_DIR: String = "C:/Users/81808/.gemini/antigravity/brain/51f16e67-32db-46a1-a6bc-a167cfa332d7"
 
 var _cam: Camera3D
 var _world_env: WorldEnvironment
 var _moon_light: DirectionalLight3D
-var _studio_light: DirectionalLight3D
 var _lantern_light: OmniLight3D
 var _brazier_light: OmniLight3D
 var _hud_label: Label
-
 var _diorama_root: Node3D
-var _studio_root: Node3D
+var _pixel_shader: Shader
+
+var _prop_entries: Array[Dictionary] = []
+var _pixel_mode: bool = true
 var _capture_mode: bool = false
 
 
@@ -28,13 +33,21 @@ func _ready() -> void:
 		if arg == "--capture":
 			_capture_mode = true
 
+	_pixel_shader = load(PIXEL_SHADER_PATH) as Shader
 	_setup_environment()
 	_build_diorama_scene()
-	_build_studio_lineup()
 	_setup_camera_and_hud()
+	_apply_render_mode(_pixel_mode)
 
 	if _capture_mode:
 		call_deferred("_run_capture")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_SPACE or event.keycode == KEY_P:
+			_pixel_mode = not _pixel_mode
+			_apply_render_mode(_pixel_mode)
 
 
 func _setup_environment() -> void:
@@ -61,21 +74,13 @@ func _setup_environment() -> void:
 	_moon_light.rotation_degrees = Vector3(-42.0, -32.0, 0.0)
 	add_child(_moon_light)
 
-	_studio_light = DirectionalLight3D.new()
-	_studio_light.light_color = Color(1.0, 0.98, 0.95, 1.0)
-	_studio_light.light_energy = 0.90
-	_studio_light.shadow_enabled = true
-	_studio_light.rotation_degrees = Vector3(-36.0, 26.0, 0.0)
-	_studio_light.visible = false
-	add_child(_studio_light)
-
 
 func _create_cobble_tile_texture() -> ImageTexture:
-	var sz: int = 128
+	var sz: int = 64
 	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 4201
-	img.fill(Color(0.17, 0.18, 0.21, 1.0))
+	img.fill(Color(0.16, 0.17, 0.20, 1.0))
 
 	var rows: int = 4
 	var cols: int = 4
@@ -84,17 +89,17 @@ func _create_cobble_tile_texture() -> ImageTexture:
 	for r: int in range(rows):
 		var offset_x: int = (cell_w / 2) if (r % 2 == 1) else 0
 		for c: int in range(cols + 1):
-			var shade: float = rng.randf_range(0.32, 0.44)
+			var shade: float = rng.randf_range(0.32, 0.43)
 			var warm: float = rng.randf_range(-0.02, 0.03)
 			var col: Color = Color(shade + warm, shade + warm * 0.5, shade + 0.03, 1.0)
 			var x0: int = c * cell_w + offset_x - cell_w
 			var y0: int = r * cell_h
-			for py: int in range(y0 + 2, y0 + cell_h - 2):
-				for px: int in range(x0 + 2, x0 + cell_w - 2):
+			for py: int in range(y0 + 1, y0 + cell_h - 1):
+				for px: int in range(x0 + 1, x0 + cell_w - 1):
 					var wx: int = posmod(px, sz)
 					var wy: int = posmod(py, sz)
-					var noise: float = rng.randf_range(-0.03, 0.03)
-					var bevel: float = 0.04 if (py == y0 + 2 or px == x0 + 2) else (-0.04 if (py == y0 + cell_h - 3) else 0.0)
+					var noise: float = rng.randf_range(-0.025, 0.025)
+					var bevel: float = 0.045 if (py == y0 + 1 or px == x0 + 1) else (-0.045 if (py == y0 + cell_h - 2) else 0.0)
 					img.set_pixel(wx, wy, Color(
 						clampf(col.r + noise + bevel, 0.0, 1.0),
 						clampf(col.g + noise + bevel, 0.0, 1.0),
@@ -126,28 +131,24 @@ func _create_radial_glow_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func _apply_hd2d_matte(root_node: Node, target_roughness: float = 0.86, normal_scale: float = 0.55) -> void:
-	for child: Node in root_node.get_children():
-		if child is MeshInstance3D:
-			var mi: MeshInstance3D = child as MeshInstance3D
-			var mesh: Mesh = mi.mesh
-			if mesh != null:
-				for s: int in range(mesh.get_surface_count()):
-					var orig: Material = mi.get_active_material(s)
-					if orig is StandardMaterial3D:
-						var dup: StandardMaterial3D = (orig as StandardMaterial3D).duplicate() as StandardMaterial3D
-						dup.metallic = 0.0
-						dup.metallic_texture = null
-						dup.roughness_texture = null
-						dup.roughness = target_roughness
-						dup.metallic_specular = 0.18
-						if dup.normal_enabled:
-							dup.normal_scale = normal_scale
-						mi.set_surface_override_material(s, dup)
-		_apply_hd2d_matte(child, target_roughness, normal_scale)
+func _load_image_tex(res_path: String) -> ImageTexture:
+	var global_p: String = ProjectSettings.globalize_path(res_path)
+	if not FileAccess.file_exists(global_p):
+		return null
+	var img: Image = Image.load_from_file(global_p)
+	if img == null:
+		return null
+	return ImageTexture.create_from_image(img)
 
 
-func _spawn_prop(parent: Node3D, path: String, pos: Vector3, scl: float, rot_y_deg: float = 0.0) -> Node3D:
+func _collect_meshes(node: Node, out_list: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D:
+		out_list.append(node as MeshInstance3D)
+	for c: Node in node.get_children():
+		_collect_meshes(c, out_list)
+
+
+func _spawn_prop(parent: Node3D, prop_stem: String, path: String, pos: Vector3, scl: float, rot_y_deg: float = 0.0, smooth_override_path: String = "") -> Node3D:
 	var scn: PackedScene = load(path) as PackedScene
 	if scn == null:
 		return null
@@ -156,8 +157,67 @@ func _spawn_prop(parent: Node3D, path: String, pos: Vector3, scl: float, rot_y_d
 	inst.scale = Vector3(scl, scl, scl)
 	inst.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
 	parent.add_child(inst)
-	_apply_hd2d_matte(inst, 0.86, 0.55)
+
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(inst, meshes)
+
+	var smooth_tex_override: ImageTexture = _load_image_tex(smooth_override_path) if smooth_override_path != "" else null
+	var pixel_tex: ImageTexture = _load_image_tex(PIXEL_TEX_DIR + prop_stem + "_pixel.png")
+
+	for mi: MeshInstance3D in meshes:
+		if mi.mesh == null:
+			continue
+		for s: int in range(mi.mesh.get_surface_count()):
+			var orig: Material = mi.get_active_material(s)
+			if not (orig is StandardMaterial3D):
+				continue
+			var orig_std: StandardMaterial3D = orig as StandardMaterial3D
+
+			# 1) Smooth HD-2D Matte Material
+			var smooth_mat: StandardMaterial3D = orig_std.duplicate() as StandardMaterial3D
+			smooth_mat.metallic = 0.0
+			smooth_mat.metallic_texture = null
+			smooth_mat.roughness_texture = null
+			smooth_mat.roughness = 0.86
+			smooth_mat.metallic_specular = 0.18
+			if smooth_tex_override != null:
+				smooth_mat.albedo_texture = smooth_tex_override
+			if smooth_mat.normal_enabled:
+				smooth_mat.normal_scale = 0.55
+
+			# 2) Octopath / Triangle Strategy Pixelized Sharp-Bilinear Material
+			var pixel_mat: ShaderMaterial = ShaderMaterial.new()
+			pixel_mat.shader = _pixel_shader
+			pixel_mat.set_shader_parameter("albedo_tex", pixel_tex if pixel_tex != null else smooth_mat.albedo_texture)
+			pixel_mat.set_shader_parameter("use_sharp_bilinear", true)
+			pixel_mat.set_shader_parameter("matte_roughness", 0.86)
+			pixel_mat.set_shader_parameter("matte_specular", 0.18)
+			if orig_std.normal_enabled and orig_std.normal_texture != null:
+				pixel_mat.set_shader_parameter("use_normal_map", true)
+				pixel_mat.set_shader_parameter("normal_tex", orig_std.normal_texture)
+				pixel_mat.set_shader_parameter("normal_strength", 0.45)
+			else:
+				pixel_mat.set_shader_parameter("use_normal_map", false)
+
+			_prop_entries.append({
+				"mi": mi,
+				"surface": s,
+				"smooth_mat": smooth_mat,
+				"pixel_mat": pixel_mat,
+			})
 	return inst
+
+
+func _apply_render_mode(use_pixel: bool) -> void:
+	for entry: Dictionary in _prop_entries:
+		var mi: MeshInstance3D = entry["mi"] as MeshInstance3D
+		var surf: int = int(entry["surface"])
+		mi.set_surface_override_material(surf, entry["pixel_mat"] if use_pixel else entry["smooth_mat"])
+	if _hud_label != null:
+		if use_pixel:
+			_hud_label.text = "Alveria Tactics — [B] HD-2D PIXEL TEXTURE (128-256px + Sharp-Bilinear + Antique #07 Moss)  [Space: Toggle]"
+		else:
+			_hud_label.text = "Alveria Tactics — [A] SMOOTH 1024px MATTE (Original Tripo + Antique #07 Moss Fix)  [Space: Toggle]"
 
 
 func _make_floor_plane(parent: Node3D, cobble_tex: ImageTexture, sz: Vector2, pos: Vector3) -> void:
@@ -185,7 +245,7 @@ func _build_diorama_scene() -> void:
 	var cobble_tex: ImageTexture = _create_cobble_tile_texture()
 	_make_floor_plane(_diorama_root, cobble_tex, Vector2(12.0, 12.0), Vector3(0.0, 0.0, 0.0))
 
-	# Raised High-Ground Fortress Terrace (height = 1.0m, starts at Z = -1.25)
+	# Raised High-Ground Fortress Terrace
 	var terrace: MeshInstance3D = MeshInstance3D.new()
 	var tbox: BoxMesh = BoxMesh.new()
 	tbox.size = Vector3(10.0, 1.0, 4.0)
@@ -200,14 +260,11 @@ func _build_diorama_scene() -> void:
 	terrace.position = Vector3(0.0, 0.5, -3.25)
 	_diorama_root.add_child(terrace)
 
-	# #04 Fortress Gate v2 (H3.0) on High-Ground Terrace! (scale 3.2x -> 3.2m wide x 2.46m tall x 1.99m deep)
-	_spawn_prop(_diorama_root, GATE_HD_PATH, Vector3(0.15, 1.0, -2.55), 3.2, 0.0)
+	# All 7 Ch.1 Props
+	_spawn_prop(_diorama_root, "prop_fortress_gate_01_hd", GATE_HD_PATH, Vector3(0.15, 1.0, -2.55), 3.2, 0.0)
+	_spawn_prop(_diorama_root, "prop_wooden_ladder_01", LADDER_PATH, Vector3(-1.65, 0.0, -1.06), 1.42, 0.0)
 
-	# #06 Wooden Ladder leaning up against the 1.0m high-ground fortress wall!
-	_spawn_prop(_diorama_root, LADDER_PATH, Vector3(-1.65, 0.0, -1.06), 1.42, 0.0)
-
-	# #05 Iron Brazier on the right flank of the fortress terrace with warm OmniLight3D!
-	var brazier: Node3D = _spawn_prop(_diorama_root, BRAZIER_PATH, Vector3(2.25, 1.0, -1.75), 0.78, 0.0)
+	var brazier: Node3D = _spawn_prop(_diorama_root, "prop_iron_brazier_01", BRAZIER_PATH, Vector3(2.25, 1.0, -1.75), 0.78, 0.0)
 	if brazier != null:
 		_brazier_light = OmniLight3D.new()
 		_brazier_light.light_color = Color(1.0, 0.54, 0.18, 1.0)
@@ -234,8 +291,7 @@ func _build_diorama_scene() -> void:
 		b_halo.material_override = b_mat
 		_diorama_root.add_child(b_halo)
 
-	# #01 Lantern Post (left bridge approach) + warm OmniLight3D
-	var lantern: Node3D = _spawn_prop(_diorama_root, LANTERN_PATH, Vector3(-2.35, 0.0, 0.25), 2.0, 0.0)
+	var lantern: Node3D = _spawn_prop(_diorama_root, "prop_lantern_post_01", LANTERN_PATH, Vector3(-2.35, 0.0, 0.25), 2.0, 0.0)
 	if lantern != null:
 		_lantern_light = OmniLight3D.new()
 		_lantern_light.light_color = Color(1.0, 0.68, 0.30, 1.0)
@@ -262,16 +318,11 @@ func _build_diorama_scene() -> void:
 		l_halo.material_override = l_mat
 		_diorama_root.add_child(l_halo)
 
-	# #07 Stone Rubble Pillar (left-mid cover tile)
-	_spawn_prop(_diorama_root, RUBBLE_PATH, Vector3(-0.75, 0.0, 0.65), 1.05, 12.0)
+	_spawn_prop(_diorama_root, "prop_stone_rubble_pillar_01", RUBBLE_PATH, Vector3(-0.75, 0.0, 0.65), 1.05, 12.0, RUBBLE_SMOOTH_FIX_PATH)
+	_spawn_prop(_diorama_root, "prop_wooden_barricade_01", BARRICADE_PATH, Vector3(1.45, 0.0, 0.55), 1.0, -8.0)
+	_spawn_prop(_diorama_root, "prop_treasure_chest_01_hd", CHEST_HD_PATH, Vector3(2.30, 0.0, -0.35), 0.68, -22.0)
 
-	# #02 Wooden Barricade (right-mid defensive line)
-	_spawn_prop(_diorama_root, BARRICADE_PATH, Vector3(1.45, 0.0, 0.55), 1.0, -8.0)
-
-	# #03 Treasure Chest H3.0 (matte-tuned, tucked beside the high-ground fortress gate!)
-	_spawn_prop(_diorama_root, CHEST_HD_PATH, Vector3(2.30, 0.0, -0.35), 0.68, -22.0)
-
-	# 2D Pixel Hero Scale Reference standing on the lower stone plaza
+	# 2D Pixel Hero Scale Reference
 	if FileAccess.file_exists(HERO_REF_PATH):
 		var hero_img: Image = Image.load_from_file(HERO_REF_PATH)
 		if hero_img != null:
@@ -288,22 +339,6 @@ func _build_diorama_scene() -> void:
 			hero_spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 			hero_spr.position = Vector3(0.30, 0.0, 0.90)
 			_diorama_root.add_child(hero_spr)
-
-
-func _build_studio_lineup() -> void:
-	_studio_root = Node3D.new()
-	_studio_root.name = "StudioLineup"
-	_studio_root.visible = false
-	add_child(_studio_root)
-
-	var cobble_tex: ImageTexture = _create_cobble_tile_texture()
-	_make_floor_plane(_studio_root, cobble_tex, Vector2(12.0, 8.0), Vector3(0.0, 0.0, 0.0))
-
-	# Clean side-by-side inspection lineup of ONLY the 4 brand-new props (#04, #05, #06, #07)
-	_spawn_prop(_studio_root, GATE_HD_PATH, Vector3(-1.65, 0.0, -0.35), 2.5, 22.0)
-	_spawn_prop(_studio_root, BRAZIER_PATH, Vector3(0.45, 0.0, 0.10), 0.85, 15.0)
-	_spawn_prop(_studio_root, LADDER_PATH, Vector3(1.50, 0.0, 0.05), 1.50, -14.0)
-	_spawn_prop(_studio_root, RUBBLE_PATH, Vector3(2.55, 0.0, 0.15), 1.05, 18.0)
 
 
 func _setup_camera_and_hud() -> void:
@@ -323,41 +358,43 @@ func _setup_camera_and_hud() -> void:
 	_hud_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
 	_hud_label.add_theme_constant_override("shadow_offset_x", 2)
 	_hud_label.add_theme_constant_override("shadow_offset_y", 2)
-	_hud_label.text = "Alveria Tactics Ch.1 Diorama Check — All 7 Props (#01-#07) + Dual OmniLight3D + 2D Pixel Hero"
 	cl.add_child(_hud_label)
 
 
 func _run_capture() -> void:
+	# 1) Full 7-Prop Twilight Shot — [A] Smooth 1024px Matte (with #07 Antique Moss Fix)
+	_apply_render_mode(false)
 	for _i: int in range(8):
 		await get_tree().process_frame
+	var img_smooth_full: Image = get_viewport().get_texture().get_image()
+	img_smooth_full.save_png(ARTIFACT_DIR + "/godot_compare_smooth_twilight.png")
+	print("[CAPTURE] Saved smooth full")
 
-	# Shot 1: Chapter 1 7-Prop Twilight HD-2D Showcase
-	var img1: Image = get_viewport().get_texture().get_image()
-	var out1: String = ARTIFACT_DIR + "/godot_ch01_7props_twilight.png"
-	img1.save_png(out1)
-	print("[CAPTURE] Saved: ", out1)
-
-	# Shot 2: Studio Close-Up Lineup of New Batch 2 (#04 Gate v2, #05 Brazier, #06 Ladder, #07 Rubble)
-	_diorama_root.visible = false
-	_studio_root.visible = true
-	_world_env.environment.background_color = Color(0.18, 0.21, 0.26, 1.0)
-	_world_env.environment.ambient_light_color = Color(0.84, 0.86, 0.90, 1.0)
-	_world_env.environment.ambient_light_energy = 0.50
-	_world_env.environment.fog_enabled = false
-	_moon_light.visible = false
-	_studio_light.visible = true
-
-	_cam.fov = 30.0
-	_cam.position = Vector3(0.45, 1.75, 5.75)
-	_cam.look_at(Vector3(0.40, 0.82, -0.05), Vector3.UP)
-	_hud_label.text = "Batch 2 Studio Inspection — #04 Fortress Gate v2 | #05 Iron Brazier | #06 Wooden Ladder | #07 Stone Rubble"
-
+	# 2) Full 7-Prop Twilight Shot — [B] HD-2D Pixelized (128-256px + Sharp-Bilinear)
+	_apply_render_mode(true)
 	for _i: int in range(6):
 		await get_tree().process_frame
+	var img_pixel_full: Image = get_viewport().get_texture().get_image()
+	img_pixel_full.save_png(ARTIFACT_DIR + "/godot_compare_pixel_hd2d_twilight.png")
+	print("[CAPTURE] Saved pixel full")
 
-	var img2: Image = get_viewport().get_texture().get_image()
-	var out2: String = ARTIFACT_DIR + "/godot_batch2_4props_studio.png"
-	img2.save_png(out2)
-	print("[CAPTURE] Saved: ", out2)
+	# 3) Close-Up Zoom Shots (to build crisp Side-by-Side Smooth vs Pixel Split!)
+	_cam.fov = 26.0
+	_cam.position = Vector3(0.05, 1.78, 3.65)
+	_cam.look_at(Vector3(0.08, 0.58, 0.25), Vector3.UP)
+
+	_apply_render_mode(false)
+	_hud_label.visible = false
+	for _i: int in range(6):
+		await get_tree().process_frame
+	var img_smooth_zoom: Image = get_viewport().get_texture().get_image()
+	img_smooth_zoom.save_png(ARTIFACT_DIR + "/_tmp_smooth_zoom.png")
+
+	_apply_render_mode(true)
+	for _i: int in range(6):
+		await get_tree().process_frame
+	var img_pixel_zoom: Image = get_viewport().get_texture().get_image()
+	img_pixel_zoom.save_png(ARTIFACT_DIR + "/_tmp_pixel_zoom.png")
+	print("[CAPTURE] Saved close-up comparison pair")
 
 	get_tree().quit(0)
