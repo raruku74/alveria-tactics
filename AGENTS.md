@@ -42,9 +42,16 @@ This project (`D:\alveria-tactics`) is a personal-play **HD-2D Tactical SRPG** b
    - Commit cleanly to Git before handing off between agents, and update `PROGRESS.md` at the end of every work session.
 6. **Godot 4 Cutout Z-Sort Rule (Critical)**:
    - For all 2D `Sprite3D` / cutout cards in 3D HD-2D scenes, NEVER assign `ALPHA = 1.0` in spatial cutout shaders (which pushes meshes into the transparent queue and breaks Z-sorting). Use `if (alb.a < 0.5) discard;` with `depth_draw_opaque`.
-7. **3D Props (Tripo 3D)**:
+7. **3D Props (Tripo 3D — Official Production Standard)**:
    - Keep characters strictly 2D pixel-art `Sprite3D`.
-   - Use Tripo 3D `.glb` meshes strictly for low-poly 3D diorama props & landmarks stored in `assets_raw/tripo_3d/` (and imported/optimized into `godot_project/assets/props/`).
+   - Use Tripo 3D `.glb` meshes strictly for low-poly 3D diorama props & landmarks stored in `assets_raw/tripo_3d/` (raw masters + `refs/` Image-to-3D concept art) and imported into `godot_project/assets/props/`.
+   - **Generation Tier Split**:
+     - **Standard Quad Low-Poly (~80–85% of props)**: General battlefield & town props (`~3,500–4,000 tris`, ~400–500 KB, single `1024×1024` BaseColor texture).
+     - **H3.0 / HD Quad (~15–20% of props)**: Hero props, interactive objects (chests, altars, thrones), and major faction landmarks (gates, statues, great trees, siege engines) where close-up combat zoom benefits from `Normal` map relief (`~3,500–4,500 tris`, ~1.2–1.5 MB).
+   - **Godot 4.8 HD-2D Matte Material Override (Mandatory)**:
+     - Never leave raw Tripo PBR metallic/roughness untouched in twilight `gl_compatibility` scenes (raw metallic turns black under dark sky & causes specular glare).
+     - Apply uniform HD-2D matte override on all imported Tripo props: `metallic = 0.0`, `metallic_texture = null`, `roughness_texture = null`, `roughness = 0.86` (`0.86–0.88`), `metallic_specular = 0.18`, and for H3.0 keep `normal_scale = 0.55`.
+   - **Grid & Grounding Standard**: `1 tactical tile = 1.0 m × 1.0 m`, bottom-center grounded at `Y min = 0.0`, front facing `+Z`.
 
 ---
 
