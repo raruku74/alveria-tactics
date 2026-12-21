@@ -27,12 +27,14 @@ Last Updated: `2026-12-21`
 - [x] Created 60-prop Alveria Continent Tripo 3D Master List (`docs/alveria_prop_master_list.md`: 47 Standard Quad + 13 H3.0 covering Ch.1 + 7 nations + Mizunagi Autonomous Territory + Free City Lagseria)
 - [x] Generated Chapter 1 Batch 2 Image-to-3D reference illustrations (`#04` Fortress Gate H3.0, `#05` Iron Brazier, `#06` Wooden Ladder, `#07` Stone Rubble Pillar) in `assets_raw/tripo_3d/refs/`
 - [x] Configured `godot_project/project.godot` for Galaxy S26 Ultra landscape (`stretch/aspect="expand"`, `handheld/orientation=4`, `import_etc2_astc=true`), scaffolded Phase 1 folders (`scripts/core/`, `data/`), and wrote `docs/android_apk_setup_and_phase1_handoff.md`
+- [x] Added Image-to-3D Reference Art Standard (no thin lattices + 35–45° oblique angle) & unified `H3.0 (30 cr)` production rule to `AGENTS.md`, plus reusable `tools/inspect_glb.py`
+- [x] Imported & visually verified Chapter 1 Batch 2 (`#04` Fortress Gate v2 542 KB / 8,776 tris, `#05` Iron Brazier 475 KB / 6,422 tris, `#06` Wooden Ladder 443 KB / 5,372 tris, `#07` Stone Rubble Pillar 422 KB / 5,502 tris) in Godot 4.8 7-prop twilight diorama (`7 / 60` props done)
 
 ### Next Up (Phase 0 Remaining)
 - [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra
 - [ ] Connect GitHub Private repo remote (`origin`) and push `main`
 - [ ] **Tripo 3D Pro Asset Sprint (Pro 3,000 cr by `2027-01-17`)**:
-  - Generate Chapter 1 Batch 2 (`#04`–`#07`) from `assets_raw/tripo_3d/refs/` and continue through the 60-prop checklist in `docs/alveria_prop_master_list.md`
+  - Continue through `docs/alveria_prop_master_list.md` (`#08`–`#60`, 53 props remaining) using unified `H3.0 (30 cr)` mode & 35–45° oblique reference art
 
 ### Upcoming (Phase 1 — Codex Handoff)
 - [ ] Hand off to Codex 6.3 Astra Ultra using the prompt in `docs/android_apk_setup_and_phase1_handoff.md` to implement core SRPG battle vertical slice (`scripts/core/` separated from `scripts/presentation/`, 100% data-driven `data/` JSON) for Chapter 1

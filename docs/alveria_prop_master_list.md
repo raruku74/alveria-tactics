@@ -2,11 +2,10 @@
 
 作成日: `2026-12-21`  
 目標期限: **`2027-01-17`**（Pro 3,000 cr 消化）  
-正式ルール（`AGENTS.md` 準拠）:
-- **Standard Quad（約 80%）**: 一般戦場・街・地形小物（約 3,500〜4,000 tris / 400〜500 KB / 約 20 cr）
-- **H3.0 / HD Quad（約 20%）**: 主役ランドマーク・近接オブジェクト（約 3,500〜4,500 tris / 1.2〜1.5 MB / Normal マップ付き）
-- **Godot 4.8 必須マット補正**: 全モデル共通 `metallic = 0.0`, `metallic_texture = null`, `roughness_texture = null`, `roughness = 0.86`, `metallic_specular = 0.18`（H3.0 は `normal_scale = 0.55`）
-- **総数**: **60 個**（完了 3 個 + 残り 57 個｜内訳: Standard 47 個 / H3.0 13 個｜予想消費 **約 1,500〜1,900 cr**・リロール予備 1,000 cr 以上確保）
+正式ルール（`AGENTS.md` 準拠・実測改訂済み）:
+- **全モデル `HDモデル → H3.0 - 高速・バランス`（30 cr）統一**: スマートメッシュ（100 cr）や P1.0（35 cr）より安く高精細・超軽量（約 420〜550 KB / 3,800〜8,800 tris）。3,000 cr で最大 100 モデル生成可能！
+- **Godot 4.8 必須マット補正**: 全モデル共通 `metallic = 0.0`, `metallic_texture = null`, `roughness_texture = null`, `roughness = 0.86`, `metallic_specular = 0.18`（Normal マップ付きは `normal_scale = 0.55`）
+- **総数**: **60 個**（**完了 7 個** + 残り 53 個｜予想消費 **残り約 1,590 cr**・リロール予備 1,200 cr 以上確保）
 
 ---
 
@@ -17,10 +16,10 @@
 | 01 | `prop_lantern_post_01.glb` | 石のランタン街灯 | Standard | 1×1 (2.0x) | 第1章石橋・街の光源 | **完了** |
 | 02 | `prop_wooden_barricade_01.glb` | 木製バリケード | Standard | 1×1 (1.0x) | 第1章防衛線＆工兵設置物 | **完了** |
 | 03 | `prop_treasure_chest_01_hd.glb` | 中世の宝箱 | **H3.0** | 1×1 (0.68x) | 戦場宝箱・イベント近接 | **完了** |
-| 04 | `prop_fortress_gate_01_hd.glb` | 石造の砦門アーチ（鉄格子付き） | **H3.0** | 2×1 | **第1章最優先**・高台砦の主役門 | 次バッチ |
-| 05 | `prop_iron_brazier_01.glb` | 鉄製かがり火台（ブレイジャー） | Standard | 1×1 | **第1章最優先**・橋と砦の暖色光源 | 次バッチ |
-| 06 | `prop_wooden_ladder_01.glb` | 木製ハシゴ（高台・工兵用） | Standard | 1×1 | **第1章最優先**・高台昇降＆工兵 | 次バッチ |
-| 07 | `prop_stone_rubble_pillar_01.glb` | 崩れた石柱・瓦礫ブロック | Standard | 1×1 | **第1章最優先**・回避+20/守備+1 地形 | 次バッチ |
+| 04 | `prop_fortress_gate_01_hd.glb` | 石造の砦門アーチ（空洞＋開き木扉・厚壁版） | **H3.0** | 3×2 (3.2x) | **第1章最優先**・高台砦の主役門 | **完了** |
+| 05 | `prop_iron_brazier_01.glb` | 鉄製かがり火台（ブレイジャー） | **H3.0** | 1×1 (0.78x) | **第1章最優先**・橋と砦の暖色光源 | **完了** |
+| 06 | `prop_wooden_ladder_01.glb` | 木製ハシゴ（高台・工兵用） | **H3.0** | 1×1 (1.42x) | **第1章最優先**・高台昇降＆工兵 | **完了** |
+| 07 | `prop_stone_rubble_pillar_01.glb` | 崩れた石柱・瓦礫ブロック | **H3.0** | 1×1 (1.05x) | **第1章最優先**・回避+20/守備+1 地形（色味微調整のみ） | **完了** |
 | 08 | `prop_crate_sack_stack_01.glb` | 積み木箱＆麻袋セット | Standard | 1×1 | 砦・港・街の汎用遮蔽物 | 未着手 |
 | 09 | `prop_barrel_cart_01.glb` | 木樽＆補給荷車 | Standard | 2×1 | 街道・橋の補給隊・遮蔽物 | 未着手 |
 | 10 | `prop_weapon_rack_01.glb` | 武器ラック（剣・槍・盾立て） | Standard | 1×1 | 砦・駐屯地・キャンプ画面 | 未着手 |

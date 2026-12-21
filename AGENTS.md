@@ -45,12 +45,16 @@ This project (`D:\alveria-tactics`) is a personal-play **HD-2D Tactical SRPG** b
 7. **3D Props (Tripo 3D — Official Production Standard)**:
    - Keep characters strictly 2D pixel-art `Sprite3D`.
    - Use Tripo 3D `.glb` meshes strictly for low-poly 3D diorama props & landmarks stored in `assets_raw/tripo_3d/` (raw masters + `refs/` Image-to-3D concept art) and imported into `godot_project/assets/props/`.
-   - **Generation Tier Split**:
-     - **Standard Quad Low-Poly (~80–85% of props)**: General battlefield & town props (`~3,500–4,000 tris`, ~400–500 KB, single `1024×1024` BaseColor texture).
-     - **H3.0 / HD Quad (~15–20% of props)**: Hero props, interactive objects (chests, altars, thrones), and major faction landmarks (gates, statues, great trees, siege engines) where close-up combat zoom benefits from `Normal` map relief (`~3,500–4,500 tris`, ~1.2–1.5 MB).
+   - **Generation Mode (Verified Best Value — `H3.0` Unified)**:
+     - Always generate with **`HDモデル → H3.0 - 高速・バランス` (30 cr)** — cheaper AND higher quality than Smart Mesh (`100 cr`) or `P1.0` (`35 cr`), producing clean `~3,800–8,800 tris` meshes (`~420–550 KB` standard / `~1.3 MB` with PBR Normal map) that fit up to **100 props** within the 3,000 cr Pro budget.
+     - If a generated mesh has clean 3D shape/grounding but overly bright/saturated texture colors (e.g. neon moss), do **NOT** spend credits re-rolling — tone-match the texture for free via Python/Godot material tint.
    - **Godot 4.8 HD-2D Matte Material Override (Mandatory)**:
      - Never leave raw Tripo PBR metallic/roughness untouched in twilight `gl_compatibility` scenes (raw metallic turns black under dark sky & causes specular glare).
      - Apply uniform HD-2D matte override on all imported Tripo props: `metallic = 0.0`, `metallic_texture = null`, `roughness_texture = null`, `roughness = 0.86` (`0.86–0.88`), `metallic_specular = 0.18`, and for H3.0 keep `normal_scale = 0.55`.
+   - **Image-to-3D Reference Art Standard (Mandatory)**:
+     - Always generate Tripo 3D reference art on a pure flat `#FFFFFF` white background with zero floor plane, ground shadow, or extra debris.
+     - **NO thin iron lattices, fine grids, or wire meshes** (they melt/collapse in 3D reconstruction); keep archways cleanly hollow or use thick solid timber/stone doors and chunky silhouettes.
+     - Always use a **strong 35–45° three-quarter oblique angle** clearly revealing wall thickness, depth, and chunky side volumes so Tripo 3D never flattens the mesh.
    - **Grid & Grounding Standard**: `1 tactical tile = 1.0 m × 1.0 m`, bottom-center grounded at `Y min = 0.0`, front facing `+Z`.
 
 ---
