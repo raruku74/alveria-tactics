@@ -9,10 +9,15 @@ const LADDER_PATH: String = "res://assets/props/prop_wooden_ladder_01.glb"
 const RUBBLE_PATH: String = "res://assets/props/prop_stone_rubble_pillar_01.glb"
 
 const PIXEL_SHADER_PATH: String = "res://shaders/hd2d_prop_pixel.gdshader"
+const POST_PROCESSOR_SCRIPT := preload("res://scripts/presentation/hd2d_post_processor.gd")
 const PIXEL_TEX_DIR: String = "res://assets/props/pixel_tex/"
 const RUBBLE_SMOOTH_FIX_PATH: String = "res://assets/props/tuned_smooth/prop_stone_rubble_pillar_01_antique_smooth.png"
 const HERO_REF_PATH: String = "d:/alveria-tactics/reference/hd2d-nano-banana-3-pipeline/godot_project/assets/hero_walk_0.png"
 const ARTIFACT_DIR: String = "C:/Users/81808/.gemini/antigravity/brain/51f16e67-32db-46a1-a6bc-a167cfa332d7"
+
+var _vp_3d: SubViewport
+var _world_root: Node3D
+var _post_processor: POST_PROCESSOR_SCRIPT
 
 var _cam: Camera3D
 var _world_env: WorldEnvironment
@@ -34,10 +39,12 @@ func _ready() -> void:
 			_capture_mode = true
 
 	_pixel_shader = load(PIXEL_SHADER_PATH) as Shader
+	_setup_render_pipeline()
 	_setup_environment()
 	_build_diorama_scene()
 	_setup_camera_and_hud()
 	_apply_render_mode(_pixel_mode)
+	_update_hud()
 
 	if _capture_mode:
 		call_deferred("_run_capture")
@@ -45,9 +52,45 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_SPACE or event.keycode == KEY_P:
-			_pixel_mode = not _pixel_mode
-			_apply_render_mode(_pixel_mode)
+		match event.keycode:
+			KEY_SPACE:
+				# Phase B A/B Toggle: Post-FX OFF (Before) <-> Post-FX ON (After)
+				if _post_processor != null:
+					_post_processor.post_enabled = not _post_processor.post_enabled
+					_update_hud()
+			KEY_L:
+				# Low-Spec / Mobile Power-Saving Toggle
+				if _post_processor != null:
+					_post_processor.low_spec_mode = not _post_processor.low_spec_mode
+					_update_hud()
+			KEY_P:
+				# Keep existing Prop Texture Smooth <-> Pixel toggle intact
+				_pixel_mode = not _pixel_mode
+				_apply_render_mode(_pixel_mode)
+				_update_hud()
+
+
+func _setup_render_pipeline() -> void:
+	_vp_3d = SubViewport.new()
+	_vp_3d.name = "WorldSubViewport"
+	_vp_3d.size = Vector2i(1920, 1080)
+	_vp_3d.own_world_3d = true
+	_vp_3d.transparent_bg = false
+	_vp_3d.msaa_3d = Viewport.MSAA_DISABLED
+	_vp_3d.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	_vp_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_vp_3d)
+
+	_world_root = Node3D.new()
+	_world_root.name = "World3D"
+	_vp_3d.add_child(_world_root)
+
+	_post_processor = get_node_or_null("HD2DPostProcessor") as POST_PROCESSOR_SCRIPT
+	if _post_processor == null:
+		_post_processor = POST_PROCESSOR_SCRIPT.new()
+		_post_processor.name = "HD2DPostProcessor"
+		add_child(_post_processor)
+	_post_processor.bind_source_viewport(_vp_3d)
 
 
 func _setup_environment() -> void:
@@ -64,7 +107,7 @@ func _setup_environment() -> void:
 	env.fog_light_color = Color(0.10, 0.15, 0.27, 1.0)
 	env.fog_density = 0.018
 	_world_env.environment = env
-	add_child(_world_env)
+	_world_root.add_child(_world_env)
 
 	_moon_light = DirectionalLight3D.new()
 	_moon_light.light_color = Color(0.55, 0.70, 1.0, 1.0)
@@ -72,7 +115,7 @@ func _setup_environment() -> void:
 	_moon_light.shadow_enabled = true
 	_moon_light.shadow_bias = 0.03
 	_moon_light.rotation_degrees = Vector3(-42.0, -32.0, 0.0)
-	add_child(_moon_light)
+	_world_root.add_child(_moon_light)
 
 
 func _create_cobble_tile_texture() -> ImageTexture:
@@ -173,7 +216,6 @@ func _spawn_prop(parent: Node3D, prop_stem: String, path: String, pos: Vector3, 
 				continue
 			var orig_std: StandardMaterial3D = orig as StandardMaterial3D
 
-			# 1) Smooth HD-2D Matte Material
 			var smooth_mat: StandardMaterial3D = orig_std.duplicate() as StandardMaterial3D
 			smooth_mat.metallic = 0.0
 			smooth_mat.metallic_texture = null
@@ -185,7 +227,6 @@ func _spawn_prop(parent: Node3D, prop_stem: String, path: String, pos: Vector3, 
 			if smooth_mat.normal_enabled:
 				smooth_mat.normal_scale = 0.55
 
-			# 2) Octopath / Triangle Strategy Pixelized Sharp-Bilinear Material
 			var pixel_mat: ShaderMaterial = ShaderMaterial.new()
 			pixel_mat.shader = _pixel_shader
 			pixel_mat.set_shader_parameter("albedo_tex", pixel_tex if pixel_tex != null else smooth_mat.albedo_texture)
@@ -213,11 +254,19 @@ func _apply_render_mode(use_pixel: bool) -> void:
 		var mi: MeshInstance3D = entry["mi"] as MeshInstance3D
 		var surf: int = int(entry["surface"])
 		mi.set_surface_override_material(surf, entry["pixel_mat"] if use_pixel else entry["smooth_mat"])
-	if _hud_label != null:
-		if use_pixel:
-			_hud_label.text = "Alveria Tactics — [B] HD-2D PIXEL TEXTURE (128-256px + Sharp-Bilinear + Antique #07 Moss)  [Space: Toggle]"
+
+
+func _update_hud() -> void:
+	if _hud_label == null or _post_processor == null:
+		return
+	var post_tag: String = "[A] BEFORE (Post-FX OFF)"
+	if _post_processor.post_enabled:
+		if _post_processor.low_spec_mode:
+			post_tag = "[B-LOW] AFTER Phase B (Low-Spec 0.75x + Fast 5-Tap)"
 		else:
-			_hud_label.text = "Alveria Tactics — [A] SMOOTH 1024px MATTE (Original Tripo + Antique #07 Moss Fix)  [Space: Toggle]"
+			post_tag = "[B] AFTER Phase B (HD-2D Tilt-Shift + Bloom + Vignette + Grade)"
+	var tex_tag: String = "PixelTex" if _pixel_mode else "SmoothTex"
+	_hud_label.text = "HD2D-PhaseB | %s | %s  [Space: A/B  L: Low-Spec  P: Tex]" % [post_tag, tex_tag]
 
 
 func _make_floor_plane(parent: Node3D, cobble_tex: ImageTexture, sz: Vector2, pos: Vector3) -> void:
@@ -240,12 +289,11 @@ func _make_floor_plane(parent: Node3D, cobble_tex: ImageTexture, sz: Vector2, po
 func _build_diorama_scene() -> void:
 	_diorama_root = Node3D.new()
 	_diorama_root.name = "DioramaShowcase"
-	add_child(_diorama_root)
+	_world_root.add_child(_diorama_root)
 
 	var cobble_tex: ImageTexture = _create_cobble_tile_texture()
 	_make_floor_plane(_diorama_root, cobble_tex, Vector2(12.0, 12.0), Vector3(0.0, 0.0, 0.0))
 
-	# Raised High-Ground Fortress Terrace
 	var terrace: MeshInstance3D = MeshInstance3D.new()
 	var tbox: BoxMesh = BoxMesh.new()
 	tbox.size = Vector3(10.0, 1.0, 4.0)
@@ -260,7 +308,6 @@ func _build_diorama_scene() -> void:
 	terrace.position = Vector3(0.0, 0.5, -3.25)
 	_diorama_root.add_child(terrace)
 
-	# All 7 Ch.1 Props
 	_spawn_prop(_diorama_root, "prop_fortress_gate_01_hd", GATE_HD_PATH, Vector3(0.15, 1.0, -2.55), 3.2, 0.0)
 	_spawn_prop(_diorama_root, "prop_wooden_ladder_01", LADDER_PATH, Vector3(-1.65, 0.0, -1.06), 1.42, 0.0)
 
@@ -322,7 +369,6 @@ func _build_diorama_scene() -> void:
 	_spawn_prop(_diorama_root, "prop_wooden_barricade_01", BARRICADE_PATH, Vector3(1.45, 0.0, 0.55), 1.0, -8.0)
 	_spawn_prop(_diorama_root, "prop_treasure_chest_01_hd", CHEST_HD_PATH, Vector3(2.30, 0.0, -0.35), 0.68, -22.0)
 
-	# 2D Pixel Hero Scale Reference
 	if FileAccess.file_exists(HERO_REF_PATH):
 		var hero_img: Image = Image.load_from_file(HERO_REF_PATH)
 		if hero_img != null:
@@ -345,11 +391,13 @@ func _setup_camera_and_hud() -> void:
 	_cam = Camera3D.new()
 	_cam.fov = 36.0
 	_cam.position = Vector3(0.15, 3.65, 6.20)
-	add_child(_cam)
+	_world_root.add_child(_cam)
 	_cam.look_at(Vector3(0.05, 1.05, -0.75), Vector3.UP)
 	_cam.current = true
 
 	var cl: CanvasLayer = CanvasLayer.new()
+	cl.name = "HUDLayer"
+	cl.layer = 20
 	add_child(cl)
 	_hud_label = Label.new()
 	_hud_label.position = Vector2(28, 22)
@@ -361,40 +409,36 @@ func _setup_camera_and_hud() -> void:
 	cl.add_child(_hud_label)
 
 
+func set_phase_b_mode(post_on: bool, low_spec: bool) -> void:
+	if _post_processor != null:
+		_post_processor.post_enabled = post_on
+		_post_processor.low_spec_mode = low_spec
+	_update_hud()
+
+
 func _run_capture() -> void:
-	# 1) Full 7-Prop Twilight Shot — [A] Smooth 1024px Matte (with #07 Antique Moss Fix)
-	_apply_render_mode(false)
+	# [A] BEFORE: Phase B Post-FX OFF (exact same camera & scene baseline)
+	set_phase_b_mode(false, false)
 	for _i: int in range(8):
 		await get_tree().process_frame
-	var img_smooth_full: Image = get_viewport().get_texture().get_image()
-	img_smooth_full.save_png(ARTIFACT_DIR + "/godot_compare_smooth_twilight.png")
-	print("[CAPTURE] Saved smooth full")
+	var img_a: Image = get_viewport().get_texture().get_image()
+	img_a.save_png(ARTIFACT_DIR + "/phase_b_A_before.png")
+	print("[CAPTURE] Saved phase_b_A_before.png")
 
-	# 2) Full 7-Prop Twilight Shot — [B] HD-2D Pixelized (128-256px + Sharp-Bilinear)
-	_apply_render_mode(true)
+	# [B] AFTER: Phase B HD-2D Post-FX ON (HIGH quality)
+	set_phase_b_mode(true, false)
 	for _i: int in range(6):
 		await get_tree().process_frame
-	var img_pixel_full: Image = get_viewport().get_texture().get_image()
-	img_pixel_full.save_png(ARTIFACT_DIR + "/godot_compare_pixel_hd2d_twilight.png")
-	print("[CAPTURE] Saved pixel full")
+	var img_b: Image = get_viewport().get_texture().get_image()
+	img_b.save_png(ARTIFACT_DIR + "/phase_b_B_after_high.png")
+	print("[CAPTURE] Saved phase_b_B_after_high.png")
 
-	# 3) Close-Up Zoom Shots (to build crisp Side-by-Side Smooth vs Pixel Split!)
-	_cam.fov = 26.0
-	_cam.position = Vector3(0.05, 1.78, 3.65)
-	_cam.look_at(Vector3(0.08, 0.58, 0.25), Vector3.UP)
-
-	_apply_render_mode(false)
-	_hud_label.visible = false
+	# [B-LOW] AFTER: Phase B Low-Spec / Mobile Power-Saving Mode
+	set_phase_b_mode(true, true)
 	for _i: int in range(6):
 		await get_tree().process_frame
-	var img_smooth_zoom: Image = get_viewport().get_texture().get_image()
-	img_smooth_zoom.save_png(ARTIFACT_DIR + "/_tmp_smooth_zoom.png")
-
-	_apply_render_mode(true)
-	for _i: int in range(6):
-		await get_tree().process_frame
-	var img_pixel_zoom: Image = get_viewport().get_texture().get_image()
-	img_pixel_zoom.save_png(ARTIFACT_DIR + "/_tmp_pixel_zoom.png")
-	print("[CAPTURE] Saved close-up comparison pair")
+	var img_low: Image = get_viewport().get_texture().get_image()
+	img_low.save_png(ARTIFACT_DIR + "/phase_b_B_after_lowspec.png")
+	print("[CAPTURE] Saved phase_b_B_after_lowspec.png")
 
 	get_tree().quit(0)
