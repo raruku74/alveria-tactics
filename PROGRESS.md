@@ -32,7 +32,7 @@ Last Updated: `2026-12-22`
 - [x] Built reusable HD-2D prop texture tone-fix & pixelizer pipeline (`tools/pixelize_prop_textures.py`) + Sharp-Bilinear spatial shader (`godot_project/shaders/hd2d_prop_pixel.gdshader`), fixed `#07` moss/stone into antique tones, and rendered Smooth vs HD-2D Pixel comparison in Godot 4.8
 - [x] **HD2D-PhaseA (Approved)**: Completed full renderer/camera/texel-density/polygon/FPS audit; locked `gl_compatibility`, PC 60 FPS / Mobile 60 FPS (30 FPS power-saving allowed), deferred 32px vs 40px decision to Phase C mini-sample
 - [x] **HD2D-PhaseB (Superseded by PhaseB2 below)**: Ported renderer-independent screen-space HD-2D post-processor (`hd2d_post_process.gdshader` + Inspector-exposed `HD2DPostProcessor` with Tilt-Shift DoF, Warm Bloom, Vignette, Color Grading, Low-Spec toggle, Space A/B compare)
-- [ ] **HD2D-PhaseB2 (Implemented — Awaiting Director Approval)**: Reworked the HD-2D look around a **pixel-grid world viewport** (`prop_inspection_lab.tscn`)
+- [x] **HD2D-PhaseB2 (Approved by Director 2026-12-22, commit `765b5e7`)** — 270p PixelGrid is the official look: Reworked the HD-2D look around a **pixel-grid world viewport** (`prop_inspection_lab.tscn`)
   - World renders at ~270 lines, exact integer upscale (4x on 1080p, 5x on 1440p); backdrop, bloom, lamp glow, DoF, grade and HUD composite on top at full resolution. Compared against 360p and HD-native; `G` cycles all three
   - `hd2d_sprite_pixel.gdshader`: characters snapped so 1 sprite texel = 1 world pixel (opaque cutout, no `ALPHA`; separate shadow-only card)
   - `hd2d_band_light.gdshaderinc`: shared 3-step light ramp + near-lamp attenuation knee (fixes lantern pillar white-out); `hd2d_terrain_pixel.gdshader`: world-aligned 64 texel/m tiles (`tools/generate_terrain_pixel_tiles.py`), no more stretched bricks
@@ -40,12 +40,14 @@ Last Updated: `2026-12-22`
   - GTX 960 at 1920x1061, uncapped: 270p 1.74 ms, 270p Low-Spec 1.57 ms, HD-native 3.92 ms. **Not yet run on Galaxy S26 Ultra**
   - Before/After: `docs/screenshots/hd2d_rework/`. Re-shoot with `-- --capture=<dir>`, measure with `-- --bench`
   - Known limits: hero is still a placeholder loaded from `reference/` (absent in APK builds); pixel shimmer under camera pan is not evaluated yet; mouse/touch ray-picking must go through `HD2DPostProcessor.screen_to_world_viewport()` (written, not yet exercised)
+- [x] Upgraded `docs/alveria_prop_master_list.md` to v2: 80 new props (S 18 / A 14 / B 48 = 2,400 cr) + ~16 retake/bonus slots, sized for the 270p grid; replaces the 60-prop list
 
 ### Next Up (Phase 0 Remaining)
+- [ ] HD-2D follow-ups: foreground-frame blur layer for priority S framing props; evaluate pixel shimmer under camera pan
 - [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra
 - [ ] Connect GitHub Private repo remote (`origin`) and push `main`
 - [ ] **Tripo 3D Pro Asset Sprint (Pro 3,000 cr by `2027-01-17`)**:
-  - Continue through `docs/alveria_prop_master_list.md` (`#08`–`#60`, 53 props remaining) using unified `H3.0 (30 cr)` mode & 35–45° oblique reference art
+  - Continue through `docs/alveria_prop_master_list.md` (v2 numbering: `#08`–`#87`, 80 props remaining; start with the priority S batch `#08`–`#25`) using unified `H3.0 (30 cr)` mode & 35–45° oblique reference art
 
 ### Upcoming (Phase 1 — Codex Handoff)
 - [ ] Hand off to Codex 6.3 Astra Ultra using the prompt in `docs/android_apk_setup_and_phase1_handoff.md` to implement core SRPG battle vertical slice (`scripts/core/` separated from `scripts/presentation/`, 100% data-driven `data/` JSON) for Chapter 1
