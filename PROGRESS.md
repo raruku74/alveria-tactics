@@ -1,6 +1,6 @@
 # Alveria Tactics — Project Progress (`PROGRESS.md`)
 
-Last Updated: `2026-12-21`
+Last Updated: `2026-12-22`
 
 ## Current Phase: Phase 0 — Environment & Foundation Setup
 
@@ -31,7 +31,15 @@ Last Updated: `2026-12-21`
 - [x] Imported & visually verified Chapter 1 Batch 2 (`#04` Fortress Gate v2 542 KB / 8,776 tris, `#05` Iron Brazier 475 KB / 6,422 tris, `#06` Wooden Ladder 443 KB / 5,372 tris, `#07` Stone Rubble Pillar 422 KB / 5,502 tris) in Godot 4.8 7-prop twilight diorama (`7 / 60` props done)
 - [x] Built reusable HD-2D prop texture tone-fix & pixelizer pipeline (`tools/pixelize_prop_textures.py`) + Sharp-Bilinear spatial shader (`godot_project/shaders/hd2d_prop_pixel.gdshader`), fixed `#07` moss/stone into antique tones, and rendered Smooth vs HD-2D Pixel comparison in Godot 4.8
 - [x] **HD2D-PhaseA (Approved)**: Completed full renderer/camera/texel-density/polygon/FPS audit; locked `gl_compatibility`, PC 60 FPS / Mobile 60 FPS (30 FPS power-saving allowed), deferred 32px vs 40px decision to Phase C mini-sample
-- [ ] **HD2D-PhaseB (Implemented — Awaiting Approval)**: Ported renderer-independent screen-space HD-2D post-processor (`hd2d_post_process.gdshader` + Inspector-exposed `HD2DPostProcessor` with Tilt-Shift DoF, Warm Bloom, Vignette, Color Grading, Low-Spec toggle, Space A/B compare)
+- [x] **HD2D-PhaseB (Superseded by PhaseB2 below)**: Ported renderer-independent screen-space HD-2D post-processor (`hd2d_post_process.gdshader` + Inspector-exposed `HD2DPostProcessor` with Tilt-Shift DoF, Warm Bloom, Vignette, Color Grading, Low-Spec toggle, Space A/B compare)
+- [ ] **HD2D-PhaseB2 (Implemented — Awaiting Director Approval)**: Reworked the HD-2D look around a **pixel-grid world viewport** (`prop_inspection_lab.tscn`)
+  - World renders at ~270 lines, exact integer upscale (4x on 1080p, 5x on 1440p); backdrop, bloom, lamp glow, DoF, grade and HUD composite on top at full resolution. Compared against 360p and HD-native; `G` cycles all three
+  - `hd2d_sprite_pixel.gdshader`: characters snapped so 1 sprite texel = 1 world pixel (opaque cutout, no `ALPHA`; separate shadow-only card)
+  - `hd2d_band_light.gdshaderinc`: shared 3-step light ramp + near-lamp attenuation knee (fixes lantern pillar white-out); `hd2d_terrain_pixel.gdshader`: world-aligned 64 texel/m tiles (`tools/generate_terrain_pixel_tiles.py`), no more stretched bricks
+  - Painted twilight backdrop on its own layer (only the far distance and the bottom lip blur), valley mist, pixel flame + sparks, 1 px ink contour, low curtain wall
+  - GTX 960 at 1920x1061, uncapped: 270p 1.74 ms, 270p Low-Spec 1.57 ms, HD-native 3.92 ms. **Not yet run on Galaxy S26 Ultra**
+  - Before/After: `docs/screenshots/hd2d_rework/`. Re-shoot with `-- --capture=<dir>`, measure with `-- --bench`
+  - Known limits: hero is still a placeholder loaded from `reference/` (absent in APK builds); pixel shimmer under camera pan is not evaluated yet; mouse/touch ray-picking must go through `HD2DPostProcessor.screen_to_world_viewport()` (written, not yet exercised)
 
 ### Next Up (Phase 0 Remaining)
 - [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra

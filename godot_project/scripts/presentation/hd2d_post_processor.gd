@@ -1,188 +1,330 @@
 class_name HD2DPostProcessor
 extends CanvasLayer
 
-## Reusable renderer-independent HD-2D screen-space post-processing layer.
-## Exposes all Tilt-Shift DoF, Warm Bloom, Vignette, Color Grading, and Low-Spec controls
-## in the Godot Inspector for identical output on PC (gl_compatibility) and Android Mobile.
+## Reusable HD-2D compositor (PC gl_compatibility / Android identical).
+##
+## The 3D world is rendered into a SubViewport whose pixels are an exact integer multiple of
+## the screen's pixels ("pixel grid"), then backdrop, bloom, lamp glow, depth of field, grading
+## and UI are layered on top at full HD resolution.
 
-const POST_SHADER_PATH: String = "res://shaders/hd2d_post_process.gdshader"
+signal quality_changed
+
+enum GrainMode {
+	PIXEL_270,  ## ~270 lines. 1 sprite texel == 1 world pixel. Production default.
+	PIXEL_360,  ## ~360 lines. Finer world, sprites shrink to stay pixel-perfect.
+	HD_NATIVE,  ## Full-resolution world with pixel-art textures (comparison).
+}
+
+const POST_SHADER: Shader = preload("res://shaders/hd2d_post_process.gdshader")
+const BLUR_SHADER: Shader = preload("res://shaders/hd2d_bloom_blur.gdshader")
+const BACKDROP_SHADER: Shader = preload("res://shaders/hd2d_backdrop.gdshader")
+const NOISE_TEX: Texture2D = preload("res://assets/terrain/noise_fbm_256.png")
+const MAX_GLOWS: int = 4
 
 @export_group("Master")
 @export var post_enabled: bool = true:
 	set(v):
 		post_enabled = v
 		_sync_shader_params()
+@export var grain_mode: GrainMode = GrainMode.PIXEL_270:
+	set(v):
+		grain_mode = v
+		_sync_viewport_scale()
+		_sync_shader_params()
+		quality_changed.emit()
 
 @export_group("Low-Spec / Mobile")
 @export var low_spec_mode: bool = false:
 	set(v):
 		low_spec_mode = v
-		_sync_shader_params()
 		_sync_viewport_scale()
+		_sync_shader_params()
+		quality_changed.emit()
+## Only used by HD_NATIVE; the pixel grid modes are already 1/16 of the screen's pixels.
 @export_range(0.5, 1.0, 0.05) var low_spec_render_scale: float = 0.75:
 	set(v):
 		low_spec_render_scale = v
 		_sync_viewport_scale()
 
-@export_group("Tilt-Shift DoF")
-@export_range(0.0, 1.0, 0.01) var dof_strength: float = 0.85:
+@export_group("Backdrop")
+@export var backdrop_enabled: bool = true:
+	set(v):
+		backdrop_enabled = v
+		_sync_shader_params()
+## Screen height (0 = top) where the valley fog line sits.
+@export_range(0.05, 0.6, 0.005) var backdrop_horizon: float = 0.235:
+	set(v):
+		backdrop_horizon = v
+		_sync_shader_params()
+@export var backdrop_pan: Vector2 = Vector2.ZERO:
+	set(v):
+		backdrop_pan = v
+		_sync_shader_params()
+
+@export_group("Depth of Field")
+@export_range(0.0, 1.0, 0.01) var dof_strength: float = 0.8:
 	set(v):
 		dof_strength = v
 		_sync_shader_params()
-@export_range(0.2, 0.8, 0.01) var dof_focus_center: float = 0.56:
+@export_range(0.0, 6.0, 0.1) var dof_backdrop_blur: float = 1.2:
 	set(v):
-		dof_focus_center = v
+		dof_backdrop_blur = v
 		_sync_shader_params()
-@export_range(0.05, 0.45, 0.01) var dof_focus_half_width: float = 0.22:
+@export_range(0.7, 1.0, 0.01) var dof_bottom_start: float = 0.92:
 	set(v):
-		dof_focus_half_width = v
+		dof_bottom_start = v
 		_sync_shader_params()
-@export_range(0.05, 0.40, 0.01) var dof_transition: float = 0.22:
+@export_range(0.0, 16.0, 0.5) var dof_bottom_radius: float = 6.0:
 	set(v):
-		dof_transition = v
-		_sync_shader_params()
-@export_range(0.5, 10.0, 0.1) var dof_blur_radius: float = 5.4:
-	set(v):
-		dof_blur_radius = v
+		dof_bottom_radius = v
 		_sync_shader_params()
 
-@export_group("Warm Bloom")
-@export_range(0.0, 1.5, 0.01) var bloom_strength: float = 0.62:
+@export_group("Bloom")
+@export_range(0.0, 2.0, 0.01) var bloom_strength: float = 0.7:
 	set(v):
 		bloom_strength = v
 		_sync_shader_params()
-@export_range(0.4, 1.0, 0.01) var bloom_threshold: float = 0.86:
+@export_range(0.3, 1.0, 0.01) var bloom_threshold: float = 0.72:
 	set(v):
 		bloom_threshold = v
 		_sync_shader_params()
-@export_range(0.05, 0.4, 0.01) var bloom_soft_knee: float = 0.14:
-	set(v):
-		bloom_soft_knee = v
-		_sync_shader_params()
-@export_range(0.0, 1.0, 0.01) var bloom_warm_bias: float = 0.65:
+@export_range(0.0, 1.0, 0.01) var bloom_warm_bias: float = 0.6:
 	set(v):
 		bloom_warm_bias = v
 		_sync_shader_params()
-@export_range(0.5, 4.0, 0.05) var bloom_radius: float = 1.65:
+@export_range(0.0, 2.0, 0.01) var lamp_glow_strength: float = 1.0:
 	set(v):
-		bloom_radius = v
+		lamp_glow_strength = v
 		_sync_shader_params()
 
 @export_group("Vignette")
-@export_range(0.0, 1.0, 0.01) var vignette_strength: float = 0.42:
+@export_range(0.0, 1.0, 0.01) var vignette_strength: float = 0.48:
 	set(v):
 		vignette_strength = v
 		_sync_shader_params()
-@export_range(0.1, 0.9, 0.01) var vignette_inner: float = 0.40:
-	set(v):
-		vignette_inner = v
-		_sync_shader_params()
-@export_range(0.3, 1.4, 0.01) var vignette_outer: float = 0.92:
-	set(v):
-		vignette_outer = v
-		_sync_shader_params()
-@export var vignette_color: Color = Color(0.025, 0.035, 0.075, 1.0):
+@export var vignette_color: Color = Color(0.030, 0.028, 0.080):
 	set(v):
 		vignette_color = v
 		_sync_shader_params()
 
 @export_group("Color Grading")
-@export_range(0.0, 1.0, 0.01) var grade_strength: float = 0.75:
+@export_range(0.0, 1.0, 0.01) var grade_strength: float = 1.0:
 	set(v):
 		grade_strength = v
 		_sync_shader_params()
-@export_range(0.5, 1.6, 0.01) var exposure: float = 0.99:
+@export_range(0.5, 1.8, 0.01) var exposure: float = 1.0:
 	set(v):
 		exposure = v
 		_sync_shader_params()
-@export_range(0.7, 1.4, 0.01) var contrast: float = 1.07:
+@export_range(0.7, 1.4, 0.01) var contrast: float = 1.10:
 	set(v):
 		contrast = v
 		_sync_shader_params()
-@export_range(0.5, 1.5, 0.01) var saturation: float = 1.04:
+@export_range(0.5, 1.5, 0.01) var saturation: float = 1.05:
 	set(v):
 		saturation = v
 		_sync_shader_params()
-@export var shadow_tint: Color = Color(0.94, 0.96, 1.03, 1.0):
+@export var shadow_tint: Color = Color(0.96, 0.95, 1.05):
 	set(v):
 		shadow_tint = v
 		_sync_shader_params()
-@export var highlight_tint: Color = Color(1.04, 0.99, 0.91, 1.0):
+@export var highlight_tint: Color = Color(1.05, 1.0, 0.93):
 	set(v):
 		highlight_tint = v
+		_sync_shader_params()
+## Palette steps per channel on the pixel grid (0 = off).
+@export_range(0.0, 64.0, 1.0) var color_levels: float = 30.0:
+	set(v):
+		color_levels = v
 		_sync_shader_params()
 
 var _rect: ColorRect
 var _mat: ShaderMaterial
 var _source_viewport: SubViewport
+var _backdrop_vp: SubViewport
+var _backdrop_mat: ShaderMaterial
+var _bloom_vps: Array[SubViewport] = []
+var _bloom_mats: Array[ShaderMaterial] = []
+var _glows: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	layer = 10
+	_backdrop_mat = ShaderMaterial.new()
+	_backdrop_mat.shader = BACKDROP_SHADER
+	_backdrop_mat.set_shader_parameter("noise_tex", NOISE_TEX)
+	_backdrop_vp = _make_pass_viewport("Backdrop", _backdrop_mat)
+
+	for i: int in range(3):
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = BLUR_SHADER
+		m.set_shader_parameter("u_pass", i)
+		if i > 0:
+			m.set_shader_parameter("source_tex", _bloom_vps[i - 1].get_texture())
+		_bloom_mats.append(m)
+		_bloom_vps.append(_make_pass_viewport("Bloom%d" % i, m))
+
+	_mat = ShaderMaterial.new()
+	_mat.shader = POST_SHADER
+	_mat.set_shader_parameter("backdrop_tex", _backdrop_vp.get_texture())
+	_mat.set_shader_parameter("bloom_tex", _bloom_vps[2].get_texture())
 	_rect = ColorRect.new()
 	_rect.name = "PostProcessRect"
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mat = ShaderMaterial.new()
-	_mat.shader = load(POST_SHADER_PATH) as Shader
 	_rect.material = _mat
 	add_child(_rect)
-	_sync_shader_params()
-	get_viewport().size_changed.connect(_sync_viewport_scale)
 
-
-func bind_source_viewport(vp: SubViewport) -> void:
-	_source_viewport = vp
-	if _mat != null and _source_viewport != null:
-		_mat.set_shader_parameter("source_tex", _source_viewport.get_texture())
+	get_window().size_changed.connect(_sync_viewport_scale)
 	_sync_viewport_scale()
 	_sync_shader_params()
 
 
-func _sync_viewport_scale() -> void:
-	if _source_viewport == null or not is_inside_tree():
+func bind_source_viewport(vp: SubViewport) -> void:
+	_source_viewport = vp
+	if vp != null and _mat != null:
+		_mat.set_shader_parameter("source_tex", vp.get_texture())
+		_bloom_mats[0].set_shader_parameter("source_tex", vp.get_texture())
+	_sync_viewport_scale()
+	_sync_shader_params()
+
+
+func is_pixel_grid() -> bool:
+	return grain_mode != GrainMode.HD_NATIVE
+
+
+## Registers a world-space lamp that gets a soft HD glow (max 4 on screen).
+func add_glow(world_pos: Vector3, radius: float, color: Color, energy: float) -> void:
+	if _glows.size() < MAX_GLOWS:
+		_glows.append({"pos": world_pos, "radius": radius, "color": color, "energy": energy})
+
+
+## Converts a root-canvas position (mouse / touch) to world-SubViewport pixels for ray picking.
+func screen_to_world_viewport(canvas_pos: Vector2) -> Vector2:
+	if _source_viewport == null:
+		return canvas_pos
+	var uv: Vector2 = canvas_pos / get_viewport().get_visible_rect().size
+	return uv * _source_uv_scale() * Vector2(_source_viewport.size)
+
+
+func _process(_delta: float) -> void:
+	if _source_viewport == null or _mat == null:
 		return
-	var root_sz: Vector2i = get_viewport().get_visible_rect().size
-	if root_sz.x <= 0 or root_sz.y <= 0:
-		root_sz = Vector2i(1920, 1080)
-	var scale_factor: float = low_spec_render_scale if (post_enabled and low_spec_mode) else 1.0
-	var target_sz: Vector2i = Vector2i(
-		maxi(320, int(round(float(root_sz.x) * scale_factor))),
-		maxi(180, int(round(float(root_sz.y) * scale_factor)))
-	)
-	if _source_viewport.size != target_sz:
-		_source_viewport.size = target_sz
-	if _mat != null:
-		# Normalize texel size against 1080p reference height so blur stays visually identical across scales/devices
-		var ref_scale: float = float(target_sz.y) / 1080.0
-		_mat.set_shader_parameter(
-			"u_texel_size",
-			Vector2(ref_scale / float(target_sz.x), ref_scale / float(target_sz.y))
-		)
+	var cam: Camera3D = _source_viewport.get_camera_3d()
+	if cam == null:
+		return
+	var pos: PackedVector4Array = PackedVector4Array()
+	var col: PackedVector3Array = PackedVector3Array()
+	var t: float = float(Time.get_ticks_msec()) * 0.001
+	var visible_px: Vector2 = Vector2(_source_viewport.size) * _source_uv_scale()
+	for i: int in range(_glows.size()):
+		var g: Dictionary = _glows[i]
+		var wp: Vector3 = g["pos"]
+		if cam.is_position_behind(wp):
+			continue
+		var uv: Vector2 = cam.unproject_position(wp) / visible_px
+		var flick: float = 0.95 + 0.03 * sin(t * 7.1 + float(i) * 2.0) + 0.02 * sin(t * 13.7 + float(i))
+		var c: Color = g["color"]
+		pos.append(Vector4(uv.x, uv.y, float(g["radius"]), float(g["energy"]) * flick * lamp_glow_strength))
+		col.append(Vector3(c.r, c.g, c.b))
+	_mat.set_shader_parameter("u_glow_count", pos.size())
+	pos.resize(MAX_GLOWS)
+	col.resize(MAX_GLOWS)
+	_mat.set_shader_parameter("u_glow_pos", pos)
+	_mat.set_shader_parameter("u_glow_color", col)
+
+
+func _make_pass_viewport(vp_name: String, mat: ShaderMaterial) -> SubViewport:
+	var vp: SubViewport = SubViewport.new()
+	vp.name = vp_name
+	vp.disable_3d = true
+	vp.size = Vector2i(240, 135)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var r: ColorRect = ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.material = mat
+	vp.add_child(r)
+	add_child(vp)
+	return vp
+
+
+func _window_px() -> Vector2i:
+	var px: Vector2i = get_window().size if is_inside_tree() else Vector2i(1920, 1080)
+	return px if (px.x > 0 and px.y > 0) else Vector2i(1920, 1080)
+
+
+## Whole number of screen pixels covered by one world pixel (4 on 1080p, 5 on the S26 Ultra's 1440p).
+func pixel_scale() -> int:
+	match grain_mode:
+		GrainMode.PIXEL_270:
+			return maxi(1, roundi(float(_window_px().y) / 270.0))
+		GrainMode.PIXEL_360:
+			return maxi(1, roundi(float(_window_px().y) / 360.0))
+	return 1
+
+
+func _source_uv_scale() -> Vector2:
+	if not is_pixel_grid():
+		return Vector2.ONE
+	return Vector2(_window_px()) / (Vector2(_source_viewport.size) * float(pixel_scale()))
+
+
+func _sync_viewport_scale() -> void:
+	if _source_viewport == null or _mat == null or not is_inside_tree():
+		return
+	var win: Vector2i = _window_px()
+	var target: Vector2i
+	if is_pixel_grid():
+		target = Vector2i((Vector2(win) / float(pixel_scale())).ceil())
+	else:
+		target = Vector2i(Vector2(win) * (low_spec_render_scale if low_spec_mode else 1.0))
+	if _source_viewport.size != target:
+		_source_viewport.size = target
+
+	var aspect: float = float(win.x) / float(win.y)
+	var bloom_h: int = 90 if low_spec_mode else 135
+	var bloom_size: Vector2i = Vector2i(roundi(float(bloom_h) * aspect), bloom_h)
+	for i: int in range(_bloom_vps.size()):
+		_bloom_vps[i].size = bloom_size
+		_bloom_mats[i].set_shader_parameter("u_texel", Vector2.ONE / Vector2(bloom_size))
+	_backdrop_vp.size = Vector2i(roundi(270.0 * aspect), 270)
+	_backdrop_mat.set_shader_parameter("u_grid", Vector2(_backdrop_vp.size))
+
+	_mat.set_shader_parameter("u_source_size", Vector2(target))
+	_mat.set_shader_parameter("u_source_uv_scale", _source_uv_scale())
+	_mat.set_shader_parameter("u_aspect", aspect)
 
 
 func _sync_shader_params() -> void:
 	if _mat == null:
 		return
-	_mat.set_shader_parameter("u_post_enabled", post_enabled)
-	_mat.set_shader_parameter("u_low_spec", low_spec_mode)
-	_mat.set_shader_parameter("u_dof_strength", dof_strength)
-	_mat.set_shader_parameter("u_dof_focus_center", dof_focus_center)
-	_mat.set_shader_parameter("u_dof_focus_half_width", dof_focus_half_width)
-	_mat.set_shader_parameter("u_dof_transition", dof_transition)
-	_mat.set_shader_parameter("u_dof_blur_radius", dof_blur_radius)
-	_mat.set_shader_parameter("u_bloom_strength", bloom_strength)
-	_mat.set_shader_parameter("u_bloom_threshold", bloom_threshold)
-	_mat.set_shader_parameter("u_bloom_soft_knee", bloom_soft_knee)
-	_mat.set_shader_parameter("u_bloom_warm_bias", bloom_warm_bias)
-	_mat.set_shader_parameter("u_bloom_radius", bloom_radius)
-	_mat.set_shader_parameter("u_vignette_strength", vignette_strength)
-	_mat.set_shader_parameter("u_vignette_inner", vignette_inner)
-	_mat.set_shader_parameter("u_vignette_outer", vignette_outer)
-	_mat.set_shader_parameter("u_vignette_color", Vector3(vignette_color.r, vignette_color.g, vignette_color.b))
-	_mat.set_shader_parameter("u_grade_strength", grade_strength)
-	_mat.set_shader_parameter("u_exposure", exposure)
-	_mat.set_shader_parameter("u_contrast", contrast)
-	_mat.set_shader_parameter("u_saturation", saturation)
-	_mat.set_shader_parameter("u_shadow_tint", Vector3(shadow_tint.r, shadow_tint.g, shadow_tint.b))
-	_mat.set_shader_parameter("u_highlight_tint", Vector3(highlight_tint.r, highlight_tint.g, highlight_tint.b))
+	_backdrop_mat.set_shader_parameter("u_horizon", backdrop_horizon)
+	_backdrop_mat.set_shader_parameter("u_pan", backdrop_pan)
+	_bloom_mats[0].set_shader_parameter("u_threshold", bloom_threshold)
+	_bloom_mats[0].set_shader_parameter("u_warm_bias", bloom_warm_bias)
+	var params: Dictionary = {
+		"u_pixel_grid": is_pixel_grid(),
+		"u_post_enabled": post_enabled,
+		"u_low_spec": low_spec_mode,
+		"u_has_backdrop": backdrop_enabled,
+		"u_dof_strength": dof_strength,
+		"u_dof_backdrop_blur": dof_backdrop_blur,
+		"u_dof_bottom_start": dof_bottom_start,
+		"u_dof_bottom_radius": dof_bottom_radius,
+		"u_bloom_strength": bloom_strength,
+		"u_vignette_strength": vignette_strength,
+		"u_vignette_color": _rgb(vignette_color),
+		"u_grade_strength": grade_strength,
+		"u_exposure": exposure,
+		"u_contrast": contrast,
+		"u_saturation": saturation,
+		"u_shadow_tint": _rgb(shadow_tint),
+		"u_highlight_tint": _rgb(highlight_tint),
+		"u_color_levels": color_levels,
+	}
+	for key: String in params:
+		_mat.set_shader_parameter(key, params[key])
+
+
+func _rgb(c: Color) -> Vector3:
+	return Vector3(c.r, c.g, c.b)
