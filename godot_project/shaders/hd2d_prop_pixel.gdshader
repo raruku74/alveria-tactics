@@ -23,16 +23,41 @@ uniform vec4 emit_color : source_color = vec4(1.0, 0.72, 0.34, 1.0);
 uniform float emit_energy = 1.0;
 uniform float emit_threshold : hint_range(0.0, 1.0) = 0.35;
 
+// Battle-map options (all neutral by default)
+uniform float moss_fix : hint_range(0.0, 1.0) = 0.0;       // neon Tripo moss -> dark olive
+uniform vec4 cloth_tint : source_color = vec4(1.0, 1.0, 1.0, 0.0); // a > 0: dye bright, unsaturated texels (banners)
+uniform float cloth_wave = 0.0;                             // metres; flaps the free edges of a hanging cloth
+uniform float water_clip_y = -1000.0;                       // hides submerged parts from the mirrored water camera
+uniform float cutaway = 0.0;                                // 0..1 pixel dissolve so a landmark never hides the chosen tile
+
 #include "hd2d_sharp_sample.gdshaderinc"
 #include "hd2d_band_light.gdshaderinc"
 
 varying vec3 v_world;
+varying vec3 v_local;
 
 void vertex() {
+	v_local = VERTEX;
+	if (cloth_wave > 0.0) {
+		float hang = smoothstep(0.86, 0.25, VERTEX.y) * step(0.24, VERTEX.y) * step(0.0, VERTEX.z + 0.012);
+		float phase = TIME * 2.6 + VERTEX.x * 9.0 - VERTEX.y * 7.0;
+		VERTEX.z += (sin(phase) + 0.4 * sin(phase * 1.9)) * cloth_wave * hang * smoothstep(0.015, 0.06, abs(VERTEX.x));
+	}
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
+	if (CAMERA_POSITION_WORLD.y < water_clip_y && v_world.y < water_clip_y + 0.01) {
+		discard;
+	}
+	if (cutaway > 0.0) {
+		ivec2 c = ivec2(mod(FRAGCOORD.xy, 4.0));
+		int x = c.x ^ c.y;
+		int b = ((x & 1) << 3) | ((c.y & 1) << 2) | (x & 2) | ((c.y & 2) >> 1);
+		if ((float(b) + 0.5) / 16.0 < cutaway) {
+			discard;
+		}
+	}
 	vec3 col = use_sharp_bilinear ? sample_sharp(albedo_tex, UV, 1.0) : texture(albedo_tex, UV, -0.7).rgb;
 	if (joint_contrast > 0.0) {
 		// Unsharp against a coarser mip: mortar, cracks and plank gaps get darker, faces stay flat.
@@ -42,7 +67,20 @@ void fragment() {
 		col *= clamp(pow(ratio, joint_contrast), 0.30, 1.45);
 	}
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, tex_saturation);
-	ALBEDO = col * albedo_tint.rgb;
+	if (moss_fix > 0.0) {
+		float green = smoothstep(0.02, 0.14, col.g - max(col.r * 0.96, col.b));
+		float l = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(col, vec3(0.34, 0.42, 0.20) * l * 1.05, green * moss_fix);
+	}
+	vec3 tint = albedo_tint.rgb;
+	if (cloth_tint.a > 0.0) {
+		float hi = max(col.r, max(col.g, col.b));
+		float lo = min(col.r, min(col.g, col.b));
+		float cloth = smoothstep(0.42, 0.58, lo) * (1.0 - smoothstep(0.10, 0.25, hi - lo));
+		float fold = sin(v_local.x * 42.0 + sin(v_local.y * 9.0) * 0.9 + TIME * 1.1);
+		tint = mix(tint, cloth_tint.rgb * (0.80 + 0.16 * step(-0.35, fold) + 0.16 * step(0.55, fold)), cloth * cloth_tint.a);
+	}
+	ALBEDO = col * tint;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	if (use_normal_map) {

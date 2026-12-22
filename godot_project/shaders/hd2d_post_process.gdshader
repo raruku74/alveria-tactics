@@ -24,6 +24,18 @@ uniform float u_dof_strength = 0.8;
 uniform float u_dof_backdrop_blur = 1.6;  // backdrop texels
 uniform float u_dof_bottom_start = 0.92;
 uniform float u_dof_bottom_radius = 5.0;  // 1080p pixels
+uniform float u_dof_top_end = 0.0;        // 0 = off; tilt-shift band at the top of the frame
+uniform float u_dof_top_radius = 4.0;
+uniform vec2 u_scroll = vec2(0.0);        // sub-pixel camera remainder in world pixels (pixel-snapped camera)
+
+// Foreground frame layer (already blurred, premultiplied alpha)
+uniform sampler2D foreground_tex : filter_linear, repeat_disable, hint_default_transparent;
+uniform float u_foreground_opacity = 0.0;
+
+// Evening light shafts from an off-screen sun
+uniform float u_shaft_strength = 0.0;
+uniform vec2 u_shaft_origin = vec2(-0.15, -0.35);
+uniform vec3 u_shaft_color = vec3(1.0, 0.62, 0.40);
 
 // 2) Bloom + lamp glow
 uniform float u_bloom_strength = 0.55;
@@ -49,7 +61,7 @@ uniform float u_color_levels = 28.0; // 0 = off; gentle palette reduction with a
 uniform float u_dither = 0.20;
 
 vec4 world_sharp(vec2 uv) {
-	vec2 suv = uv * u_source_uv_scale;
+	vec2 suv = uv * u_source_uv_scale + u_scroll / u_source_size;
 	if (!u_pixel_grid) {
 		return texture(source_tex, suv);
 	}
@@ -66,7 +78,7 @@ vec4 world_blur(vec2 uv, float radius) {
 	for (int i = 0; i < taps; i++) {
 		float a = float(i) * 2.399963;
 		float r = sqrt((float(i) + 0.5) / float(taps));
-		acc += texture(source_tex, clamp(uv + vec2(cos(a), sin(a)) * r * px, vec2(0.0), vec2(1.0)) * u_source_uv_scale);
+		acc += texture(source_tex, clamp(uv + vec2(cos(a), sin(a)) * r * px, vec2(0.0), vec2(1.0)) * u_source_uv_scale + u_scroll / u_source_size);
 	}
 	return acc / float(taps);
 }
@@ -107,12 +119,16 @@ void fragment() {
 		COLOR = vec4(w.rgb + u_clear_color * (1.0 - w.a), 1.0);
 	} else {
 		if (u_pixel_grid && u_color_levels > 1.0) {
-			float d = bayer4(floor(uv * u_source_uv_scale * u_source_size)) * u_dither;
+			float d = bayer4(floor(uv * u_source_uv_scale * u_source_size + u_scroll)) * u_dither;
 			w.rgb = floor(w.rgb * u_color_levels + 0.5 + d) / u_color_levels;
 		}
 		float lip = smoothstep(u_dof_bottom_start, 1.0, uv.y) * u_dof_strength;
 		if (lip > 0.01) {
 			w = mix(w, world_blur(uv, u_dof_bottom_radius * lip), smoothstep(0.0, 0.35, lip));
+		}
+		float crest = (1.0 - smoothstep(0.0, max(u_dof_top_end, 0.001), uv.y)) * u_dof_strength * step(0.001, u_dof_top_end);
+		if (crest > 0.01) {
+			w = mix(w, world_blur(uv, u_dof_top_radius * crest), smoothstep(0.0, 0.35, crest));
 		}
 		vec3 col = w.rgb + backdrop(uv) * (1.0 - clamp(w.a, 0.0, 1.0));
 
@@ -122,7 +138,19 @@ void fragment() {
 			float r2 = dot(d, d);
 			light += u_glow_color[i] * u_glow_pos[i].w * (exp(-r2 * 14.0) * 0.45 + exp(-r2 * 2.6) * 0.20);
 		}
+		if (u_shaft_strength > 0.0) {
+			vec2 sd = (uv - u_shaft_origin) * vec2(u_aspect, 1.0);
+			float ang = atan(sd.y, sd.x);
+			float ray = sin(ang * 31.0 + TIME * 0.05) * 0.5 + sin(ang * 53.0 - TIME * 0.035 + 1.3) * 0.32 + sin(ang * 97.0 + 0.7) * 0.18;
+			ray = smoothstep(-0.10, 0.85, ray) * (1.0 - smoothstep(0.55, 1.75, length(sd)));
+			light += u_shaft_color * ray * u_shaft_strength;
+		}
 		col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * exp(-light); // screen-style add: glow can never clip to flat white
+
+		if (u_foreground_opacity > 0.0) {
+			vec4 fg = texture(foreground_tex, uv) * u_foreground_opacity;
+			col = fg.rgb + col * (1.0 - fg.a);
+		}
 
 		col = grade(col);
 		float vig = smoothstep(u_vignette_inner, u_vignette_outer, length((uv - 0.5) * vec2(1.0, 0.9)));

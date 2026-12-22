@@ -31,7 +31,8 @@ void vertex() {
 	vec4 cz = PROJECTION_MATRIX * VIEW_MATRIX * vec4(upright, 1.0);
 	vec2 half_vp = VIEWPORT_SIZE * 0.5;
 	vec2 a_px = floor((ca.xy / ca.w) * half_vp + half_vp + 0.5) - half_vp; // snap from the corner: odd sizes stay aligned
-	float n = max(1.0, floor(abs(cr.x / cr.w - ca.x / ca.w) * half_vp.x + 0.5));
+	float ratio = abs(cr.x / cr.w - ca.x / ca.w) * half_vp.x;
+	float n = ratio < 0.62 ? 0.5 : max(1.0, floor(ratio + 0.5)); // zoomed-out map view: exactly every 2nd texel
 	float up_sign = sign(cu.y / cu.w - ca.y / ca.w); // render targets may be Y-flipped
 	vec2 ndc = (a_px + vec2(px.x, px.y * up_sign) * n) / half_vp;
 

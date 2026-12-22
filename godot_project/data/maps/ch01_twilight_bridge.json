@@ -1,0 +1,293 @@
+{
+  "schema_version": "1.0",
+  "map_id": "ch01_twilight_bridge",
+  "display_name": "第1章（序章）夕暮れの石橋と高台の砦",
+  "status": "approved_baseline_v1",
+  "story_binding_note": "Data-driven baseline map. Names, factions, dialogues, chest rewards, and reinforcement flags can be swapped in JSON once Chapter 1 script is finalized.",
+  "dimensions": {
+    "width": 15,
+    "height": 12,
+    "tile_size_m": 1.0,
+    "elevation_step_m": 1.0,
+    "coord_contract": "x=0..14 (West->East, +X), y=0..11 (North/Fortress->South/Start, +Z). Tile center in Godot 3D world is Vector3(x + 0.5, elevation * elevation_step_m, y + 0.5)."
+  },
+  "objectives": {
+    "victory": {
+      "type": "defeat_boss",
+      "target_unit_id": "ch01_boss",
+      "summary": "高台の敵将（シールド3枚）を撃破"
+    },
+    "defeat": {
+      "type": "protagonist_fallen",
+      "target_unit_id": "protag_sword",
+      "summary": "主人公の撃破"
+    },
+    "rewind_uses": 3
+  },
+  "tile_legend": {
+    "C": {
+      "terrain": "cliff",
+      "elevation": 0,
+      "passable": { "infantry": false, "cavalry": false, "flier": false },
+      "move_cost": 99,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "V": {
+      "terrain": "valley_river",
+      "elevation": -1,
+      "passable": { "infantry": false, "cavalry": false, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "0": {
+      "terrain": "road",
+      "elevation": 0,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "m": {
+      "terrain": "forest",
+      "elevation": 0,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 2,
+      "cavalry_move_cost": 3,
+      "avoid_bonus": 20,
+      "def_bonus": 1
+    },
+    "b": {
+      "terrain": "stone_bridge",
+      "elevation": 0,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "s": {
+      "terrain": "stairs",
+      "elevation": 0.5,
+      "connects_elevations": [0, 1],
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "1": {
+      "terrain": "courtyard",
+      "elevation": 1,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "M": {
+      "terrain": "forest",
+      "elevation": 1,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 2,
+      "cavalry_move_cost": 3,
+      "avoid_bonus": 20,
+      "def_bonus": 1
+    },
+    "P": {
+      "terrain": "pillar",
+      "elevation": 1,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 20,
+      "def_bonus": 1
+    },
+    "R": {
+      "terrain": "supply_cart_obstacle",
+      "elevation": 1,
+      "passable": { "infantry": false, "cavalry": false, "flier": true },
+      "move_cost": 99,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "B": {
+      "terrain": "destructible_barricade",
+      "elevation": 1,
+      "passable": { "infantry": false, "cavalry": false, "flier": true },
+      "move_cost": 99,
+      "destructible_hp": 15,
+      "becomes_tile_on_destroy": "1",
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "W": {
+      "terrain": "fortress_wall",
+      "elevation": 2,
+      "passable": { "infantry": false, "cavalry": false, "flier": true },
+      "move_cost": 99,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "S": {
+      "terrain": "stairs",
+      "elevation": 1.5,
+      "connects_elevations": [1, 2],
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "L": {
+      "terrain": "wooden_ladder",
+      "elevation": 1.5,
+      "connects_elevations": [1, 2],
+      "passable": { "infantry": true, "cavalry": false, "flier": true },
+      "move_cost": 2,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "2": {
+      "terrain": "rampart",
+      "elevation": 2,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "T": {
+      "terrain": "corner_turret",
+      "elevation": 2,
+      "passable": { "infantry": false, "cavalry": false, "flier": false },
+      "move_cost": 99,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "G": {
+      "terrain": "fortress_gate",
+      "elevation": 2,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 10,
+      "def_bonus": 1
+    },
+    "F": {
+      "terrain": "fort_throne",
+      "elevation": 2,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 20,
+      "def_bonus": 2,
+      "heal_pct_turn_start": 20
+    },
+    "K": {
+      "terrain": "treasure_chest",
+      "elevation": 2,
+      "passable": { "infantry": true, "cavalry": true, "flier": true },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0,
+      "chest_id": "chest_east_01"
+    }
+  },
+  "grid_rows": [
+    "CCT222222222TCC",
+    "CC22222F222K2CC",
+    "CCT2222G2222TCC",
+    "CCWWWWWSWWWLWCC",
+    "CC1R111111111CC",
+    "CC11P1111BP11CC",
+    "CCM111111111MCC",
+    "VVVVVVsssVVVVVV",
+    "VVVVVVbbbVVVVVV",
+    "VVVVVVbbbVVVVVV",
+    "CCm000000000mCC",
+    "CC00000000000CC"
+  ],
+  "chests": [
+    {
+      "chest_id": "chest_east_01",
+      "x": 11,
+      "y": 1,
+      "locked": false,
+      "reward_item_id": "armorslayer_or_bullion_provisional",
+      "note": "Provisional reward; swap per Chapter 1 story balance"
+    }
+  ],
+  "player_spawns": [
+    { "unit_id": "protag_sword",  "name": "主人公(仮)", "class_id": "lord",         "weapon_id": "iron_sword", "x": 7, "y": 10 },
+    { "unit_id": "ally_lance",    "name": "槍兵(仮)",   "class_id": "soldier",      "weapon_id": "iron_lance", "x": 6, "y": 10 },
+    { "unit_id": "ally_armor_axe","name": "重装斧(仮)", "class_id": "armor_knight", "weapon_id": "iron_axe",   "x": 8, "y": 10 },
+    { "unit_id": "ally_archer",   "name": "弓使い(仮)", "class_id": "archer",       "weapon_id": "iron_bow",   "x": 6, "y": 11 },
+    { "unit_id": "ally_mage",     "name": "魔道士(仮)", "class_id": "mage",         "weapon_id": "fire_tome",  "x": 7, "y": 11 },
+    { "unit_id": "ally_cleric",   "name": "僧侶(仮)",   "class_id": "cleric",       "weapon_id": "heal_staff", "x": 8, "y": 11 }
+  ],
+  "enemies": [
+    { "unit_id": "e_a1_axe",     "name": "敵斧兵",   "class_id": "fighter",      "weapon_id": "iron_axe",   "x": 6,  "y": 6, "ai": "squad_linked", "squad_id": "squad_a" },
+    { "unit_id": "e_a2_sword",   "name": "敵剣兵",   "class_id": "myrmidon",     "weapon_id": "iron_sword", "x": 8,  "y": 6, "ai": "squad_linked", "squad_id": "squad_a" },
+    { "unit_id": "e_a3_lance",   "name": "前衛隊長", "class_id": "soldier",      "weapon_id": "iron_lance", "x": 7,  "y": 5, "ai": "squad_linked", "squad_id": "squad_a", "skills": ["adjacent_guard"] },
+
+    { "unit_id": "e_b1_armor",   "name": "門番重装", "class_id": "armor_knight", "weapon_id": "iron_lance", "x": 7,  "y": 4, "ai": "squad_linked", "squad_id": "squad_b", "break_immune": true },
+    { "unit_id": "e_b2_sword",   "name": "敵剣兵",   "class_id": "mercenary",    "weapon_id": "iron_sword", "x": 5,  "y": 4, "ai": "squad_linked", "squad_id": "squad_b" },
+    { "unit_id": "e_b3_axe",     "name": "敵斧兵",   "class_id": "fighter",      "weapon_id": "iron_axe",   "x": 9,  "y": 4, "ai": "squad_linked", "squad_id": "squad_b" },
+
+    { "unit_id": "e_h1_archer",  "name": "高台弓兵", "class_id": "archer",       "weapon_id": "iron_bow",   "x": 4,  "y": 2, "ai": "guard",        "squad_id": "high_west" },
+    { "unit_id": "e_h2_mage",    "name": "高台魔導", "class_id": "mage",         "weapon_id": "wind_tome",  "x": 10, "y": 2, "ai": "guard",        "squad_id": "high_east" },
+
+    { "unit_id": "e_g1_lance",   "name": "護衛槍兵", "class_id": "soldier",      "weapon_id": "steel_lance","x": 6,  "y": 1, "ai": "formation_hold","squad_id": "boss_guard", "skills": ["adjacent_boost"] },
+    { "unit_id": "e_g2_cleric",  "name": "護衛僧侶", "class_id": "cleric",       "weapon_id": "heal_staff", "x": 8,  "y": 1, "ai": "objective_heal","squad_id": "boss_guard" },
+    {
+      "unit_id": "ch01_boss",
+      "name": "砦の敵将(仮)",
+      "class_id": "general_or_captain_provisional",
+      "weapon_id": "steel_axe",
+      "x": 7,
+      "y": 1,
+      "is_boss": true,
+      "ai": "formation_hold",
+      "squad_id": "boss_guard",
+      "shields": 3,
+      "shield_weaknesses": ["sword", "fire", "combat_art"],
+      "telegraphed_ultimate_art": {
+        "art_id": "boss_cleave_smash",
+        "name": "破砕の大薙ぎ(仮)",
+        "telegraph_turns": 1,
+        "cancel_on_shield_break": true,
+        "target_pattern": "front_3_tiles"
+      }
+    }
+  ],
+  "reinforcements": {
+    "enabled": false,
+    "same_turn_action": false,
+    "dialogue_telegraph_only": true,
+    "note": "Hook reserved for Chapter 1 story script; never act on spawn turn."
+  },
+  "props": [
+    { "id": "gate_main",     "glb": "prop_fortress_gate_01_hd.glb",     "x": 7.0,  "y": 2.0,  "elevation": 2.0, "rot_y_deg": 0,   "scale": 3.0,  "role": "landmark" },
+    { "id": "turret_nw",     "glb": "prop_fortress_corner_turret_01.glb","x": 2.0, "y": 2.0,  "elevation": 1.0, "rot_y_deg": 0,   "scale": 3.5,  "role": "landmark" },
+    { "id": "turret_ne",     "glb": "prop_fortress_corner_turret_01.glb","x": 12.0,"y": 2.0,  "elevation": 1.0, "rot_y_deg": 180, "scale": 3.5,  "role": "landmark" },
+    { "id": "buttress_w",    "glb": "prop_wall_buttress_01.glb",        "x": 5.0,  "y": 3.25, "elevation": 1.0, "rot_y_deg": 0,   "scale": 1.8,  "role": "wall_detail" },
+    { "id": "buttress_e",    "glb": "prop_wall_buttress_01.glb",        "x": 9.0,  "y": 3.25, "elevation": 1.0, "rot_y_deg": 0,   "scale": 1.8,  "role": "wall_detail" },
+    { "id": "ladder_east",   "glb": "prop_wooden_ladder_01.glb",        "x": 11.0, "y": 3.35, "elevation": 1.0, "rot_y_deg": 0,   "scale": 1.45, "role": "gameplay_ladder" },
+    { "id": "chest_east",    "glb": "prop_treasure_chest_01_hd.glb",    "x": 11.0, "y": 1.0,  "elevation": 2.0, "rot_y_deg": 0,   "scale": 0.68, "role": "gameplay_chest" },
+    { "id": "banner_boss_w", "glb": "prop_enemy_war_banner_01.glb",     "x": 5.8,  "y": 0.3,  "elevation": 2.0, "rot_y_deg": 10,  "scale": 2.2,  "tint": "#9E2A2B", "role": "boss_marker" },
+    { "id": "banner_boss_e", "glb": "prop_enemy_war_banner_01.glb",     "x": 8.2,  "y": 0.3,  "elevation": 2.0, "rot_y_deg": -10, "scale": 2.2,  "tint": "#9E2A2B", "role": "boss_marker" },
+    { "id": "brazier_boss_w","glb": "prop_iron_brazier_01.glb",         "x": 6.1,  "y": 1.6,  "elevation": 2.0, "rot_y_deg": 0,   "scale": 0.78, "light": "fire", "role": "boss_light" },
+    { "id": "brazier_boss_e","glb": "prop_iron_brazier_01.glb",         "x": 7.9,  "y": 1.6,  "elevation": 2.0, "rot_y_deg": 0,   "scale": 0.78, "light": "fire", "role": "boss_light" },
+    { "id": "pillar_w",      "glb": "prop_stone_rubble_pillar_01.glb",  "x": 4.0,  "y": 5.0,  "elevation": 1.0, "rot_y_deg": 15,  "scale": 1.05, "role": "gameplay_cover" },
+    { "id": "pillar_e",      "glb": "prop_stone_rubble_pillar_01.glb",  "x": 10.0, "y": 5.0,  "elevation": 1.0, "rot_y_deg": -20, "scale": 1.05, "role": "gameplay_cover" },
+    { "id": "cart_courtyard","glb": "prop_barrel_cart_01.glb",          "x": 3.0,  "y": 4.0,  "elevation": 1.0, "rot_y_deg": 28,  "scale": 1.5,  "role": "gameplay_obstacle" },
+    { "id": "barricade_e",   "glb": "prop_wooden_barricade_01.glb",     "x": 9.0,  "y": 5.0,  "elevation": 1.0, "rot_y_deg": 0,   "scale": 1.05, "role": "gameplay_destructible" },
+    { "id": "bridge_arch_w", "glb": "prop_bridge_arch_pier_01.glb",     "x": 5.65, "y": 8.0,  "elevation": -1.4,"rot_y_deg": 90,  "scale": 2.6,  "role": "bridge_structure" },
+    { "id": "bridge_arch_e", "glb": "prop_bridge_arch_pier_01.glb",     "x": 8.35, "y": 8.0,  "elevation": -1.4,"rot_y_deg": 90,  "scale": 2.6,  "role": "bridge_structure" },
+    { "id": "parapet_w1",    "glb": "prop_bridge_parapet_01.glb",       "x": 5.55, "y": 8.0,  "elevation": 0.0, "rot_y_deg": 90,  "scale": 1.0,  "role": "bridge_edge" },
+    { "id": "parapet_w2",    "glb": "prop_bridge_parapet_01.glb",       "x": 5.55, "y": 9.0,  "elevation": 0.0, "rot_y_deg": 90,  "scale": 1.0,  "role": "bridge_edge" },
+    { "id": "parapet_e1",    "glb": "prop_stone_parapet_wall_01.glb",   "x": 8.45, "y": 8.0,  "elevation": 0.0, "rot_y_deg": 90,  "scale": 1.0,  "role": "bridge_edge" },
+    { "id": "parapet_e2",    "glb": "prop_bridge_parapet_01.glb",       "x": 8.45, "y": 9.0,  "elevation": 0.0, "rot_y_deg": 90,  "scale": 1.0,  "role": "bridge_edge" },
+    { "id": "lantern_w",     "glb": "prop_lantern_post_01.glb",         "x": 5.3,  "y": 9.4,  "elevation": 0.0, "rot_y_deg": 0,   "scale": 1.9,  "light": "lamp", "role": "bridge_light" },
+    { "id": "lantern_e",     "glb": "prop_lantern_post_01.glb",         "x": 8.7,  "y": 9.4,  "elevation": 0.0, "rot_y_deg": 180, "scale": 1.9,  "light": "lamp", "role": "bridge_light" },
+    { "id": "boulder_w",     "glb": "prop_mossy_boulder_01.glb",        "x": 3.4,  "y": 8.2,  "elevation": -1.1,"rot_y_deg": 25,  "scale": 1.5,  "role": "river_detail" },
+    { "id": "boulder_e",     "glb": "prop_mossy_boulder_01.glb",        "x": 10.8, "y": 8.4,  "elevation": -1.1,"rot_y_deg": -40, "scale": 1.6,  "role": "river_detail" },
+    { "id": "cliff_w1",      "glb": "prop_cliff_face_01.glb",           "x": 1.2,  "y": 5.0,  "elevation": 0.0, "rot_y_deg": 90,  "scale": 2.2,  "role": "cliff_edge" },
+    { "id": "cliff_e1",      "glb": "prop_cliff_face_01.glb",           "x": 12.8, "y": 5.0,  "elevation": 0.0, "rot_y_deg": -90, "scale": 2.2,  "role": "cliff_edge" },
+    { "id": "frame_branch_l","glb": "prop_frame_dead_branch_01.glb",    "x": 0.5,  "y": 11.4, "elevation": 1.2, "rot_y_deg": 20,  "scale": 2.2,  "role": "foreground_frame" }
+  ]
+}

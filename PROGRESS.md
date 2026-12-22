@@ -1,6 +1,6 @@
 # Alveria Tactics — Project Progress (`PROGRESS.md`)
 
-Last Updated: `2026-12-22`
+Last Updated: `2026-12-23`
 
 ## Current Phase: Phase 0 — Environment & Foundation Setup
 
@@ -41,9 +41,17 @@ Last Updated: `2026-12-22`
   - Before/After: `docs/screenshots/hd2d_rework/`. Re-shoot with `-- --capture=<dir>`, measure with `-- --bench`
   - Known limits: hero is still a placeholder loaded from `reference/` (absent in APK builds); pixel shimmer under camera pan is not evaluated yet; mouse/touch ray-picking must go through `HD2DPostProcessor.screen_to_world_viewport()` (written, not yet exercised)
 - [x] Upgraded `docs/alveria_prop_master_list.md` to v2: 80 new props (S 18 / A 14 / B 48 = 2,400 cr) + ~16 retake/bonus slots, sized for the 270p grid; replaces the 60-prop list
+- [x] **Chapter 1 3D Diorama (`2026-12-23`, awaiting Director review)** — `godot_project/scenes/ch01_diorama/ch01_diorama.tscn` (launch by path; `project.godot` main scene unchanged)
+  - Terrain, 17 GLB types / 28 placements and tile data are built from `data/maps/ch01_twilight_bridge.json` at load (read-only). Screenshots: `docs/screenshots/ch01_diorama/`
+  - **(a) Foreground layer**: `diorama_foreground.gd` renders `#16` dead branch in its own small world, lens-blurred by `HD2DPostProcessor`. It must stay a separate world: shadowed omni lights blank out secondary viewports that share the world in `gl_compatibility`
+  - **(b) Shimmer**: camera snaps to whole world pixels, the sub-pixel remainder is scrolled at full resolution (`scroll_px`). Strongly flickering pixels in a slow pan: 4.89% -> 0.21% (horizontal), 8.76% -> 0.84% (vertical)
+  - **(c) Tile picking**: `(x, y)`, terrain, tier and height difference on the HUD. Synthetic mouse/touch events over 4 views: 0 wrong at 1920x1080 (1,983 points), 1600x900 (1,984), 1872x864 (2,199); 13% of points are really behind higher ground and select that tile
+  - GTX 960, 1920x1080, uncapped: 5.1-6.0 ms (168-196 fps), Low-Spec 2.1-2.4 ms (424-470 fps). S26 Ultra ratio checked in a PC window only, **not yet run on the device**
+  - Re-run with `-- --capture=<dir>`, `--bench`, `--shimmer=<dir>`, `--picktest`. Keys: 1-4 views, L low-spec, K pixel snap, Space post on/off, H HUD
+  - Presentation-only offsets from the JSON (`LAYOUT_FIX` in `diorama_prop_placer.gd`): the gate stands on the wall row (z 3.62, elev 1.0) instead of tile row 2 / elev 2, where it hid the boss tile and covered (6,2)/(8,2); bridge arches lowered below the deck; parapets and lanterns moved onto kerbs outside the 3 walkable tiles; small nudges to turrets, buttresses, ladder, braziers, banners, cart, boulders, cliffs
+  - Known limits: hero is still the placeholder from `reference/`; no enemies/units yet; no sound
 
 ### Next Up (Phase 0 Remaining)
-- [ ] HD-2D follow-ups: foreground-frame blur layer for priority S framing props; evaluate pixel shimmer under camera pan
 - [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra
 - [ ] Connect GitHub Private repo remote (`origin`) and push `main`
 - [ ] **Tripo 3D Pro Asset Sprint (Pro 3,000 cr by `2027-01-17`)**:

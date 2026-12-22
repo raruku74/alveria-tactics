@@ -17,6 +17,7 @@ enum GrainMode {
 
 const POST_SHADER: Shader = preload("res://shaders/hd2d_post_process.gdshader")
 const BLUR_SHADER: Shader = preload("res://shaders/hd2d_bloom_blur.gdshader")
+const FOREGROUND_SHADER: Shader = preload("res://shaders/hd2d_foreground_blur.gdshader")
 const BACKDROP_SHADER: Shader = preload("res://shaders/hd2d_backdrop.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/terrain/noise_fbm_256.png")
 const MAX_GLOWS: int = 4
@@ -77,6 +78,42 @@ const MAX_GLOWS: int = 4
 @export_range(0.0, 16.0, 0.5) var dof_bottom_radius: float = 6.0:
 	set(v):
 		dof_bottom_radius = v
+		_sync_shader_params()
+
+## Height of the tilt-shift band at the top of the frame (0 = off).
+@export_range(0.0, 0.5, 0.01) var dof_top_end: float = 0.0:
+	set(v):
+		dof_top_end = v
+		_sync_shader_params()
+@export_range(0.0, 16.0, 0.5) var dof_top_radius: float = 4.0:
+	set(v):
+		dof_top_radius = v
+		_sync_shader_params()
+
+@export_group("Foreground Frame")
+## Opacity of the blurred framing layer (needs bind_foreground_viewport()).
+@export_range(0.0, 1.0, 0.01) var foreground_opacity: float = 1.0:
+	set(v):
+		foreground_opacity = v
+		_sync_shader_params()
+## Lens blur radius in 1080p pixels.
+@export_range(0.0, 60.0, 1.0) var foreground_blur: float = 22.0:
+	set(v):
+		foreground_blur = v
+		_sync_viewport_scale()
+
+@export_group("Light Shafts")
+@export_range(0.0, 1.0, 0.01) var shaft_strength: float = 0.0:
+	set(v):
+		shaft_strength = v
+		_sync_shader_params()
+@export var shaft_origin: Vector2 = Vector2(-0.15, -0.35):
+	set(v):
+		shaft_origin = v
+		_sync_shader_params()
+@export var shaft_color: Color = Color(1.0, 0.62, 0.40):
+	set(v):
+		shaft_color = v
 		_sync_shader_params()
 
 @export_group("Bloom")
@@ -146,6 +183,17 @@ var _backdrop_mat: ShaderMaterial
 var _bloom_vps: Array[SubViewport] = []
 var _bloom_mats: Array[ShaderMaterial] = []
 var _glows: Array[Dictionary] = []
+var _foreground_vp: SubViewport
+var _foreground_blur_vp: SubViewport
+var _foreground_mat: ShaderMaterial
+
+## Remainder (in world pixels) of a pixel-snapped camera. The world image is shifted by it at full
+## resolution, so slow pans stay smooth while the low-res world never re-rasterises.
+var scroll_px: Vector2 = Vector2.ZERO:
+	set(v):
+		scroll_px = v
+		if _mat != null:
+			_mat.set_shader_parameter("u_scroll", v)
 
 
 func _ready() -> void:
@@ -189,6 +237,20 @@ func bind_source_viewport(vp: SubViewport) -> void:
 	_sync_shader_params()
 
 
+## Registers a transparent SubViewport holding only the framing props; it is lens-blurred as a whole.
+func bind_foreground_viewport(vp: SubViewport) -> void:
+	_foreground_vp = vp
+	if _foreground_blur_vp == null:
+		_foreground_mat = ShaderMaterial.new()
+		_foreground_mat.shader = FOREGROUND_SHADER
+		_foreground_blur_vp = _make_pass_viewport("ForegroundBlur", _foreground_mat)
+		_foreground_blur_vp.transparent_bg = true
+	_foreground_mat.set_shader_parameter("source_tex", vp.get_texture())
+	_mat.set_shader_parameter("foreground_tex", _foreground_blur_vp.get_texture())
+	_sync_viewport_scale()
+	_sync_shader_params()
+
+
 func is_pixel_grid() -> bool:
 	return grain_mode != GrainMode.HD_NATIVE
 
@@ -204,7 +266,15 @@ func screen_to_world_viewport(canvas_pos: Vector2) -> Vector2:
 	if _source_viewport == null:
 		return canvas_pos
 	var uv: Vector2 = canvas_pos / get_viewport().get_visible_rect().size
-	return uv * _source_uv_scale() * Vector2(_source_viewport.size)
+	return uv * _source_uv_scale() * Vector2(_source_viewport.size) + scroll_px
+
+
+## Inverse of screen_to_world_viewport(): where a world-SubViewport pixel lands on the root canvas.
+func world_viewport_to_screen(world_px: Vector2) -> Vector2:
+	if _source_viewport == null:
+		return world_px
+	var uv: Vector2 = (world_px - scroll_px) / (_source_uv_scale() * Vector2(_source_viewport.size))
+	return uv * get_viewport().get_visible_rect().size
 
 
 func _process(_delta: float) -> void:
@@ -222,7 +292,7 @@ func _process(_delta: float) -> void:
 		var wp: Vector3 = g["pos"]
 		if cam.is_position_behind(wp):
 			continue
-		var uv: Vector2 = cam.unproject_position(wp) / visible_px
+		var uv: Vector2 = (cam.unproject_position(wp) - scroll_px) / visible_px
 		var flick: float = 0.95 + 0.03 * sin(t * 7.1 + float(i) * 2.0) + 0.02 * sin(t * 13.7 + float(i))
 		var c: Color = g["color"]
 		pos.append(Vector4(uv.x, uv.y, float(g["radius"]), float(g["energy"]) * flick * lamp_glow_strength))
@@ -290,6 +360,14 @@ func _sync_viewport_scale() -> void:
 	_backdrop_vp.size = Vector2i(roundi(270.0 * aspect), 270)
 	_backdrop_mat.set_shader_parameter("u_grid", Vector2(_backdrop_vp.size))
 
+	if _foreground_vp != null:
+		var fg_h: int = 180 if low_spec_mode else 270
+		var fg_size: Vector2i = Vector2i(roundi(float(fg_h) * aspect), fg_h)
+		_foreground_vp.size = fg_size
+		_foreground_blur_vp.size = fg_size
+		_foreground_mat.set_shader_parameter("u_radius", Vector2(foreground_blur / (1080.0 * aspect), foreground_blur / 1080.0))
+		_foreground_mat.set_shader_parameter("u_taps", 16 if low_spec_mode else 40)
+
 	_mat.set_shader_parameter("u_source_size", Vector2(target))
 	_mat.set_shader_parameter("u_source_uv_scale", _source_uv_scale())
 	_mat.set_shader_parameter("u_aspect", aspect)
@@ -311,6 +389,12 @@ func _sync_shader_params() -> void:
 		"u_dof_backdrop_blur": dof_backdrop_blur,
 		"u_dof_bottom_start": dof_bottom_start,
 		"u_dof_bottom_radius": dof_bottom_radius,
+		"u_dof_top_end": dof_top_end,
+		"u_dof_top_radius": dof_top_radius,
+		"u_foreground_opacity": foreground_opacity if _foreground_vp != null else 0.0,
+		"u_shaft_strength": shaft_strength,
+		"u_shaft_origin": shaft_origin,
+		"u_shaft_color": _rgb(shaft_color),
 		"u_bloom_strength": bloom_strength,
 		"u_vignette_strength": vignette_strength,
 		"u_vignette_color": _rgb(vignette_color),
