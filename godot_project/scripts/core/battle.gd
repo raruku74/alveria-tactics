@@ -1,0 +1,182 @@
+extends RefCounted
+## Public, synchronous chapter controller. A proposed move, action and optional
+## Canto form ONE command. A UI can animate events between enemy_step() calls.
+
+const Data := preload("res://scripts/core/battle_data.gd")
+const State := preload("res://scripts/core/battle_state.gd")
+const Grid := preload("res://scripts/core/battle_grid.gd")
+const Unit := preload("res://scripts/core/battle_unit.gd")
+const Actions := preload("res://scripts/core/battle_actions.gd")
+const AI := preload("res://scripts/core/enemy_ai.gd")
+
+signal changed(events: Array)
+
+var data: Data
+var state: State
+var history: Array = []
+var rewinds: int = 0
+
+
+func _init(path: String = Data.CHAPTER) -> void:
+	data = Data.new(path)
+	if data.error == "":
+		state = State.new(data)
+		rewinds = int(data.map.objectives.rewind_uses)
+
+
+func preview(id: String, to: Vector2i, target: Vector2i = Grid.NONE, slot: int = -1,
+		art: String = "", canto: Vector2i = Grid.NONE) -> Dictionary:
+	var unit: Unit = state.units.get(id)
+	if state.phase != "player" or not state.ready(unit):
+		return {}
+	var area: Dictionary = state.destinations(unit)
+	if not area.has(to):
+		return {}
+	var plan: Dictionary = Actions.forecast_from(state, unit, to, target, slot, art)
+	if plan.is_empty():
+		return {}
+	plan.cost = area[to]
+	plan.path = state.grid.path(unit.pos, to, unit.job.movement, plan.cost, state.occupancy(unit))
+	plan.canto_area = state.canto(unit, to, plan.cost) if target != Grid.NONE else {}
+	if canto != Grid.NONE:
+		if not plan.canto_area.has(canto):
+			return {}
+		plan.canto = canto
+	if state.grid.chests.has(to) and not state.grid.chests[to].locked:
+		plan.reward = data.reward_id(state.grid.chests[to])
+	return plan
+
+
+## Only the command parameters cross the trust boundary. Never execute numbers
+## from an old forecast or a panel modified by the caller.
+func act(id: String, to: Vector2i, target: Vector2i = Grid.NONE, slot: int = -1,
+		art: String = "", canto: Vector2i = Grid.NONE) -> bool:
+	var plan: Dictionary = preview(id, to, target, slot, art, canto)
+	if plan.is_empty():
+		return false
+	_execute(plan)
+	return true
+
+
+func _execute(plan: Dictionary) -> void:
+	_record(plan.unit, plan.kind, plan.get("other", ""), plan.to)
+	Actions.resolve(state, plan)
+	if state.phase == "player":
+		var attacked: Unit = state.units.get(plan.get("other", "")) if plan.kind in ["attack", "status"] else null
+		AI.alert(state, attacked)
+	changed.emit(state.events)
+
+
+func end_turn() -> bool:
+	if state.phase != "player" or state.result != "":
+		return false
+	_record("", "end")
+	AI.alert(state)
+	state.change_phase()
+	changed.emit(state.events)
+	return true
+
+
+## Returns false when there is no enemy command left. Idle units never add
+## meaningless rewind points, and the final phase transition is automatic.
+func enemy_step() -> bool:
+	if state.phase != "enemy" or state.result != "":
+		return false
+	var plan: Dictionary = AI.choose(state)
+	if plan.is_empty():
+		state.events = []
+		state.change_phase()
+		changed.emit(state.events)
+		return false
+	_execute(plan)
+	return true
+
+
+func _record(id: String, kind: String, target: String = "", dest: Vector2i = Grid.NONE) -> void:
+	# Serialize an immutable checkpoint once. A suspend save can then copy
+	# the previous actions as buffers instead of walking every unit again.
+	var bytes: PackedByteArray = var_to_bytes(state.snapshot())
+	history.append({
+		"unit": id, "kind": kind, "turn": state.turn, "phase": state.phase,
+		"other": target, "to": dest,
+		"size": bytes.size(), "bytes": bytes.compress(FileAccess.COMPRESSION_FASTLZ)
+	})
+	state.events = []
+
+
+## The use count lives outside the snapshots. Replaying a command restores the
+## exact RNG stream but cannot refund any previous rewind.
+func rewind(index: int = -1) -> bool:
+	if index == -1:
+		index = history.size() - 1
+	if rewinds <= 0 or index < 0 or index >= history.size():
+		return false
+	var entry: Dictionary = history[index]
+	var bytes: PackedByteArray = entry.bytes.decompress(entry.size, FileAccess.COMPRESSION_FASTLZ)
+	if bytes.size() != entry.size:
+		return false
+	state.restore(bytes_to_var(bytes))
+	history.resize(index)
+	rewinds -= 1
+	# Repaint from the restored state without replaying the preceding action.
+	changed.emit([])
+	return true
+
+
+func danger_zone() -> Dictionary:
+	return Actions.danger(state)
+
+
+## In-battle supply commands. Only ready allies at the protagonist's square
+## or one tile away may transfer an item. Swaps consume the unit's action.
+func supply(id: String, give: int, take: int) -> bool:
+	var unit: Unit = state.units.get(id)
+	if not state.ready(unit) or not state.convoy_access(unit):
+		return false
+	if give < -1 or give >= unit.inventory.size() or take < -1 or take >= state.convoy.size():
+		return false
+	var accessory: bool = take != -1 and state.convoy[take].get("accessory", false)
+	if give == -1 and (take == -1 or (not accessory and unit.inventory.size() >= data.rules.max_items)):
+		return false
+	if accessory:
+		if give != -1:
+			return false
+		_record(id, "supply")
+		var old: String = unit.accessory_id
+		unit.accessory_id = state.convoy.pop_at(take).id
+		if old != "":
+			state.convoy.append({"id": old, "accessory": true})
+	else:
+		_record(id, "supply")
+		if give != -1:
+			state.convoy.append(unit.inventory.pop_at(give))
+		if take != -1:
+			unit.inventory.append(state.convoy.pop_at(take))
+		unit.select_available()
+	unit.acted = true
+	state.events.append({"kind": "supply", "unit": id})
+	changed.emit(state.events)
+	return true
+
+
+func repair(id: String, ally_id: String, slot: int) -> bool:
+	var engineer: Unit = state.units.get(id)
+	var ally: Unit = state.units.get(ally_id)
+	if not state.ready(engineer) or engineer.repairs <= 0 or ally == null or not ally.alive() \
+			or engineer.team != ally.team or Grid.distance(engineer.pos, ally.pos) > 1:
+		return false
+	if slot < 0 or slot >= ally.inventory.size():
+		return false
+	var item: Dictionary = ally.inventory[slot]
+	var weapon: Dictionary = data.weapons[item.id]
+	if weapon.kind != "physical" or weapon.get("brave", false) or Unit.repairable(weapon) \
+			or item.uses <= 0 or item.uses >= weapon.uses:
+		return false
+	_record(id, "repair")
+	var amount: int = mini(int(weapon.uses) - int(item.uses), clampi(floori(weapon.uses * 0.25), 3, 8))
+	item.uses += amount
+	engineer.repairs -= 1
+	engineer.acted = true
+	state.events.append({"kind": "repair", "unit": id, "target": ally_id, "amount": amount})
+	changed.emit(state.events)
+	return true

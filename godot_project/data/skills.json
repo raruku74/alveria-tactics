@@ -1,0 +1,4 @@
+{
+  "adjacent_guard": {"name": "隣接守備", "condition": "adjacent_ally", "bonus": {"def": 1, "res": 1}},
+  "adjacent_boost": {"name": "近衛連携", "condition": "adjacent_ally", "bonus": {"str": 1, "hit": 5}}
+}

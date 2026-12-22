@@ -1,0 +1,10 @@
+{
+  "buckler": {"name": "小盾", "weight": 1, "bonus": {"def": 1}},
+  "ward_shield": {"name": "魔封じの盾", "weight": 2, "bonus": {"res": 3}},
+  "speed_ring": {"name": "速さの指輪", "bonus": {"spd": 2}},
+  "renewal_ring": {"name": "再生の指輪", "regen": 5},
+  "miracle_ring": {"name": "祈りの指輪", "miracle": true},
+  "iron_guard": {"name": "重装守り", "guard": "armor"},
+  "sky_guard": {"name": "飛行守り", "guard": "flier"},
+  "steed_guard": {"name": "騎馬守り", "guard": "cavalry"}
+}

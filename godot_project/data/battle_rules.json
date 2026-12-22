@@ -1,0 +1,39 @@
+{
+  "triangles": [
+    ["sword", "axe", "lance"],
+    ["fire", "wind", "thunder"],
+    ["anima", "light", "dark"]
+  ],
+  "groups": {"fire": "anima", "wind": "anima", "thunder": "anima", "ice": "anima"},
+  "triangle_might": 1,
+  "triangle_hit": 15,
+  "high_damage": 1,
+  "high_hit": 10,
+  "low_hit": -5,
+  "double_threshold": 4,
+  "effective_multiplier": 3,
+  "critical_multiplier": 3,
+  "shield_break_multiplier": 1.5,
+  "max_items": 5,
+  "max_arts": 3,
+  "rank_thresholds": {"E": 0, "D": 20, "C": 60, "B": 130, "A": 250, "S": 430},
+  "family_titles": {
+    "sword": "剣", "axe": "斧", "lance": "槍", "bow": "弓", "crossbow": "弩",
+    "gauntlet": "格闘", "hidden": "暗器", "staff": "杖", "combat_art": "戦技",
+    "fire": "炎", "wind": "風", "thunder": "雷", "ice": "氷",
+    "anima": "理", "light": "光", "dark": "闇"
+  },
+  "trait_titles": {"flier": "飛行", "cavalry": "騎馬", "armor": "重装", "monster": "魔物"},
+  "ai_titles": {
+    "charge": "突撃", "range_triggered": "射程内で起動",
+    "squad_linked": "小隊連動", "guard": "定点防衛",
+    "formation_hold": "陣形維持", "objective_heal": "回復優先", "objective_status": "妨害優先"
+  },
+  "terrain_titles": {
+    "cliff": "断崖", "valley_river": "渓流", "road": "街道", "forest": "森",
+    "stone_bridge": "石橋", "stairs": "階段", "courtyard": "中庭", "pillar": "石柱",
+    "supply_cart_obstacle": "荷車", "destructible_barricade": "柵", "fortress_wall": "城壁",
+    "wooden_ladder": "はしご", "rampart": "城郭", "corner_turret": "隅塔",
+    "fortress_gate": "城門", "fort_throne": "砦", "treasure_chest": "宝箱"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "heavy_slash": {"name": "剛撃", "family": "sword", "rank": "D", "cost": 3, "might": 5, "hit": 15, "crit": 0},
+  "thrust":      {"name": "貫突", "family": "lance", "rank": "D", "cost": 3, "might": 4, "hit": 20, "crit": 0},
+  "smash":       {"name": "強打", "family": "axe",   "rank": "D", "cost": 3, "might": 4, "hit": 15, "crit": 10},
+  "aim":         {"name": "狙撃", "family": "bow",   "rank": "D", "cost": 3, "might": 2, "hit": 20, "crit": 0, "extra_range": 1},
+  "boss_cleave_smash": {
+    "name": "破砕の大薙ぎ", "family": "axe", "ultimate": true, "cost": 6, "might": 10, "hit": 25, "crit": 0,
+    "patterns": {"front_3_tiles": [[-1,1], [0,1], [1,1]]}
+  }
+}

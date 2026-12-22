@@ -2,7 +2,7 @@
 
 Last Updated: `2026-12-23`
 
-## Current Phase: Phase 0 — Environment & Foundation Setup
+## Current phase — Phase 1, playable Chapter 1 prototype
 
 ### Completed
 - [x] PC hardware & storage verified (`i7-6700K / 24GB RAM / GTX 960`, `D:` drive 612 GB free)
@@ -57,5 +57,10 @@ Last Updated: `2026-12-23`
 - [ ] **Tripo 3D Pro Asset Sprint (Pro 3,000 cr by `2027-01-17`)**:
   - Continue through `docs/alveria_prop_master_list.md` (v2 numbering: `#08`–`#87`, 80 props remaining; start with the priority S batch `#08`–`#25`) using unified `H3.0 (30 cr)` mode & 35–45° oblique reference art
 
-### Upcoming (Phase 1 — Codex Handoff)
-- [ ] Hand off to Codex 6.3 Astra Ultra using the prompt in `docs/android_apk_setup_and_phase1_handoff.md` to implement core SRPG battle vertical slice (`scripts/core/` separated from `scripts/presentation/`, 100% data-driven `data/` JSON) for Chapter 1
+### Phase 1 — Chapter 1 battle prototype (2026-12-23)
+- [x] Implemented typed, scene-independent GDScript under `godot_project/scripts/core/`. The read-only Chapter 1 map supplies the grid, objectives, spawns, squad links and boss rules. New JSON catalogs supply the provisional unit stats, equipment, skills and tuning.
+- [x] Added weighted A*, movement and threat ranges, height and terrain effects, Canto, combat forecasts, 2RN, Break, three shields, telegraphed boss attacks, durability, healing, squad AI, losses, Convoy recovery, three deterministic rewinds and a single auto-suspend slot.
+- [x] Launch `res://scenes/battle_prototype/battle_prototype.tscn` directly. The [prototype guide](godot_project/scenes/battle_prototype/README.md) covers mouse and landscape touch controls, tests and the logical tile signals for the diorama. The project main scene and presentation files are unchanged.
+- [x] Godot 4.8 console headless run passed 47 cases and 1,989 checks. [Replay inputs](godot_project/tests/chapter_route.gd) cleared the unmodified chapter on turn 5 with six survivors and no rewinds. The route destroys the barricade, collects the east chest, cancels the ultimate and defeats the boss. A separate defeat path verifies immediate rewind.
+- [x] GTX 960 compatibility renderer checked at 1600×900 and 1872×864 with simulated mouse and touch input. The harness uses a schematic board. The Galaxy S26 Ultra device and 3D integration remain untested.
+- [ ] Review provisional balance and chest reward with the Director, connect the diorama via `pick_tile(x, y)` and verify the combined scene on the Galaxy S26 Ultra.

@@ -1,0 +1,21 @@
+{
+  "lord":           {"name": "ロード",       "symbol": "主", "movement": "infantry", "families": ["sword"]},
+  "soldier":        {"name": "ソルジャー",   "symbol": "槍", "movement": "infantry", "families": ["lance"]},
+  "armor_knight":   {"name": "重装騎士",     "symbol": "重", "movement": "infantry", "families": ["axe", "lance"], "armor": true, "break_immune": true},
+  "archer":         {"name": "弓兵",         "symbol": "弓", "movement": "infantry", "families": ["bow"]},
+  "mage":           {"name": "魔道士",       "symbol": "魔", "movement": "infantry", "families": ["fire", "wind", "thunder", "ice"]},
+  "cleric":         {"name": "僧侶",         "symbol": "杖", "movement": "infantry", "families": ["staff", "light"]},
+  "fighter":        {"name": "戦士",         "symbol": "斧", "movement": "infantry", "families": ["axe"]},
+  "myrmidon":       {"name": "剣士",         "symbol": "剣", "movement": "infantry", "families": ["sword"]},
+  "mercenary":      {"name": "傭兵",         "symbol": "剣", "movement": "infantry", "families": ["sword"]},
+  "general_or_captain_provisional": {
+    "name": "城塞の将", "symbol": "将", "movement": "infantry", "families": ["axe"], "armor": true, "break_immune": true
+  },
+  "cavalier":       {"name": "騎士",         "symbol": "騎", "movement": "cavalry",  "families": ["lance", "sword"], "canto": 2},
+  "pegasus_knight": {"name": "天馬騎士",     "symbol": "翼", "movement": "flier",    "families": ["lance"]},
+  "brawler":        {"name": "格闘士",       "symbol": "拳", "movement": "infantry", "families": ["gauntlet"]},
+  "shinobi":        {"name": "忍び",         "symbol": "忍", "movement": "infantry", "families": ["hidden"]},
+  "crossbowman":    {"name": "城塞弩兵",     "symbol": "弩", "movement": "infantry", "families": ["crossbow"]},
+  "dark_mage":      {"name": "闇魔道士",     "symbol": "闇", "movement": "infantry", "families": ["dark"]},
+  "engineer":       {"name": "工兵",         "symbol": "工", "movement": "infantry", "families": ["axe"], "repairs": 1}
+}
