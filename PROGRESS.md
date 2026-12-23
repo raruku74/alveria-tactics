@@ -104,3 +104,21 @@ Last Updated: `2026-12-23`
 
 - [x] No frame exceeded 16.67 ms across these 10,959 frames. Preparing banner fonts on load reduced the first lightning frame from 23.011 to 13.808 ms in successive runs. Initial driver compilation on a fresh machine can still take longer.
 - [x] Lab checks passed 113/113 headless and on the GTX 960 at 1920×1080 and 1872×864 with simulated mouse and touch input. The unchanged battle suite passed 47 cases and 1,989 checks. Galaxy S26 Ultra hardware and in-battle VFX integration remain untested.
+
+### VFX Lab (Claude) — ブリザード / 銀閃穿 (2026-12-23, awaiting Director review)
+
+- [x] Run [vfx_lab_claude.tscn](godot_project/scenes/vfx_lab_claude/vfx_lab_claude.tscn) with F6. **1** ブリザード (Alma, 6 tiles), **2** 銀閃穿 (Celia, adjacent), **L** Low-Spec, **S** 0.35x, **H** panel, or the on-screen buttons. [Guide and integration](godot_project/scenes/vfx_lab_claude/README.md)
+- [x] Independent code in `godot_project/scripts/vfx_claude/`. `scripts/core/`, `scripts/vfx/`, `scenes/vfx_lab/`, `ch01_*`, `battle_prototype/`, `data/`, `tests/` and `project.godot` have no diff.
+- [x] Reviewed enlarged and consecutive frames, then reworked the wind sheets, snow powder, shatter, frozen-target colour and afterimage. Sheets: [blizzard](docs/screenshots/vfx_claude/blizzard_sequence.png), [pierce](docs/screenshots/vfx_claude/silver_pierce_sequence.png), [contact](docs/screenshots/vfx_claude/contact_frames.png), [quality](docs/screenshots/vfx_claude/quality.png). 60 fps loops: [blizzard](docs/screenshots/vfx_claude/blizzard.webp), [pierce](docs/screenshots/vfx_claude/silver_pierce.webp)
+- [x] GTX 960, 1920x1080 output, 480x270 world, VSync and cap off, three casts after one warm-up:
+
+| Effect | Quality | Frames | Mean fps | Mean ms | p95 ms | Max ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Blizzard | Normal | 4,419 | 318.9 | 3.14 | 3.62 | 5.99 |
+| Silver Pierce | Normal | 2,823 | 371.1 | 2.69 | 2.98 | 4.26 |
+| Blizzard | Low-Spec | 7,588 | 547.5 | 1.83 | 2.04 | 7.04 |
+| Silver Pierce | Low-Spec | 4,450 | 584.9 | 1.71 | 1.86 | 3.08 |
+
+- [x] No frame over 16.67 ms in that run. The very first Blizzard after launch had one 20 ms frame, and one earlier run had a single 96 ms frame in Silver Pierce that did not recur.
+- [x] Own checks 159/159 (keys, mouse buttons, both qualities, interruption, other ranges and directions, 1872x864 layout). Battle suite 47 cases / 1,989 checks. Codex lab checks 113/113 when run alone; one mouse check failed once while three Godot processes ran at the same time.
+- [ ] Not run on the Galaxy S26 Ultra or inside a battle. No sound. Alma's idle and cast frames are derived from her single official sprite and should be replaced when her sheets arrive.

@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/vfx_lab_claude/vfx_lab_claude.gd" id="1_lab"]
+[ext_resource type="Script" path="res://scenes/vfx_lab_claude/canal_stage.gd" id="2_stage"]
+[ext_resource type="Script" path="res://scripts/presentation/hd2d_post_processor.gd" id="3_post"]
+
+[node name="VfxLabClaude" type="Node"]
+script = ExtResource("1_lab")
+
+[node name="PixelGrid" type="SubViewport" parent="."]
+own_world_3d = true
+transparent_bg = true
+size = Vector2i(480, 270)
+render_target_update_mode = 4
+
+[node name="Canal" type="Node3D" parent="PixelGrid"]
+script = ExtResource("2_stage")
+
+[node name="HD2DPostProcessor" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("3_post")
+backdrop_horizon = 0.34
+backdrop_pan = Vector2(4.9, 0)
+dof_top_end = 0.1
+dof_top_radius = 3.0
+dof_bottom_start = 0.8
+dof_bottom_radius = 13.0
+bloom_strength = 0.85
+bloom_threshold = 0.66
+bloom_warm_bias = 0.2
+vignette_strength = 0.8
+contrast = 1.09
+saturation = 1.06
+shadow_tint = Color(0.955, 0.95, 1.09, 1)
+highlight_tint = Color(1.03, 1, 0.98, 1)
