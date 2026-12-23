@@ -1,0 +1,26 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/vfx_cue.gd" id="1_cue"]
+[ext_resource type="Script" path="res://scripts/vfx/crimson_slash.gd" id="2_sequence"]
+
+[resource]
+script = ExtResource("1_cue")
+title = "紅蓮斬"
+category = "SWORD ART"
+motif = &"fire"
+choreography = ExtResource("2_sequence")
+seed_value = 2609
+windup = 0.25
+sync_attack = true
+strike_delay = 0.25
+stop = 0.05
+tail = 1.12
+accent = Color(1, 0.62, 0.22, 1)
+light_color = Color(1, 0.42, 0.10, 1)
+light_power = 5.9
+light_radius = 3.7
+shake_px = 3.0
+recoil = 0.22
+dim = 0.50
+particles = 116
+low_particles = 42

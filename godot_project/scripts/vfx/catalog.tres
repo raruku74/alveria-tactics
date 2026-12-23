@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/catalog.gd" id="1_registry"]
+[ext_resource type="Script" path="res://scripts/vfx/vfx_cue.gd" id="2_cue"]
+[ext_resource type="Resource" path="res://scripts/vfx/thunderstorm.tres" id="3_storm"]
+[ext_resource type="Resource" path="res://scripts/vfx/crimson_slash.tres" id="4_slash"]
+
+[resource]
+script = ExtResource("1_registry")
+effects = Dictionary[StringName, ExtResource("2_cue")]({
+&"thunderstorm": ExtResource("3_storm"),
+&"crimson_slash": ExtResource("4_slash")
+})

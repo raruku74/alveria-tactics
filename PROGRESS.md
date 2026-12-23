@@ -86,3 +86,21 @@ Last Updated: `2026-12-23`
 - [x] Godot 4.8 console headless run passed 47 cases and 1,989 checks. [Replay inputs](godot_project/tests/chapter_route.gd) cleared the unmodified chapter on turn 5 with six survivors and no rewinds. The route destroys the barricade, collects the east chest, cancels the ultimate and defeats the boss. A separate defeat path verifies immediate rewind.
 - [x] GTX 960 compatibility renderer checked at 1600×900 and 1872×864 with simulated mouse and touch input. The harness uses a schematic board. The Galaxy S26 Ultra device and 3D integration remain untested.
 - [ ] Review provisional balance and chest reward with the Director and verify the combined scene (`ch01_battle.tscn`) on the Galaxy S26 Ultra.
+
+### VFX Lab — standalone PixelGrid benchmark (2026-12-23)
+
+- [x] Updated the project prompt and workflow in [AGENTS.md](AGENTS.md) first (`5c610e1`). The default is to continue through verification, diagnose problems, correct them and retest within the assigned scope.
+- [x] Run [vfx_lab.tscn](godot_project/scenes/vfx_lab/vfx_lab.tscn) with F6. Use the screen controls or **1** for サンダーストーム, **2** for 紅蓮斬, **L** for Low-Spec and **S** for 0.35× playback. **H** hides the panel. The lab reuses the existing terrain, sprite and 270p post-processing pipeline. Chapter 1, the battle engine, data, tests and project entry point are unchanged.
+- [x] [VfxPlayer](godot_project/scripts/vfx/vfx_player.gd) and the [resource catalog](godot_project/scripts/vfx/catalog.tres) handle playback, local hit-stop, light, shake, refraction and interruption. Lightning has two return strokes. The sword trail and fire column align with Elias's production attack frame 2. [Integration and verification commands](godot_project/scenes/vfx_lab/README.md)
+- [x] Reviewed actual frames, refined the branching bolts, flame silhouette, exposure and silhouette of the skyline, and checked the resulting [lightning](docs/screenshots/vfx_lab/thunderstorm_sequence.png), [slash](docs/screenshots/vfx_lab/crimson_slash_sequence.png), [consecutive frames](docs/screenshots/vfx_lab/contact_frames.png) and [quality comparison](docs/screenshots/vfx_lab/quality.png). Watch the 60 fps [lightning loop](docs/screenshots/vfx_lab/thunderstorm.webp) and [slash loop](docs/screenshots/vfx_lab/crimson_slash.webp).
+- [x] Godot 4.8 on GeForce GTX 960, NVIDIA 582.78, OpenGL Compatibility, 1920×1080 output and 480×270 world. VSync and frame cap off. Each row measures three consecutive casts after one warm-up, with the HUD visible and no frame readback.
+
+| Effect | Quality | Frames | Mean fps | Mean ms | p95 ms | Max ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Thunderstorm | Normal | 2,194 | 376.6 | 2.655 | 3.311 | 6.236 |
+| Crimson Slash | Normal | 1,875 | 373.7 | 2.676 | 3.444 | 6.157 |
+| Thunderstorm | Low-Spec | 3,703 | 636.1 | 1.572 | 1.683 | 2.588 |
+| Crimson Slash | Low-Spec | 3,187 | 635.9 | 1.573 | 1.700 | 3.006 |
+
+- [x] No frame exceeded 16.67 ms across these 10,959 frames. Preparing banner fonts on load reduced the first lightning frame from 23.011 to 13.808 ms in successive runs. Initial driver compilation on a fresh machine can still take longer.
+- [x] Lab checks passed 113/113 headless and on the GTX 960 at 1920×1080 and 1872×864 with simulated mouse and touch input. The unchanged battle suite passed 47 cases and 1,989 checks. Galaxy S26 Ultra hardware and in-battle VFX integration remain untested.

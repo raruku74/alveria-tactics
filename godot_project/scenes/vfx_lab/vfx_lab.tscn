@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/vfx_lab/vfx_lab.gd" id="1_lab"]
+[ext_resource type="Script" path="res://scenes/vfx_lab/terrace.gd" id="2_terrace"]
+[ext_resource type="Script" path="res://scripts/presentation/hd2d_post_processor.gd" id="3_post"]
+
+[node name="VfxLab" type="Node"]
+script = ExtResource("1_lab")
+
+[node name="PixelGrid" type="SubViewport" parent="."]
+own_world_3d = true
+transparent_bg = true
+size = Vector2i(480, 270)
+render_target_update_mode = 4
+
+[node name="Terrace" type="Node3D" parent="PixelGrid"]
+script = ExtResource("2_terrace")
+
+[node name="Camera" type="Camera3D" parent="PixelGrid/Terrace"]
+current = true
+fov = 24.2
+
+[node name="HD2DPostProcessor" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("3_post")
+backdrop_horizon = 0.325
+backdrop_pan = Vector2(4.24, 0)
+dof_top_end = 0.16
+dof_top_radius = 4.5
+dof_bottom_start = 0.765
+dof_bottom_radius = 14.0
+bloom_strength = 0.94
+bloom_threshold = 0.64
+bloom_warm_bias = 0.16
+vignette_strength = 0.84
+contrast = 1.09
+saturation = 1.08
+shadow_tint = Color(0.955, 0.94, 1.1, 1)
+highlight_tint = Color(1.03, 1, 0.98, 1)
