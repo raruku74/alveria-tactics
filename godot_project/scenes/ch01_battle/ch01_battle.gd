@@ -6,6 +6,7 @@ extends Node3D
 ## The prototype, scripts/core, data and tests are used as they are.
 ##
 ## Tap / click: choose    drag: pan    pinch / wheel: zoom    right click / Esc: back    1-4: views    L: low-spec
+## P: critical cut-in preview (see CutinPreview)
 ## Tapping during an animation fast-forwards it.
 
 const DIORAMA: PackedScene = preload("res://scenes/ch01_diorama/ch01_diorama.tscn")
@@ -15,6 +16,7 @@ const CAST_PATH: String = "res://scenes/ch01_battle/cast.json"
 const NONE: Vector2i = Vector2i(-1, -1)
 const HALF_SPRITE_PPM: float = 31.0  ## below this zoom (world pixels per tile) units use half-size sprites
 const HOME_VIEW: Array = [Vector2(7.3, 8.0), 42.0]
+const PREVIEW_HIDDEN: Array[Vector2i] = [Vector2i(6, 7), Vector2i(6, 8)]  ## behind the west lamp pillar of the bridge
 const VIEWS: Array[Array] = [
 	["全体", Vector2(7.5, 5.6), 25.5], ["戦場", Vector2(7.3, 8.0), 42.0],
 	["石橋", Vector2(7.0, 8.9), 52.0], ["砦", Vector2(7.6, 1.7), 42.0],
@@ -22,6 +24,7 @@ const VIEWS: Array[Array] = [
 
 @export var auto_suspend: bool = true
 @export var enemy_delay: float = 0.30
+@export_enum("cast.json", "A", "B", "C") var cutin_pattern: String = "cast.json"
 
 var suspend_path: String = ""
 var diorama: Ch01Diorama
@@ -34,16 +37,23 @@ var card: BattleCard
 var cutin: BattleCutin
 var fx: BattleFx
 var views: Dictionary[String, BattleUnitView] = {}
+var roster: BattleRosterFaces
+var preview: CutinPreview
 
 var _cast: Dictionary
 var _view_bar: HBoxContainer
 var _last_layers: Dictionary = {}
 var _half_res: bool = false
+var _manifest: Dictionary = {}
+var _shift: float = 0.0            ## frame offset now, in world pixels
+var _home_shift: float = 0.0       ## frame offset that centres the board beside the panel
+var _facing_before: Dictionary = {}
 
 
 func _ready() -> void:
 	_read_tool_arguments()
 	_cast = JSON.parse_string(FileAccess.get_file_as_string(CAST_PATH))
+	_manifest = BattleHero.read_manifest()
 	diorama = DIORAMA.instantiate()
 	diorama.standalone = false
 	add_child(diorama)
@@ -68,9 +78,8 @@ func _ready() -> void:
 	_layer("Markers", 12).add_child(marks)
 	marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cutin = BattleCutin.new()
-	cutin.visible = false
-	cutin.clip_contents = true
-	_layer("CutIn", 15).add_child(cutin)
+	cutin.pattern = cutin_pattern if cutin_pattern != "cast.json" else str(_cast.get("cutin", "C"))
+	_layer("CutIn", 30).add_child(cutin)  # over everything: the panel steps back for the moment
 	cutin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	card = BattleCard.new()
 	card.views = views
@@ -101,7 +110,17 @@ func _ready() -> void:
 	battle.tile_selected.connect(_on_tile_selected)
 	var ui: CanvasLayer = _layer("Panel", 20)
 	ui.add_child(battle)
+	roster = BattleRosterFaces.new()
+	roster.battle = battle
+	roster.views = views
+	battle.hud.add_child(roster)
 	_build_view_bar(ui)
+	_build_preview(ui)
+	var party: Array[BattleHero] = []
+	for id: String in views:
+		if views[id].team == "player":
+			party.append(views[id].hero)
+	cutin.warm_up(party)
 
 	diorama.tile_selected.connect(_on_diorama_tile)
 	diorama.tapped_while_locked.connect(func() -> void: director.pace = 4.0)
@@ -131,14 +150,14 @@ func _fit() -> void:
 	var full: Vector2 = get_viewport().get_visible_rect().size
 	var area: Rect2 = free_area()
 	# Centre the camera on the free area: half of the covered width, in world pixels at 270 lines.
-	diorama.rig.frame_offset = Vector2i(roundi((full.x - area.size.x) * 0.5 * 270.0 / full.y), 0)
+	_home_shift = (full.x - area.size.x) * 0.5 * 270.0 / full.y
+	_shift = _home_shift
+	diorama.rig.frame_offset = Vector2i(roundi(_shift), 0)
 	diorama.rig.refresh()
 	diorama.foreground.right_inset = 1.0 - area.size.x / full.x
 	card.free_area = area
-	cutin.free_area = area
-	cutin.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	cutin.position = Vector2.ZERO
-	cutin.size = area.size + Vector2(12.0, 0.0)
+	preview.reset_size()
+	preview.position = Vector2(24.0, 100.0)
 	_refresh_card()
 
 
@@ -171,12 +190,92 @@ func _view_button(text: String) -> Button:
 
 
 ## Zoomed out, every unit switches to the half-size sprite at once: mixed sizes would look like giants.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_make_room(delta / maxf(Engine.time_scale, 0.001))
 	var half: bool = diorama.rig.ppm < HALF_SPRITE_PPM
 	if half != _half_res:
 		_half_res = half
 		for id: String in views:
 			views[id].set_half_res_below(10.0 if half else 0.0)
+
+
+## The interface fades out behind a cut-in, and one of them asks for the board to move aside.
+func _make_room(real: float) -> void:
+	var veil: float = cutin.veil()
+	battle.modulate.a = 1.0 - veil
+	_view_bar.modulate.a = 1.0 - veil
+	preview.modulate.a = 1.0 - veil
+	marks.modulate.a = 1.0 - veil if cutin.time_left() > 0.0 else 1.0  # damage numbers belong to the blow
+	(card.get_parent() as CanvasLayer).visible = veil < 0.5
+	var full: Vector2 = get_viewport().get_visible_rect().size
+	var x: float = cutin.board_x()
+	var goal: float = _home_shift if x < 0.0 else (0.5 - x) * full.x * 270.0 / full.y
+	if absf(goal - _shift) < 0.05:
+		return
+	_shift = lerpf(_shift, goal, 1.0 - exp(-20.0 * real))
+	if absf(goal - _shift) < 0.5:
+		_shift = goal
+	diorama.rig.frame_offset = Vector2i(roundi(_shift), 0)
+	diorama.rig.refresh()
+
+
+# --- Cut-in preview -----------------------------------------------------------------------------
+
+func _build_preview(parent: Node) -> void:
+	var party: Array[String] = []
+	for id: String in views:
+		if views[id].team == "player":
+			party.append(id)
+	preview = CutinPreview.new()
+	parent.add_child(preview)
+	preview.build(self, party)
+	preview.chosen.connect(preview_critical)
+	_view_button("必殺").pressed.connect(preview.toggle)
+
+
+## Plays a critical hit of `id` on the nearest enemy as a pure picture: the event goes to the director only, and
+## the unchanged snapshot puts every unit back afterwards.
+func preview_critical(id: String) -> bool:
+	if director.is_busy() or battle.game.state.phase != "player" or battle.game.state.result != "":
+		return false
+	var a: BattleUnitView = views[id]
+	var bag: Array = battle.game.state.units[id].inventory
+	var slot: int = maxi(0, battle.game.state.units[id].equipped)
+	var item: String = str(bag[slot]["id"]) if slot < bag.size() else ""
+	var family: String = str(battle.game.data.weapons.get(item, {}).get("family", "sword"))
+	var reach: int = 2 if BattleFx.FAMILY_COLOR.has(family) or family == "bow" else 1
+	var foe: BattleUnitView = null
+	var stand: Vector2i = NONE
+	var best: int = 9999
+	for other: String in views:
+		var v: BattleUnitView = views[other]
+		if v.team == "player" or not v.alive or v.is_boss:
+			continue
+		for d: Vector2i in [Vector2i(0, reach), Vector2i(-reach, 0), Vector2i(reach, 0), Vector2i(0, -reach)]:
+			var t: Vector2i = v.tile + d
+			var far: int = absi(t.x - a.tile.x) + absi(t.y - a.tile.y) + (20 if t in PREVIEW_HIDDEN else 0)
+			if far < best and battle.game.state.grid.cells.has(t) and _is_open(t, a):
+				best = far
+				foe = v
+				stand = t
+	if foe == null:
+		return false
+	_facing_before = {a: a.facing_left, foe: foe.facing_left}
+	a.visible = true
+	a.set_spent(false)
+	a.position = DioramaTileSurface.stand_point(diorama.map, stand)
+	var event: Dictionary = {"kind": "strike", "unit": id, "target": foe.id, "item": item, "hit": true, "critical": true, "amount": 27, "hp": maxi(1, int(foe.shown_hp) - 27)}
+	director.push(battle.game.state.snapshot(), [event])
+	return true
+
+
+func _is_open(t: Vector2i, but: BattleUnitView) -> bool:
+	if battle.game.state.grid.obstacles.has(t):
+		return false
+	for id: String in views:
+		if views[id] != but and views[id].alive and views[id].tile == t:
+			return false
+	return true
 
 
 # --- Diorama -> battle --------------------------------------------------------------------------
@@ -207,12 +306,15 @@ func _bind_game() -> void:
 	var units: Dictionary = battle.game.state.units
 	for id: String in units:
 		var entry: Dictionary = _cast["units"].get(id, {"sheet": _cast["fallback"][units[id].team]})
-		if entry.has("name"):
-			units[id].title = str(entry["name"])  # display text of the panel only
+		var who: BattleHero = views[id].hero if views.has(id) else null
+		if who == null and _manifest.has(entry.get("char", "")):
+			who = BattleHero.of_party(entry["char"], _manifest, _cast["faces"].get(entry["char"], {}))
+		if who != null and _manifest.has(who.id):
+			units[id].title = who.short_name  # display text of the panel only
 		if not views.has(id):
 			var v: BattleUnitView = BattleUnitView.new()
 			diorama.world_root().add_child(v)
-			v.bind(units[id], entry, _cast["squads"], diorama.placer)
+			v.bind(units[id], entry, _cast["squads"], diorama.placer, who)
 			v.set_half_res_below(0.0)
 			views[id] = v
 
@@ -236,6 +338,8 @@ func _on_overlays_changed(layers: Dictionary) -> void:
 		diorama.mark_tile(focus)
 	if focus != NONE and not director.is_busy() and not free_area().grow(-70.0).has_point(diorama.canvas_position_of(diorama.map.tile_center(focus))):
 		diorama.rig.set_target(Vector2(focus) + Vector2(0.5, 0.5), diorama.rig.ppm)
+	if roster != null:
+		roster.queue_redraw()
 	_refresh_card()
 
 
@@ -259,6 +363,9 @@ func _on_director_idle() -> void:
 	battle.set_process(true)
 	diorama.input_locked = false
 	overlay.visible = true
+	for v: BattleUnitView in _facing_before:
+		v.facing_left = _facing_before[v]
+	_facing_before = {}
 
 
 func _read_tool_arguments() -> void:

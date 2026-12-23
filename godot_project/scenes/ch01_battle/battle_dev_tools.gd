@@ -8,6 +8,12 @@ extends Node
 ##   --crit --out=<dir>  Elias strikes with a runtime-only skill of 200, to picture the cut-in and critical
 ##   --boss --out=<dir>  the boss announces the ultimate, then Elias removes the last shield (set up at runtime)
 ##   --bench           uncapped frame time, normal and low-spec
+##   --cutin --out=<dir> [--pattern=A,B,C] [--who=<unit id>,...] [--at=0.2,0.6 | --at=all]
+##                     plays the cut-in preview for every combination and saves the frames shown at those
+##                     seconds; "all" saves every frame (run with --fixed-fps 60)
+##   --party --out=<dir>  the six on the bridge (placed at runtime), each one's status card, the preview panel
+##   --cutcheck        preview keys, buttons, all 18 combinations, fast-forward and rewind while one plays
+##   --cutbench        uncapped frame time while the cut-ins play, normal and low-spec, slowest frames included
 ##   --touch           taps use touch events instead of the mouse
 
 const Route := preload("res://tests/chapter_route.gd")
@@ -36,6 +42,14 @@ func _ready() -> void:
 			_crit.call_deferred()
 		elif a == "--boss":
 			_boss.call_deferred()
+		elif a == "--cutin":
+			_cutin.call_deferred()
+		elif a == "--party":
+			_party.call_deferred()
+		elif a == "--cutcheck":
+			_cutcheck.call_deferred()
+		elif a == "--cutbench":
+			_cutbench.call_deferred()
 		elif a == "--bench":
 			_bench.call_deferred()
 
@@ -353,6 +367,167 @@ func _boss() -> void:
 		_errors.append("the shield break did not cancel the ultimate")
 	await _frames(20)
 	await _save("boss_after")
+	_done()
+
+
+func _option(key: String, otherwise: String) -> PackedStringArray:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--" + key + "="):
+			return a.get_slice("=", 1).split(",")
+	return otherwise.split(",")
+
+
+const PARTY: String = "protag_sword,ally_lance,ally_armor_axe,ally_archer,ally_mage,ally_cleric"
+
+func _cutin() -> void:
+	_dir_for_rewind()
+	DirAccess.make_dir_recursive_absolute(_dir)
+	var at: PackedStringArray = _option("at", "0.6")
+	await _frames(40)
+	for p: String in _option("pattern", "A,B,C"):
+		for who: String in _option("who", PARTY):
+			scene.cutin.pattern = p
+			if not scene.preview_critical(who):
+				_errors.append("%s %s did not start" % [p, who])
+				continue
+			var next: int = 0
+			var n: int = 0
+			while scene.director.is_busy():
+				await RenderingServer.frame_post_draw
+				var t: float = scene.cutin._t if scene.cutin._age < 0.0 else scene.cutin._show.contact() + scene.cutin._age
+				var wanted: bool = at[0] == "all"
+				if not wanted and scene.cutin.active() and next < at.size() and t >= float(at[next]) - 0.004:
+					wanted = true
+					next += 1
+				if wanted:
+					var file: String = "%s_%s_%s" % [p, who, "%03d" % n if at[0] == "all" else at[next - 1]]
+					get_viewport().get_texture().get_image().save_jpg(_dir.path_join(file + ".jpg"), 0.95)
+					n += 1
+			await _frames(4)
+	_done()
+
+
+const ON_BRIDGE: Dictionary[String, Vector2i] = {"protag_sword": Vector2i(7, 7), "ally_armor_axe": Vector2i(8, 8), "ally_lance": Vector2i(7, 8),
+	"ally_cleric": Vector2i(8, 9), "ally_archer": Vector2i(6, 9), "ally_mage": Vector2i(7, 9)}
+
+func _party() -> void:
+	_dir_for_rewind()
+	await _frames(40)
+	await _save("party_opening")
+	for id: String in ON_BRIDGE:
+		scene.battle.game.state.units[id].pos = ON_BRIDGE[id]
+	scene.director.cancel(scene.battle.game.state.snapshot())
+	scene.battle._refresh()
+	scene.diorama.rig.set_target(Vector2(8.0, 8.9), 60.0, true)
+	await _frames(40)
+	await _save("party_bridge")
+	for id: String in ON_BRIDGE:
+		await _tile(ON_BRIDGE[id])
+		await _frames(20)
+		await _save("card_" + id)
+		scene.battle.selection.reset()
+		scene.battle._refresh()
+	scene.preview.toggle()
+	await _frames(10)
+	await _save("preview_panel")
+	_done()
+
+
+## The preview through its own keys and buttons; the battle must be the same before and after.
+func _cutcheck() -> void:
+	await _frames(30)
+	var before: Dictionary = scene.battle.game.state.snapshot()
+	var ids: PackedStringArray = PARTY.split(",")
+	_tap(scene._view_bar.get_child(scene._view_bar.get_child_count() - 1).get_global_rect().get_center())
+	await _frames(2)
+	if not scene.preview.visible:
+		_errors.append("the preview button did not open the panel")
+	for n: int in range(3):
+		_key([KEY_Z, KEY_X, KEY_C][n])
+		await _frames(1)
+		if scene.cutin.pattern != ["A", "B", "C"][n]:
+			_errors.append("pattern key %d" % n)
+		for i: int in range(6):
+			if n == 1:
+				_tap(scene.preview.get_child(0).get_child(1).get_child(i).get_global_rect().get_center())
+			else:
+				_key(KEY_1 + i as Key)
+			await _frames(3)
+			if not scene.cutin.active() or scene.cutin._show.hero != scene.views[ids[i]].hero:
+				_errors.append("%s did not play for %s" % [scene.cutin.pattern, ids[i]])
+			var started: int = Time.get_ticks_msec()
+			await _idle()
+			print("[CUT] %s %-15s %.2f s in total" % [scene.cutin.pattern, ids[i], float(Time.get_ticks_msec() - started) / 1000.0 + 0.05])
+			_compare("%s %s" % [scene.cutin.pattern, ids[i]])
+			if scene.cutin.active() or Engine.time_scale != 1.0 or scene.cutin.veil() != 0.0:
+				_errors.append("something of the cut-in stayed")
+	# fast-forward, then a cancel in the middle (what a rewind does)
+	for p: String in ["A", "B", "C"]:
+		scene.cutin.pattern = p
+		scene.preview_critical("ally_mage")
+		await _frames(8)
+		scene.director.pace = 4.0
+		var from: int = Time.get_ticks_msec()
+		await _idle()
+		if Time.get_ticks_msec() - from > 1500:
+			_errors.append("fast-forward was slow in " + p)
+		scene.preview_critical("ally_archer")
+		await _frames(12)
+		scene.director.cancel(scene.battle.game.state.snapshot())
+		await _frames(1)
+		if scene.cutin.active() or scene.director.is_busy() or Engine.time_scale != 1.0:
+			_errors.append("cancel left something running in " + p)
+		_compare("cancel " + p)
+		await _frames(30)
+	if absf(scene._shift - scene._home_shift) > 0.01:
+		_errors.append("the board did not return to its place")
+	_key(KEY_P)
+	await _frames(1)
+	if scene.preview.visible or scene.battle.game.state.snapshot() != before:
+		_errors.append("the preview changed the battle or stayed open")
+	_done()
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var k: InputEventKey = InputEventKey.new()
+		k.keycode = code
+		k.pressed = down
+		Input.parse_input_event(k)
+		Input.flush_buffered_events()
+
+
+func _cutbench() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	print("[BENCH] window %s, world %s, %s" % [get_window().size, scene.diorama.world_viewport.size, RenderingServer.get_video_adapter_name()])
+	await _frames(60)
+	for low: bool in [false, true]:
+		scene.diorama.post.low_spec_mode = low
+		await _frames(30)
+		for p: String in ["A", "B", "C"]:
+			scene.cutin.pattern = p
+			var times: PackedFloat32Array = PackedFloat32Array()
+			var first: float = 0.0  # the very first time each party member is shown
+			for who: String in PARTY.split(","):
+				scene.preview_critical(who)
+				var last: int = Time.get_ticks_usec()
+				while scene.director.is_busy():
+					await get_tree().process_frame
+					var now: int = Time.get_ticks_usec()
+					if scene.cutin.active():
+						times.append(float(now - last) / 1000.0)
+					last = now
+			first = times[0]
+			for ms: float in times:
+				first = maxf(first, ms)
+			var sum: float = 0.0
+			for ms: float in times:
+				sum += ms
+			var mean: float = sum / float(times.size())
+			times.sort()
+			print("[BENCH] cut-in %s low=%-5s  %d frames  avg %.2f ms (%.0f fps)  p95 %.2f  p99 %.2f  max %.2f ms" % [p, low, times.size(), mean, 1000.0 / mean,
+				times[int(float(times.size()) * 0.95)], times[int(float(times.size()) * 0.99)], first])
 	_done()
 
 

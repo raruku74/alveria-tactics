@@ -1,12 +1,15 @@
 {
   "note": "Presentation-only cast list for the Chapter 1 battle scene. Rules and stats stay in res://data/.",
+  "note_char": "char: name, portraits and theme colour from assets/portraits/portraits_manifest.json, sheets from assets/sprites/<char>/ (found automatically). sheet: stand-in used only while the character has no art.",
+  "note_faces": "Pupils in the 683 x 1024 portrait, left and right on the picture; look: -1 faces left, 1 faces right; chin: its height, for equal head sizes; hair_mid: middle of the hair at eye level. They frame every cut-in, roster icon and card.",
+  "cutin": "C",
   "units": {
-    "protag_sword": {"sheet": "elias", "name": "エリアス", "portrait": "res://assets/portraits/elias_default.png"},
-    "ally_lance": {"sheet": "ally_soldier"},
-    "ally_armor_axe": {"sheet": "ally_armor"},
-    "ally_archer": {"sheet": "ally_archer"},
-    "ally_mage": {"sheet": "ally_mage"},
-    "ally_cleric": {"sheet": "ally_cleric"},
+    "protag_sword": {"char": "elias", "sheet": "ally_soldier"},
+    "ally_lance": {"char": "celia", "sheet": "ally_soldier"},
+    "ally_armor_axe": {"char": "bern", "sheet": "ally_armor"},
+    "ally_archer": {"char": "lutz", "sheet": "ally_archer"},
+    "ally_mage": {"char": "alma", "sheet": "ally_mage"},
+    "ally_cleric": {"char": "therese", "sheet": "ally_cleric"},
     "e_a1_axe": {"sheet": "enemy_fighter"},
     "e_a2_sword": {"sheet": "enemy_myrmidon"},
     "e_a3_lance": {"sheet": "enemy_soldier"},
@@ -18,6 +21,14 @@
     "e_g1_lance": {"sheet": "enemy_soldier"},
     "e_g2_cleric": {"sheet": "enemy_cleric"},
     "ch01_boss": {"sheet": "enemy_boss", "self_fill": 0.30}
+  },
+  "faces": {
+    "elias": {"left": [256, 195], "right": [332, 182], "look": -1, "chin": 310, "hair_mid": 319},
+    "celia": {"left": [368, 199], "right": [435, 200], "look": 1, "chin": 312, "hair_mid": 310},
+    "bern": {"left": [262, 186], "right": [337, 167], "look": -1, "chin": 322, "hair_mid": 349},
+    "lutz": {"left": [341, 250], "right": [419, 217], "look": 1, "chin": 365, "hair_mid": 296},
+    "alma": {"left": [275, 181], "right": [348, 168], "look": -1, "chin": 285, "hair_mid": 352},
+    "therese": {"left": [364, 164], "right": [426, 157], "look": 1, "chin": 275, "hair_mid": 333}
   },
   "fallback": {"player": "ally_soldier", "enemy": "enemy_soldier"},
   "squads": {"squad_a": "A", "squad_b": "B", "high_west": "1", "high_east": "2", "boss_guard": "K"}

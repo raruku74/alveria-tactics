@@ -21,12 +21,16 @@ var _data: RefCounted
 var _slot: int = -1
 var _goal_alpha: float = 0.0
 var _seen: float = 0.0
+var _left: BattleFace = BattleFace.new()
+var _right: BattleFace = BattleFace.new()
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = SIZE
 	modulate.a = 0.0
+	add_child(_left)
+	add_child(_right)
 
 
 ## `busy_points`: canvas positions of the tiles that must stay visible.
@@ -80,7 +84,8 @@ func _draw() -> void:
 
 func _status() -> void:
 	var v: BattleUnitView = views[_unit.id]
-	_face(v, Rect2(10, 0, 176, SIZE.y), false)
+	_face(_left, v, Rect2(10, 0, 176, SIZE.y))
+	_right.visible = false
 	var tone: Color = Ink.BLUE if _unit.team == "player" else Ink.RED
 	_line(200, 44, 240, v.title, 34, tone, true)
 	_line(400, 44, 138, _unit.job.name, 22, Ink.MUTED, false, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -100,8 +105,8 @@ func _status() -> void:
 func _forecast() -> void:
 	var a: BattleUnitView = views[_unit.id]
 	var b: BattleUnitView = views[_other.id]
-	_face(a, Rect2(6, 0, 128, SIZE.y), false)
-	_face(b, Rect2(SIZE.x - 134, 0, 128, SIZE.y), true)
+	_face(_left, a, Rect2(6, 0, 128, SIZE.y))
+	_face(_right, b, Rect2(SIZE.x - 134, 0, 128, SIZE.y))
 	var mid: float = SIZE.x * 0.5
 	var kind: String = _plan.kind
 	_line(mid - 140, 30, 134, a.title, 23, Ink.BLUE, true)
@@ -128,26 +133,11 @@ func _pct(line: Dictionary, key: String) -> String:
 	return "―" if line.is_empty() else "%d%%" % int(line[key])
 
 
-## Official portrait when there is one, otherwise the unit's own sprite, enlarged.
-func _face(v: BattleUnitView, box: Rect2, mirrored: bool) -> void:
-	if v.portrait != null:
-		var tex: Vector2 = v.portrait.get_size()
-		var tall: float = box.size.y + 62.0
-		var src: Rect2 = Rect2(0, 0, tex.x, tex.x * tall / box.size.x)
-		src = src.grow_individual(-tex.x * 0.13, 0, -tex.x * 0.13, 0)
-		src.size.y = src.size.x * tall / box.size.x
-		draw_texture_rect_region(v.portrait, Rect2(box.position.x, SIZE.y - tall - 3.0, box.size.x, tall), src)
-		return
-	var c: Dictionary = v.clips["idle"]
-	var frame: int = int(c["first"]) + int(_seen * float(c["fps"])) % int(c["count"])
-	var px: float = 3.0 if box.size.x > 150.0 else 2.0
-	var side: float = 64.0 * px
-	var at: Rect2 = Rect2(box.get_center().x - side * 0.5, SIZE.y - 60.0 * px - 18.0, side, side)
-	draw_rect(Rect2(box.position.x + 8, 12, box.size.x - 16, SIZE.y - 24), Color(0.12, 0.15, 0.27))
-	if mirrored or v.team == "enemy":
-		draw_set_transform(Vector2(at.get_center().x * 2.0, 0.0), 0.0, Vector2(-1, 1))
-	draw_texture_rect_region(c["tex"], at, Rect2(float(frame) * 64.0, 0, 64, 64))
-	draw_set_transform(Vector2.ZERO)
+func _face(slot: BattleFace, v: BattleUnitView, box: Rect2) -> void:
+	slot.view = v
+	slot.position = box.position + Vector2(0, -3)
+	slot.size = box.size
+	slot.visible = true
 
 
 func _hp(r: Rect2, now: int, after: int, full: int, tone: Color) -> void:

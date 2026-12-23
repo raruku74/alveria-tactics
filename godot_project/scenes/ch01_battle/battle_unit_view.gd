@@ -5,6 +5,7 @@ extends DioramaUnitSprite
 ## `shown_*` follows the animation; the rules engine is never written to.
 
 const SHEETS: String = "res://scenes/ch01_battle/sprites/"
+const HERO_SHADER: Shader = preload("res://scenes/ch01_battle/sprites/hero_sprite.gdshader")  ## keeps the drawn colours
 const ALLY_TONE: Color = Color(0.42, 0.74, 1.0, 0.62)
 const ENEMY_TONE: Color = Color(1.0, 0.36, 0.30, 0.62)
 
@@ -13,7 +14,8 @@ var team: String
 var title: String
 var family: String = ""
 var squad: String = ""
-var portrait: Texture2D
+var hero: BattleHero
+var official: PackedStringArray = PackedStringArray()  ## clips that play production sheets
 var is_boss: bool = false
 var tile: Vector2i
 var max_hp: int = 1
@@ -25,21 +27,29 @@ var shown_acted: bool = false
 var alive: bool = true
 
 
-func bind(unit: RefCounted, cast: Dictionary, squads: Dictionary, placer: DioramaPropPlacer) -> void:
+## `who` is null for units that are not in the portrait manifest.
+func bind(unit: RefCounted, cast: Dictionary, squads: Dictionary, placer: DioramaPropPlacer, who: BattleHero) -> void:
 	id = unit.id
 	name = id.to_pascal_case()
 	team = unit.team
-	title = str(cast.get("name", unit.title)).replace("(仮)", "")
+	title = str(unit.title).replace("(仮)", "")
 	squad = str(squads.get(unit.squad, ""))
 	max_hp = int(unit.stats.hp)
 	max_shields = unit.max_shields
 	is_boss = max_shields > 0
-	if cast.has("portrait"):
-		portrait = load(str(cast["portrait"]))
-	var sheet: String = cast["sheet"]
-	var official: bool = sheet == "elias"
-	setup(elias_clips() if official else _stand_in_clips(sheet), elias_feet_px() if official else 4.0,
-		ALLY_TONE if team == "player" else ENEMY_TONE, placer, float(cast.get("self_fill", 0.24 if official else 0.17)), 0.80 if is_boss else 0.62)
+	var art: Dictionary = BattleSpriteBank.load_character(who.id, self) if who != null else {}
+	var produced: bool = not art.is_empty()
+	if produced:
+		official = art["official"]
+	setup(art["clips"] if produced else _stand_in_clips(cast["sheet"]), art["feet"] if produced else 4.0,
+		ALLY_TONE if team == "player" else ENEMY_TONE, placer, float(cast.get("self_fill", 0.24 if produced else 0.17)), 0.80 if is_boss else 0.62)
+	if produced:
+		_mat.shader = HERO_SHADER
+	hero = who if who != null else BattleHero.new()
+	if hero.fierce == null:
+		hero.short_name = title
+		hero.full_name = title
+		hero.use_sprite(clips["attack"], team != "player")
 	_time = float(hash(id) % 100) * 0.01  # nobody breathes in step
 	facing_left = team == "player"  # the two sides face each other across the bridge
 

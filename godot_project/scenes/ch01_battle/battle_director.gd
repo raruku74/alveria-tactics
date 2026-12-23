@@ -10,6 +10,7 @@ signal began
 
 const WALK_SPEED: float = 4.4      ## tiles per second
 const HIT_STOP: float = 0.05
+const CRITICAL_STOP: float = 0.11
 const RIGHT: Vector2 = Vector2(0.866, 0.5)
 
 var diorama: Ch01Diorama
@@ -20,7 +21,15 @@ var marks: BattleMarks
 var cutin: BattleCutin
 var game: RefCounted
 var free_center: Callable          ## -> Rect2: board area that no panel covers, in canvas units
-var pace: float = 1.0              ## a tap during an animation raises this until the queue is empty
+var pace: float = 1.0:             ## a tap during an animation raises this until the queue is empty
+	set(v):
+		pace = v
+		cutin.pace = v * base_speed
+var base_speed: float = 1.0:       ## below 1 only while the cut-in preview plays slowly
+	set(v):
+		base_speed = v
+		cutin.pace = pace * v
+		Engine.time_scale = v
 
 var _queue: Array[Dictionary] = []
 var _busy: bool = false
@@ -43,7 +52,7 @@ func push(snapshot: Dictionary, events: Array) -> void:
 func cancel(snapshot: Dictionary) -> void:
 	_generation += 1
 	_queue.clear()
-	Engine.time_scale = 1.0
+	Engine.time_scale = base_speed
 	diorama.rig.shake = Vector2i.ZERO
 	if not _combat_home.is_empty():
 		diorama.rig.set_target(_combat_home[0], _combat_home[1])
@@ -182,16 +191,20 @@ func _strike(e: Dictionary, gen: int) -> void:
 	var critical: bool = hit and bool(e["critical"])
 	var heavy: float = 1.35 if critical else (1.15 if str(e.get("art", "")) != "" else 1.0)
 	_face_each_other(a, b)
-	await _camera_fight(a, b, gen)
-	if gen != _generation:
-		return
-	if critical:
-		cutin.show_for(a)
-		await _wait(0.86, gen)
-		if gen != _generation:
-			return
 	var gap: float = Vector2(a.position.x - b.position.x, a.position.z - b.position.z).length()
 	var ranged: bool = magic or family in ["bow", "crossbow", "hidden"] or gap > 1.6
+	var fly: float = clampf(gap * 0.055, 0.12, 0.38) if ranged else 0.0
+	if critical:
+		# The camera moves in behind the picture, and the swing starts there too: the blow lands as it opens.
+		cutin.start(a.hero, func() -> Array: return [_on_canvas(a), _on_canvas(b)])
+	await _camera_fight(a, b, gen, critical)
+	# Two frames ahead: the waits below each end on the first frame after their time.
+	while critical and gen == _generation and cutin.time_left() > a.hit_time() + fly + 2.0 * get_process_delta_time() / Engine.time_scale:
+		Engine.time_scale = base_speed * cutin.world_speed()
+		await get_tree().process_frame
+	if gen != _generation:
+		return
+	Engine.time_scale = base_speed
 	a.play("attack")
 	a.speed = pace
 	await _wait(a.hit_time() - (0.0 if ranged else 0.07), gen)
@@ -200,7 +213,6 @@ func _strike(e: Dictionary, gen: int) -> void:
 	var dir: float = -1.0 if a.facing_left else 1.0
 	var target: Vector3 = _chest_of(b)
 	if ranged:
-		var fly: float = clampf(gap * 0.055, 0.12, 0.38)
 		fx.projectile(_chest_of(a) + Vector3(RIGHT.x, 0.0, RIGHT.y) * dir * 0.35, target, family, fly / pace)
 		await _wait(fly, gen)
 	else:
@@ -235,6 +247,8 @@ func _impact(a: BattleUnitView, b: BattleUnitView, e: Dictionary, family: String
 	var broken: String = str(e.get("break", ""))
 	var push_dir: Vector3 = (Vector3(RIGHT.x, 0.0, RIGHT.y) * dir + Vector3(0.0, 0.7, 0.0)).normalized()
 	var front: Vector3 = at + fx.screen_basis().z * 0.45
+	if critical:
+		cutin.strike()
 	b.set_flash(Color(1.0, 1.0, 1.0, 0.92))
 	if magic:
 		fx.magic_burst(front, family, heavy)
@@ -245,7 +259,8 @@ func _impact(a: BattleUnitView, b: BattleUnitView, e: Dictionary, family: String
 	if critical:
 		fx.ring(front, Color(1.0, 0.80, 0.36), 1.25, 0.34)
 	var tone: Color = Color(1.0, 0.86, 0.34) if critical else Color(1.0, 0.98, 0.92)
-	marks.popup(b.position, str(int(e["amount"])), tone, 4 if critical else 3)
+	# A critical freezes on this frame for long: its digits are all there from the start
+	marks.popup(b.position, str(int(e["amount"])), tone, 4 if critical else 3, -0.13 if critical else 0.0)
 	if critical:
 		marks.popup(b.position, "CRITICAL!", Color(1.0, 0.62, 0.22), 1, 0.05, 34.0)
 	match broken:
@@ -261,16 +276,16 @@ func _impact(a: BattleUnitView, b: BattleUnitView, e: Dictionary, family: String
 			if broken == "shield_break":
 				marks.popup(b.position, "SHIELD BREAK!", Color(1.0, 0.80, 0.26), 2, 0.10, 40.0)
 				fx.flash(front + Vector3(0.0, 0.5, 0.0), Color(1.0, 0.86, 0.44), 9.0, 5.0, 0.45)
-	# 0.05 s of hit stop: the whole world freezes on the contact frame
+	# Hit stop: the whole world freezes on the contact frame, twice as long on a critical
 	Engine.time_scale = 0.02
-	await get_tree().create_timer(HIT_STOP, true, false, true).timeout
+	await get_tree().create_timer((CRITICAL_STOP if critical else HIT_STOP) / base_speed, true, false, true).timeout
 	if gen != _generation:
 		return
-	Engine.time_scale = 1.0
+	Engine.time_scale = base_speed
 	var from_hp: float = b.shown_hp
 	var to_hp: float = float(e["hp"])
 	var kick: float = 7.0 * heavy
-	var rattle: int = 3 if critical or broken == "shield_break" else 1
+	var rattle: int = 5 if critical else (3 if broken == "shield_break" else 1)
 	await _animate(0.24, gen, func(k: float) -> void:
 		b.set_flash(Color(1.0, 0.86, 0.72, maxf(0.0, 0.8 - k * 2.6)))
 		b.set_nudge(Vector2(dir * kick * sin(minf(1.0, k * 1.3) * PI), 0.0))
@@ -419,14 +434,15 @@ func _look_at(world: Vector3, gen: int) -> void:
 
 
 ## A small push-in on the duel; the view the player had chosen comes back afterwards.
-func _camera_fight(a: BattleUnitView, b: BattleUnitView, gen: int) -> void:
+func _camera_fight(a: BattleUnitView, b: BattleUnitView, gen: int, at_once: bool = false) -> void:
 	var first: bool = _combat_home.is_empty()
 	if first:
 		_combat_home = [diorama.rig.focus, diorama.rig.ppm]
 	var mid: Vector3 = (a.position + b.position) * 0.5
 	var lifted: Vector2 = Vector2(mid.x, mid.z) - Vector2(-0.5, 0.866) * (mid.y - 0.6)
 	diorama.rig.set_target(lifted, clampf(float(_combat_home[1]) * 1.28, 40.0, 58.0))
-	await _wait(0.26 if first else 0.05, gen)
+	if not at_once:
+		await _wait(0.26 if first else 0.05, gen)
 
 
 func _camera_home(gen: int) -> void:
@@ -444,6 +460,10 @@ func _face_each_other(a: BattleUnitView, b: BattleUnitView) -> void:
 	if absf(across) > 0.05:
 		a.facing_left = across < 0.0
 		b.facing_left = across > 0.0
+
+
+func _on_canvas(v: BattleUnitView) -> Vector2:
+	return diorama.canvas_position_of(_chest_of(v))
 
 
 func _chest_of(v: BattleUnitView) -> Vector3:
