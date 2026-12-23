@@ -2,7 +2,7 @@
 
 Last Updated: `2026-12-23`
 
-## Current phase — Phase 1, playable Chapter 1 prototype
+## Current phase — Phase 1.5, Chapter 1 playable on the 3D diorama (awaiting Director review)
 
 ### Completed
 - [x] PC hardware & storage verified (`i7-6700K / 24GB RAM / GTX 960`, `D:` drive 612 GB free)
@@ -40,7 +40,14 @@ Last Updated: `2026-12-23`
   - GTX 960 at 1920x1061, uncapped: 270p 1.74 ms, 270p Low-Spec 1.57 ms, HD-native 3.92 ms. **Not yet run on Galaxy S26 Ultra**
   - Before/After: `docs/screenshots/hd2d_rework/`. Re-shoot with `-- --capture=<dir>`, measure with `-- --bench`
   - Known limits: hero is still a placeholder loaded from `reference/` (absent in APK builds); pixel shimmer under camera pan is not evaluated yet; mouse/touch ray-picking must go through `HD2DPostProcessor.screen_to_world_viewport()` (written, not yet exercised)
-- [x] Upgraded `docs/alveria_prop_master_list.md` to v2: 80 new props (S 18 / A 14 / B 48 = 2,400 cr) + ~16 retake/bonus slots, sized for the 270p grid; replaces the 60-prop list
+- [x] Upgraded `docs/alveria_prop_master_list.md` to v2.1: 80 new props (S 18 / A 14 / B 48 = 2,400 cr) audited against all 10 Alveria regions (added Nervika granary/shelter/sled, wooden pier, salt mound, Altan waterhole stone by replacing 6 redundant props) + ~16 retake/bonus slots, sized for the 270p grid
+- [x] **Class Tree v2 Approved & Synced (`2026-12-22`)**: Locked classic FE promotion timing (Advanced `Lv15-20`, Master `Lv30+`), `64x64px` 14 base motion sets, Ice adopted / Earth rejected / Light & Dark mutually exclusive, and full Class Tree v2 (`docs/alveria_class_tree_v2.png`) across Notion Master Note and `SPEC.md`
+- [x] **Design Step 3 (Weapons, Tomes, Staves & Accessories) Approved & Synced (`2026-12-22`)**: Locked 5+1 slots, no forging, hybrid breakage (general items destroyed at 0; personal/S-rank broken+repairable), capped Engineer field repair, Conquest-style Javelin/Brave/Tactical Staff balance, FE3H-style initiation-2x Gauntlets, and full weapon/accessory roster across Notion Master Note and `SPEC.md`
+- [x] **Design Step 7 (Difficulty, Permadeath & Rewind) Approved & Synced (`2026-12-22`)**: Locked single primary high-difficulty focus, flat 3 rewinds/chapter (1-action granularity, fixed RNG), auto-Convoy item recovery on permadeath, Injured Retreat for story-critical allies, 1-slot auto-suspend save, and zero same-turn reinforcements across Notion Master Note and `SPEC.md`
+- [x] **Design Step 8 (Enemy AI & Map Gimmicks) Approved & Synced (`2026-12-22`)**: Locked 5 inspectable AI archetypes (incl. Conquest squad-link & debuff/status-first turn order), mid/late-game enemy siege tome & status-staff bait-and-drain play, dialogue-telegraphed (no red-marker) next-turn reinforcements, Alveria elemental/engineer/tide gimmicks, and 1–2 limited Fog of War maps across Notion Master Note and `SPEC.md`
+- [x] **Design Step 6 (Base Hub, Shops, Gold & Convoy) Approved & Synced (`2026-12-22`)**: Locked Path-of-Radiance menu hub over 5-layer HD-2D backdrop, Conquest-style limited shop stock, 4 controlled gold sources + Secret Shops (Member Card), and Protagonist-adjacent in-battle Convoy access across Notion Master Note and `SPEC.md` — **All story-independent core game system pillars (Steps 1, 2-1, 3, 6, 7, 8) are now 100% locked!**
+- [x] **Design Step 9 (Chapter 1 Tactical Map v1) Approved & Synced (`2026-12-23`)**: Locked 15×12 3-tier map blueprint (`docs/ch01_tactical_map_v1.png`) and shared master JSON (`godot_project/data/maps/ch01_twilight_bridge.json`) mapping all 17 ready GLB props + 11 provisional enemies + Boss 3-shield layout, enabling conflict-free parallel execution by Claude Code (3D diorama) and Codex (Phase 1 core battle engine)
+- [x] **Story Presentation & Art Unification Rules Approved & Synced (`2026-12-23`)**: Locked 3-layer JSON dialogue flow (antique map narration, backdrop+portrait conversations, in-map 3D camera-zoom dialogue), peaceful-vs-battlefield backdrop split (+ Alveria Gallery), 3-tier portrait scope with Antigravity style unification over ChatGPT references, and 14-set palette-swap sprite economy across Notion Master Note and `SPEC.md`
 - [x] **Chapter 1 3D Diorama (`2026-12-23`, awaiting Director review)** — `godot_project/scenes/ch01_diorama/ch01_diorama.tscn` (launch by path; `project.godot` main scene unchanged)
   - Terrain, 17 GLB types / 28 placements and tile data are built from `data/maps/ch01_twilight_bridge.json` at load (read-only). Screenshots: `docs/screenshots/ch01_diorama/`
   - **(a) Foreground layer**: `diorama_foreground.gd` renders `#16` dead branch in its own small world, lens-blurred by `HD2DPostProcessor`. It must stay a separate world: shadowed omni lights blank out secondary viewports that share the world in `gl_compatibility`
@@ -50,6 +57,21 @@ Last Updated: `2026-12-23`
   - Re-run with `-- --capture=<dir>`, `--bench`, `--shimmer=<dir>`, `--picktest`. Keys: 1-4 views, L low-spec, K pixel snap, Space post on/off, H HUD
   - Presentation-only offsets from the JSON (`LAYOUT_FIX` in `diorama_prop_placer.gd`): the gate stands on the wall row (z 3.62, elev 1.0) instead of tile row 2 / elev 2, where it hid the boss tile and covered (6,2)/(8,2); bridge arches lowered below the deck; parapets and lanterns moved onto kerbs outside the 3 walkable tiles; small nudges to turrets, buttresses, ladder, braziers, banners, cart, boulders, cliffs
   - Known limits: hero is still the placeholder from `reference/`; no enemies/units yet; no sound
+
+- [x] **Tripo 3D Priority-S Chapter 1 Prop Set 100% Complete (`2026-12-23`, 25 GLBs total in `godot_project/assets/props/`)**: All 18 Priority-S props (`#08`–`#25`) plus initial 7 (`#01`–`#07`) are ready on disk, including the final 8 dressing/lighting props (`prop_bridge_lamp_pillar_01.glb`, `prop_frame_ruin_corner_01.glb`, `prop_wall_torch_01.glb`, `prop_wooden_hoist_01.glb`, `prop_barrel_cluster_01.glb`, `prop_crate_sack_stack_01.glb`, `prop_weapon_rack_01.glb`, `prop_battle_debris_shields_01.glb`)
+- [x] **Protagonist Elias Lindenfeld Production Unit Assets Approved & Synced (`2026-12-23`)**:
+  - Transparent portrait cutout verified (`tools/cutout_portrait.py` -> `godot_project/assets/portraits/elias_default.png`, `683×1024`, zero white halo/pockets)
+  - Official `64×64px` pixel animation pack extracted (`tools/extract_elias_anims.py`, `0.00%` leak, ground-locked `foot_y=60`) and exported to `godot_project/assets/sprites/elias/`: `elias_ref1_se.png`, `elias_idle_se_4f.png` / `_8f.png`, `elias_walk_se_4f.png` / `_8f.png`, `elias_attack_se_4f.png` (pure steel blade, zero baked slash arcs for `Trail3D`), and `elias_sprite_meta.json` (1-frame `Down` deferred)
+  - Synced to Notion Master Note & `SPEC.md`. Next: **Phase 1.5 Integration** (connect Codex Phase 1 core battle engine into Claude Code's 3D `ch01_diorama`, wire Elias real sprites + portrait, and upgrade river water shader & lighting contrast)
+
+- [x] **Phase 1.5 — Chapter 1 playable in 3D (`2026-12-23`, awaiting Director review)** — `godot_project/scenes/ch01_battle/ch01_battle.tscn` (launch by path; `project.godot` main scene unchanged). Guide: [README](godot_project/scenes/ch01_battle/README.md)
+  - `BattlePrototype` runs with `external_board = true` inside `ch01_diorama.tscn` (`standalone = false`). `scripts/core/`, `data/`, `tests/` and `scenes/battle_prototype/` are untouched; `run_tests.gd`: 47 cases, 1,989 checks, 0 failures
+  - 3D tactical overlay (move / attack / heal / path / danger stripes / pulsing boss warning / squad), barricade and chest states, walk along stairs and ladder, steel arcs with `Trail3D`, 0.05 s hit stop, sparks, light flash, Break and Shield Break, critical cut-in. A rewind (`events` empty) cancels every animation and restores all views at once
+  - Elias uses his production sheets and portrait. The other 5 allies and 11 enemies are **temporary** generated job silhouettes (`scenes/ch01_battle/sprites/generate_battle_sprites.py`)
+  - The last 8 priority-S props are placed as scenery only (`diorama_dressing.gd`, `diorama_foreground.gd`); the shared map JSON is unchanged. River shader rewritten (deep indigo, wet rims, broken foam, lamp and sky glints); cooler ambient, warmer lamps
+  - Checked with real input events: the 5-turn route of `tests/chapter_route.gd` cleared through 131 taps on the 3D board at 1920x1080 (mouse) and 1872x864 (touch), every view compared with the engine after every action; rewind in the middle of an attack; tile picking 1,998 points, 0 wrong
+  - GTX 960, 1920x1061, uncapped, all 17 units and danger area shown: 8.3-9.4 ms (106-121 fps, p99 12.1 ms), Low-Spec 3.5-3.7 ms (270-289 fps, p99 5.7 ms)
+  - Screenshots: `docs/screenshots/ch01_battle/`. Known limits: **not yet run on the Galaxy S26 Ultra**; no sound; the panel on the right shows the new HP before the animation ends; units on neighbouring tiles overlap in the closest formations
 
 ### Next Up (Phase 0 Remaining)
 - [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra
@@ -63,4 +85,4 @@ Last Updated: `2026-12-23`
 - [x] Launch `res://scenes/battle_prototype/battle_prototype.tscn` directly. The [prototype guide](godot_project/scenes/battle_prototype/README.md) covers mouse and landscape touch controls, tests and the logical tile signals for the diorama. The project main scene and presentation files are unchanged.
 - [x] Godot 4.8 console headless run passed 47 cases and 1,989 checks. [Replay inputs](godot_project/tests/chapter_route.gd) cleared the unmodified chapter on turn 5 with six survivors and no rewinds. The route destroys the barricade, collects the east chest, cancels the ultimate and defeats the boss. A separate defeat path verifies immediate rewind.
 - [x] GTX 960 compatibility renderer checked at 1600×900 and 1872×864 with simulated mouse and touch input. The harness uses a schematic board. The Galaxy S26 Ultra device and 3D integration remain untested.
-- [ ] Review provisional balance and chest reward with the Director, connect the diorama via `pick_tile(x, y)` and verify the combined scene on the Galaxy S26 Ultra.
+- [ ] Review provisional balance and chest reward with the Director and verify the combined scene (`ch01_battle.tscn`) on the Galaxy S26 Ultra.

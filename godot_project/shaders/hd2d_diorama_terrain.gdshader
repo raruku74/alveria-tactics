@@ -96,8 +96,11 @@ void fragment() {
 		// Faces sink into shade towards the ground in front of them; stone near the river is damp and dark.
 		float base = tile_h(v_world.xz + v_wnormal.xz * 0.5, v_world.y - 1.0);
 		ao = 1.0 - ao_strength * (1.0 - smoothstep(0.0, 0.70, v_world.y - base)) * step(base, v_world.y);
-		float damp = 1.0 - smoothstep(water_y + 0.05, water_y + 0.42, v_world.y + (patch_noise(vec2(v_world.x + v_world.z, 3.0)) - 0.5) * 0.35);
-		col = mix(col, col * vec3(0.42, 0.52, 0.50), damp);
+		// Waterline: soaked stone, a dark algae foot and one thin sheen row where the water has just lapped.
+		float soak = v_world.y - water_y + (patch_noise(vec2((v_world.x + v_world.z) * 1.4, v_world.y * 0.4 + 3.0)) - 0.5) * 0.42;
+		col = mix(col, col * vec3(0.44, 0.52, 0.62), 1.0 - smoothstep(0.34, 0.40, soak));
+		col = mix(col, col * vec3(0.50, 0.66, 0.60), 1.0 - smoothstep(0.13, 0.17, soak));
+		col += vec3(0.050, 0.062, 0.095) * step(abs(soak - 0.36), 0.013);
 	}
 	ALBEDO = col * ao * COLOR.b;
 	ROUGHNESS = 1.0;

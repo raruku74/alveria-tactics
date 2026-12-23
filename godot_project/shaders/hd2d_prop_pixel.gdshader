@@ -29,6 +29,8 @@ uniform vec4 cloth_tint : source_color = vec4(1.0, 1.0, 1.0, 0.0); // a > 0: dye
 uniform float cloth_wave = 0.0;                             // metres; flaps the free edges of a hanging cloth
 uniform float water_clip_y = -1000.0;                       // hides submerged parts from the mirrored water camera
 uniform float cutaway = 0.0;                                // 0..1 pixel dissolve so a landmark never hides the chosen tile
+uniform float wet_height = 0.0;                             // metres of soaked stone above water_clip_y (0 = dry)
+uniform vec2 local_keep_y = vec2(-1000.0, 1000.0);          // mesh-space slab that is drawn (used to open the chest)
 
 #include "hd2d_sharp_sample.gdshaderinc"
 #include "hd2d_band_light.gdshaderinc"
@@ -58,6 +60,9 @@ void fragment() {
 			discard;
 		}
 	}
+	if (v_local.y < local_keep_y.x || v_local.y > local_keep_y.y) {
+		discard;
+	}
 	vec3 col = use_sharp_bilinear ? sample_sharp(albedo_tex, UV, 1.0) : texture(albedo_tex, UV, -0.7).rgb;
 	if (joint_contrast > 0.0) {
 		// Unsharp against a coarser mip: mortar, cracks and plank gaps get darker, faces stay flat.
@@ -79,6 +84,11 @@ void fragment() {
 		float cloth = smoothstep(0.42, 0.58, lo) * (1.0 - smoothstep(0.10, 0.25, hi - lo));
 		float fold = sin(v_local.x * 42.0 + sin(v_local.y * 9.0) * 0.9 + TIME * 1.1);
 		tint = mix(tint, cloth_tint.rgb * (0.80 + 0.16 * step(-0.35, fold) + 0.16 * step(0.55, fold)), cloth * cloth_tint.a);
+	}
+	if (wet_height > 0.0) {
+		float soak = v_world.y - water_clip_y + 0.05 * sin(v_world.x * 9.0 + v_world.z * 7.0) + 0.03 * sin(v_world.x * 23.0 - v_world.z * 17.0);
+		col = mix(col, col * vec3(0.42, 0.50, 0.60), 1.0 - smoothstep(wet_height - 0.03, wet_height + 0.03, soak));
+		col = mix(col, col * vec3(0.52, 0.66, 0.60), 1.0 - smoothstep(wet_height * 0.40, wet_height * 0.40 + 0.05, soak));
 	}
 	ALBEDO = col * tint;
 	ROUGHNESS = 1.0;

@@ -3,6 +3,8 @@ extends RefCounted
 
 ## Turns a DioramaMapData grid into one terrain mesh: tier tops, walls, stepped stairs, bridge deck,
 ## battlements, plus the wild rock around the playable area. All heights come from the map JSON.
+## The result is cut into chunks: gl_compatibility lights an object with 8 omni lights at most, so one
+## big mesh would silently drop torches as soon as the map has more than eight.
 
 const SHADER: Shader = preload("res://shaders/hd2d_diorama_terrain.gdshader")
 const COBBLE_TEX: Texture2D = preload("res://assets/terrain/terrain_cobble_64ppm.png")
@@ -21,6 +23,7 @@ const GATE_RECESS: float = 0.55     ## Same for the wall tiles the gate towers a
 const WILD_X: Vector2 = Vector2(-16.0, 31.0)
 const WILD_Z: Vector2 = Vector2(-9.0, 21.0)
 const WILD_CELL: float = 0.5
+const CHUNK: float = 4.0
 
 ## x = grass, y = dirt amount painted on each tile symbol.
 const GROUND_PAINT: Dictionary = {
@@ -30,28 +33,42 @@ const GROUND_PAINT: Dictionary = {
 }
 
 var _map: DioramaMapData
-var _st: SurfaceTool
+var _chunks: Dictionary[Vector2i, SurfaceTool] = {}
 var _noise: FastNoiseLite = FastNoiseLite.new()
 
 
-func build(map: DioramaMapData) -> MeshInstance3D:
+func build(map: DioramaMapData) -> Node3D:
 	_map = map
 	_noise.seed = 11
 	_noise.frequency = 0.23
 	_noise.fractal_octaves = 3
-	_st = SurfaceTool.new()
-	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for y: int in range(map.height):
 		for x: int in range(map.width):
 			_add_tile(Vector2i(x, y))
 	_add_masonry_details()
 	_add_wilds()
 
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = "Terrain"
-	mi.mesh = _st.commit()
-	mi.material_override = _make_material()
-	return mi
+	var root: Node3D = Node3D.new()
+	root.name = "Terrain"
+	var mat: ShaderMaterial = _make_material()
+	for key: Vector2i in _chunks:
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = _chunks[key].commit()
+		mi.material_override = mat
+		root.add_child(mi)
+	return root
+
+
+## Playable ground uses 4 m chunks; the unlit wilds stay in a few large ones to save draw calls.
+func _chunk_at(p: Vector3) -> SurfaceTool:
+	var key: Vector2i = Vector2i(floori((p.x - 1.5) / CHUNK), floori(p.z / CHUNK))
+	if p.x < 1.5 or p.x > 13.5 or p.z < -0.4 or p.z > 12.0:
+		key = Vector2i(100 + int(p.x > 7.5), int(p.z > 7.0))
+	if not _chunks.has(key):
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_chunks[key] = st
+	return _chunks[key]
 
 
 func _make_material() -> ShaderMaterial:
@@ -330,7 +347,8 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, n: Vector3, col: Array[Color]) -> 
 	# Godot front faces are clockwise: flip whenever the winding disagrees with the wanted normal.
 	var order: PackedInt32Array = PackedInt32Array([0, 1, 2]) if (b - a).cross(c - a).dot(n) < 0.0 else PackedInt32Array([0, 2, 1])
 	var pts: Array[Vector3] = [a, b, c]
+	var st: SurfaceTool = _chunk_at((a + b + c) / 3.0)
 	for i: int in order:
-		_st.set_color(col[i])
-		_st.set_normal(n)
-		_st.add_vertex(pts[i])
+		st.set_color(col[i])
+		st.set_normal(n)
+		st.add_vertex(pts[i])

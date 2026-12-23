@@ -26,6 +26,10 @@ const PPM_RANGE: Vector2 = Vector2(27.0, 66.0)
 @export var pan_limits: Rect2 = Rect2(2.0, 1.0, 11.0, 10.0)
 @export var smoothing: float = 11.0
 @export var pixel_snap: bool = true
+## Shifts the picture by whole world pixels (at 270 lines) so the focus sits in the middle of the free
+## area when a panel covers part of the screen. `shake` is added on top by combat effects.
+@export var frame_offset: Vector2i = Vector2i.ZERO
+var shake: Vector2i = Vector2i.ZERO
 
 var camera: Camera3D = Camera3D.new()
 var focus: Vector2 = Vector2(7.5, 6.0)
@@ -120,6 +124,9 @@ func _apply() -> void:
 	var pitch: float = deg_to_rad(pitch_deg)
 	var back: Vector2 = _back()
 	var d: float = distance()
+	var metres: float = 1.0 / ppm
+	var shift: Vector2i = frame_offset + shake
+	used += _right() * (float(shift.x) * metres) + _back() * (float(shift.y) * metres / sin(deg_to_rad(pitch_deg)))
 	var target: Vector3 = Vector3(used.x, FOCUS_HEIGHT, used.y)
 	camera.position = target + Vector3(back.x * cos(pitch), sin(pitch), back.y * cos(pitch)) * d
 	camera.rotation = Vector3(-pitch, deg_to_rad(yaw_deg), 0.0)

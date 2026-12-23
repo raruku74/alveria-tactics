@@ -1,7 +1,7 @@
 class_name DioramaForeground
 extends Node
 
-## Independent framing layer (#16 dead branch, later #17 ruin corner): its own small 3D world with its own
+## Independent framing layer (#16 dead branch, #17 ruin corner): its own small 3D world with its own
 ## rim light, drawn into a transparent SubViewport that HD2DPostProcessor lens-blurs as a whole.
 ## Pieces live in camera space, so they frame every view; panning shifts them faster than the map (parallax).
 
@@ -15,6 +15,12 @@ var _anchor: Node3D = Node3D.new()
 var _rig: DioramaCameraRig
 var _post: HD2DPostProcessor
 var _target_opacity: float = 1.0
+
+## Share of the screen width covered by a panel on the right; the right-hand frame moves next to it.
+var right_inset: float = 0.0:
+	set(v):
+		right_inset = v
+		_follow()
 
 
 func setup(rig: DioramaCameraRig, post: HD2DPostProcessor, placer: DioramaPropPlacer) -> void:
@@ -40,13 +46,14 @@ func setup(rig: DioramaCameraRig, post: HD2DPostProcessor, placer: DioramaPropPl
 	for p: Dictionary in placer.frame_props:
 		# x picks the corner of the screen; scale and yaw come from the JSON.
 		var side: float = -1.0 if float(p["x"]) < 7.0 else 1.0
-		var s: float = float(p["scale"]) * 0.29
+		var s: float = float(p["scale"]) * 0.23
 		var holder: Node3D = Node3D.new()
 		holder.set_meta("side", side)
 		_anchor.add_child(holder)
 		placer.world = holder
 		placer.spawn(str(p["glb"]).get_basename(), Vector3(-side * 0.30, 0.0, 0.0), Vector3.ONE * s, float(p["rot_y_deg"]) + side * 90.0)
 	placer.world = home
+	_add_ruin(placer, 1.0)
 	_add_leaves(1.0)
 	post.bind_foreground_viewport(_viewport)
 	rig.view_changed.connect(_follow)
@@ -71,12 +78,23 @@ func _add_light() -> void:
 	_viewport.add_child(rim)
 
 
-## Dark leaves in the opposite lower corner balance the branch until prop #17 exists.
+## #17 closes the lower corner across from the branch: broken wall, falling towards the stage.
+func _add_ruin(placer: DioramaPropPlacer, side: float) -> void:
+	var holder: Node3D = Node3D.new()
+	holder.set_meta("side", side)
+	_anchor.add_child(holder)
+	var home: Node3D = placer.world
+	placer.world = holder
+	placer.spawn("prop_frame_ruin_corner_01", Vector3(-0.02, -0.05, -0.05), Vector3.ONE * 0.36, -62.0)
+	placer.world = home
+
+
+## Dark leaves grow over the ruin and tie it to the ground.
 func _add_leaves(side: float) -> void:
 	var holder: Node3D = Node3D.new()
 	holder.set_meta("side", side)
 	_anchor.add_child(holder)
-	for l: Array in [[Vector3(0.02, -0.16, 0.0), 0.62, 0], [Vector3(-0.26, -0.27, 0.1), 0.50, 2], [Vector3(0.20, 0.02, -0.1), 0.46, 1]]:
+	for l: Array in [[Vector3(-0.22, 0.04, 0.22), 0.24, 0], [Vector3(-0.32, 0.02, 0.16), 0.18, 2]]:
 		var atlas: AtlasTexture = AtlasTexture.new()
 		atlas.atlas = FOLIAGE_TEX
 		atlas.region = Rect2(64.0 * float(l[2]), 0.0, 64.0, 64.0)
@@ -91,6 +109,8 @@ func _add_leaves(side: float) -> void:
 
 
 func _follow() -> void:
+	if _rig == null:
+		return
 	var half_h: float = LENS_DISTANCE * tan(deg_to_rad(_rig.fov_deg) * 0.5)
 	var win: Vector2 = Vector2(_viewport.size)
 	var half_w: float = half_h * win.x / maxf(win.y, 1.0)
@@ -98,12 +118,12 @@ func _follow() -> void:
 	for holder: Node in _anchor.get_children():
 		var side: float = float(holder.get_meta("side", 1.0))
 		var inset: float = 0.10 if side < 0.0 else 0.06
-		(holder as Node3D).position = Vector3(side * (half_w - inset) - clampf(off.x, -0.30, 0.30), -half_h - 0.13 + clampf(off.y, -0.10, 0.10), 0.0)
+		(holder as Node3D).position = Vector3(side * (half_w - inset) - (2.0 * half_w * right_inset if side > 0.0 else 0.0) - clampf(off.x, -0.30, 0.30), -half_h - 0.13 + clampf(off.y, -0.10, 0.10), 0.0)
 
 
 ## Fades the frame while the tile the player is working on lies underneath it (canvas UV 0..1).
 func keep_clear(uv: Vector2) -> void:
-	var under: bool = uv.y > 0.62 and (uv.x < 0.24 or uv.x > 0.86)
+	var under: bool = uv.y > 0.62 and (uv.x < 0.24 or uv.x > 0.86 - right_inset)
 	_target_opacity = 0.22 if under else 1.0
 
 

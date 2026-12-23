@@ -32,6 +32,25 @@ const EXTRA_PROPS: Array[Array] = [
 	["prop_mossy_boulder_01", Vector3(13.6, -1.40, 8.9), Vector3(0.9, 0.9, 0.9), 65.0],
 ]
 
+## Set dressing (#20-#25): stem, position, scale, yaw, contact shadow. Everything hugs walls, corners or
+## impassable tiles, so tile centres stay free; picking is pure maths and never sees these meshes.
+const CAMP_PROPS: Array[Array] = [
+	# Supply corner by the cart, against the west wall
+	["prop_barrel_cluster_01", Vector3(2.50, 1.0, 4.42), 0.74, 28.0, Vector2(0.95, 0.80)],
+	["prop_crate_sack_stack_01", Vector3(4.28, 1.0, 4.34), 0.50, -24.0, Vector2(0.68, 0.60)],
+	# Second pile at the foot of the east ladder wall
+	["prop_crate_sack_stack_01", Vector3(12.58, 1.0, 4.42), 0.66, 16.0, Vector2(0.86, 0.78)],
+	["prop_barrel_cluster_01", Vector3(12.66, 1.0, 5.20), 0.50, 140.0, Vector2(0.66, 0.56)],
+	# Garrison racks along the back parapet of the rampart
+	["prop_weapon_rack_01", Vector3(4.55, 2.0, 0.17), 0.84, 0.0, Vector2(0.86, 0.42)],
+	["prop_weapon_rack_01", Vector3(10.05, 2.0, 0.17), 0.84, 0.0, Vector2(0.86, 0.42)],
+	# Hoist on the (impassable) wall walk, arm over the courtyard supplies
+	["prop_wooden_hoist_01", Vector3(4.42, 2.0, 3.36), 1.42, 24.0, Vector2(0.90, 0.80)],
+	# Traces of the first assault: bridgehead and barricade
+	["prop_battle_debris_shields_01", Vector3(4.86, 0.0, 10.30), 0.56, 24.0, Vector2(0.62, 0.52)],
+	["prop_battle_debris_shields_01", Vector3(8.96, 1.0, 5.93), 0.42, -38.0, Vector2(0.48, 0.40)],
+]
+
 var world: Node3D
 var props: DioramaPropPlacer
 var map: DioramaMapData
@@ -49,6 +68,13 @@ func build(terrain: DioramaTerrainBuilder) -> void:
 		var dim: float = 1.0 - 0.42 * smoothstep(13.2, 17.0, x) - 0.30 * smoothstep(1.5, -4.0, x)
 		var tint: Color = DioramaPropPlacer.LOOK[e[0]]["albedo_tint"]
 		props.spawn(e[0], e[1], e[2], e[3], {"albedo_tint": Color(tint.r * dim * 0.92, tint.g * dim * 0.97, tint.b * dim)})
+	for c: Array in CAMP_PROPS:
+		props.spawn(c[0], c[1], Vector3.ONE * float(c[2]), c[3])
+		props.add_contact_shadow(c[1], c[4])
+	for x: float in [4.78, 10.36]:
+		props.add_lamp_pillar(Vector3(x, -1.18, 7.55), 1.58, 0.0)
+	for t: Vector3 in [Vector3(6.38, 1.50, 4.17), Vector3(8.62, 1.50, 4.17), Vector3(3.62, 1.12, 4.06), Vector3(10.42, 1.12, 4.06)]:
+		props.add_wall_torch(t, 0.62)
 	_plant_tiles()
 	_plant_wilds(terrain)
 	_plant_ivy()
@@ -59,6 +85,7 @@ func build(terrain: DioramaTerrainBuilder) -> void:
 	for f: Vector3 in props.fire_positions:
 		_add_embers(f + Vector3(0.0, 0.95, 0.0))
 	_add_motes()
+	_add_drift()
 
 
 # --- Plants -------------------------------------------------------------------------------------
@@ -121,8 +148,8 @@ func _plant_wilds(terrain: DioramaTerrainBuilder) -> void:
 func _plant_ivy() -> void:
 	# [x, top y, z, size, yaw]: hangs 1-2 px in front of the masonry, faces the wall's own direction.
 	for i: Array in [
-		[4.55, 1.86, 4.075, 0.80, 0.0], [3.10, 2.02, 4.075, 0.95, 0.0], [10.35, 1.86, 4.075, 0.72, 0.0], [12.35, 1.90, 4.075, 0.90, 0.0],
-		[2.75, 1.02, 7.10, 1.15, 0.0], [4.35, 1.01, 7.10, 0.85, 0.0], [10.25, 1.01, 7.10, 1.00, 0.0], [12.20, 1.02, 7.10, 1.20, 0.0],
+		[5.05, 1.86, 4.075, 0.70, 0.0], [2.85, 2.02, 4.075, 0.95, 0.0], [9.98, 1.80, 4.075, 0.60, 0.0], [12.35, 1.90, 4.075, 0.90, 0.0],
+		[2.75, 1.02, 7.10, 1.15, 0.0], [3.72, 1.01, 7.10, 0.85, 0.0], [11.22, 1.01, 7.10, 1.00, 0.0], [12.20, 1.02, 7.10, 1.20, 0.0],
 	]:
 		var s: float = i[3]
 		_plants.append({"kind": Plant.IVY, "pos": Vector3(i[0], float(i[1]) - s, i[2]), "size": s, "bright": 0.92, "sway": 0.012, "yaw": deg_to_rad(i[4]), "flip": false})
@@ -238,6 +265,26 @@ func _particles(pos: Vector3, amount: int, life: float, color: Color, size: floa
 	p.scale_amount_curve = fade
 	world.add_child(p)
 	return p
+
+
+## Sparks that left the fires and ride the evening wind across the whole stage, plus slow ash.
+func _add_drift() -> void:
+	var e: CPUParticles3D = _particles(Vector3(7.5, 2.6, 3.4), 26, 6.5, Color(1.0, 0.50, 0.18), 0.024)
+	e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	e.emission_box_extents = Vector3(4.5, 0.5, 2.4)
+	e.gravity = Vector3(0.05, 0.03, 0.05)
+	e.direction = Vector3(0.5, 0.35, 0.8)
+	e.spread = 35.0
+	e.initial_velocity_min = 0.12
+	e.initial_velocity_max = 0.42
+	var a: CPUParticles3D = _particles(Vector3(7.5, 0.1, 8.0), 22, 8.0, Color(0.55, 0.66, 0.95), 0.020)
+	a.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	a.emission_box_extents = Vector3(7.0, 0.8, 1.2)
+	a.gravity = Vector3.ZERO
+	a.direction = Vector3(1.0, 0.12, 0.0)
+	a.spread = 25.0
+	a.initial_velocity_min = 0.05
+	a.initial_velocity_max = 0.18
 
 
 func _add_embers(pos: Vector3) -> void:

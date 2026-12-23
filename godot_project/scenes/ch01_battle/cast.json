@@ -1,0 +1,24 @@
+{
+  "note": "Presentation-only cast list for the Chapter 1 battle scene. Rules and stats stay in res://data/.",
+  "units": {
+    "protag_sword": {"sheet": "elias", "name": "エリアス", "portrait": "res://assets/portraits/elias_default.png"},
+    "ally_lance": {"sheet": "ally_soldier"},
+    "ally_armor_axe": {"sheet": "ally_armor"},
+    "ally_archer": {"sheet": "ally_archer"},
+    "ally_mage": {"sheet": "ally_mage"},
+    "ally_cleric": {"sheet": "ally_cleric"},
+    "e_a1_axe": {"sheet": "enemy_fighter"},
+    "e_a2_sword": {"sheet": "enemy_myrmidon"},
+    "e_a3_lance": {"sheet": "enemy_soldier"},
+    "e_b1_armor": {"sheet": "enemy_armor"},
+    "e_b2_sword": {"sheet": "enemy_mercenary"},
+    "e_b3_axe": {"sheet": "enemy_fighter"},
+    "e_h1_archer": {"sheet": "enemy_archer"},
+    "e_h2_mage": {"sheet": "enemy_mage"},
+    "e_g1_lance": {"sheet": "enemy_soldier"},
+    "e_g2_cleric": {"sheet": "enemy_cleric"},
+    "ch01_boss": {"sheet": "enemy_boss", "self_fill": 0.30}
+  },
+  "fallback": {"player": "ally_soldier", "enemy": "enemy_soldier"},
+  "squads": {"squad_a": "A", "squad_b": "B", "high_west": "1", "high_east": "2", "boss_guard": "K"}
+}

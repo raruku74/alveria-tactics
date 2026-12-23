@@ -1,0 +1,51 @@
+{
+  "character_id": "elias_lindenfeld",
+  "display_name": "エリアス・リンデンフェルト",
+  "archetype": "studio_64",
+  "cell_size": [
+    64,
+    64
+  ],
+  "foot_y": 60,
+  "facing_default": "SE",
+  "mirror_for_left_sw": true,
+  "sheets": {
+    "idle_4f": {
+      "file": "elias_idle_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 4.0,
+      "loop": true
+    },
+    "idle_8f": {
+      "file": "elias_idle_se_8f.png",
+      "hframes": 8,
+      "vframes": 1,
+      "fps": 6.0,
+      "loop": true
+    },
+    "walk_4f": {
+      "file": "elias_walk_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 6.0,
+      "loop": true
+    },
+    "walk_8f": {
+      "file": "elias_walk_se_8f.png",
+      "hframes": 8,
+      "vframes": 1,
+      "fps": 8.5,
+      "loop": true
+    },
+    "attack_4f": {
+      "file": "elias_attack_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 8.0,
+      "loop": false,
+      "hit_frame": 2
+    }
+  },
+  "notes": "All sheets use identical 64x64px cells anchored at foot_y=60 (0.00% magenta leak). Attack sheet contains pure physical steel blade with zero baked slash arcs so Godot Trail3D renders weapon VFX cleanly."
+}

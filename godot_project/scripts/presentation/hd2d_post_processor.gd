@@ -20,7 +20,7 @@ const BLUR_SHADER: Shader = preload("res://shaders/hd2d_bloom_blur.gdshader")
 const FOREGROUND_SHADER: Shader = preload("res://shaders/hd2d_foreground_blur.gdshader")
 const BACKDROP_SHADER: Shader = preload("res://shaders/hd2d_backdrop.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/terrain/noise_fbm_256.png")
-const MAX_GLOWS: int = 4
+const MAX_GLOWS: int = 10
 
 @export_group("Master")
 @export var post_enabled: bool = true:
@@ -255,7 +255,7 @@ func is_pixel_grid() -> bool:
 	return grain_mode != GrainMode.HD_NATIVE
 
 
-## Registers a world-space lamp that gets a soft HD glow (max 4 on screen).
+## Registers a world-space lamp that gets a soft HD glow (max MAX_GLOWS on screen).
 func add_glow(world_pos: Vector3, radius: float, color: Color, energy: float) -> void:
 	if _glows.size() < MAX_GLOWS:
 		_glows.append({"pos": world_pos, "radius": radius, "color": color, "energy": energy})

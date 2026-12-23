@@ -10,16 +10,18 @@ extends Node3D
 ## CLI    see DioramaDevTools (--capture, --bench, --shimmer, --picktest)
 
 signal tile_selected(tile: Vector2i)
+signal tapped_while_locked
 
 const MAP_PATH: String = "res://data/maps/ch01_twilight_bridge.json"
-const HERO_REF_DIR: String = "../reference/hd2d-nano-banana-3-pipeline/godot_project/assets/"
 const INK_SHADER: Shader = preload("res://shaders/hd2d_ink_edge.gdshader")
 const WATER_SHADER: Shader = preload("res://shaders/hd2d_water.gdshader")
 const CURSOR_SHADER: Shader = preload("res://shaders/hd2d_tile_cursor.gdshader")
-const SPRITE_SHADER: Shader = preload("res://shaders/hd2d_sprite_pixel.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/terrain/noise_fbm_256.png")
 const WATER_Y: float = -1.0
 const DRAG_THRESHOLD: float = 14.0
+
+## Off when a battle scene hosts the map: no title / view HUD, no stand-in hero, no command-line tools.
+@export var standalone: bool = true
 
 var map: DioramaMapData
 var post: HD2DPostProcessor
@@ -30,6 +32,7 @@ var placer: DioramaPropPlacer
 var selected: Vector2i = DioramaMapData.NO_TILE
 var hovered: Vector2i = DioramaMapData.NO_TILE
 var world_viewport: SubViewport
+var input_locked: bool = false  ## a host is playing an animation: taps are reported, not acted on
 
 var _world: Node3D
 var _ink: MeshInstance3D
@@ -71,7 +74,8 @@ func _ready() -> void:
 	dressing.build(terrain)
 	_add_accent_lights()
 	_build_water()
-	_build_scale_hero()
+	if standalone:
+		_build_scale_hero()
 
 	foreground = DioramaForeground.new()
 	foreground.name = "Foreground"
@@ -83,6 +87,7 @@ func _ready() -> void:
 	hud = DioramaHud.new()
 	hud.name = "Hud"
 	add_child(hud)
+	hud.visible = standalone
 	hud.set_title(map.display_name)
 	hud.view_requested.connect(func(v: String) -> void: rig.go_to(v))
 	hud.low_spec_toggled.connect(func() -> void: post.low_spec_mode = not post.low_spec_mode)
@@ -94,7 +99,7 @@ func _ready() -> void:
 	_apply_quality()
 	print("[DIORAMA] %s: %d x %d tiles, %d / %d props placed" % [map.map_id, map.width, map.height, placer.placed, map.props.size()])
 
-	if not OS.get_cmdline_user_args().is_empty():
+	if standalone and not OS.get_cmdline_user_args().is_empty():
 		var tools: DioramaDevTools = DioramaDevTools.new()
 		tools.scene = self
 		add_child(tools)
@@ -106,6 +111,9 @@ func _process(delta: float) -> void:
 		placer.fire_lights[i].light_energy = DioramaPropPlacer.FIRE_ENERGY * (0.94 + 0.05 * sin(t * 7.9 + float(i) * 2.4) + 0.04 * sin(t * 14.7 + float(i)))
 	for i: int in range(placer.lamp_lights.size()):
 		placer.lamp_lights[i].light_energy = DioramaPropPlacer.LAMP_ENERGY * (0.98 + 0.02 * sin(t * 5.3 + float(i) * 1.7))
+	for i: int in range(placer.soft_lights.size()):
+		var l: OmniLight3D = placer.soft_lights[i]
+		l.light_energy = float(l.get_meta("base")) * (0.95 + 0.04 * sin(t * 8.3 + float(i) * 1.9) + 0.03 * sin(t * 15.1 + float(i) * 0.7))
 	var axis: Vector2 = Vector2.ZERO
 	axis.x = float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	axis.y = float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
@@ -142,8 +150,8 @@ func _setup_light() -> void:
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.28, 0.42, 0.78)
-	env.ambient_light_energy = 0.60
+	env.ambient_light_color = Color(0.25, 0.37, 0.80)
+	env.ambient_light_energy = 0.54
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 2.6
 	env.fog_enabled = true
@@ -237,8 +245,19 @@ func _build_water() -> void:
 	_water_mat.set_shader_parameter("reflection_tex", _reflection_vp.get_texture())
 	_water_mat.set_shader_parameter("foam_src", PackedVector4Array([
 		Vector4(5.80, 7.35, 0.40, 3.2), Vector4(5.80, 9.62, 0.40, 3.2),
-		Vector4(3.7, 8.35, 0.62, 0.25), Vector4(11.4, 8.2, 0.66, 0.25), Vector4(0.9, 9.1, 0.42, 0.2), Vector4(13.6, 8.9, 0.40, 0.2),
+		Vector4(3.62, 8.35, 0.36, 0.30), Vector4(11.32, 8.2, 0.38, 0.30), Vector4(0.9, 9.1, 0.26, 0.2), Vector4(13.6, 8.9, 0.24, 0.2),
+		Vector4(4.78, 7.55, 0.22, 0.45), Vector4(10.36, 7.55, 0.22, 0.45),
 	]))
+	var lamps: PackedVector4Array = PackedVector4Array()
+	var tones: PackedVector3Array = PackedVector3Array()
+	for i: int in range(8):
+		var l: Dictionary = placer.water_lamps[i] if i < placer.water_lamps.size() else {"pos": Vector3.ZERO, "color": Color.BLACK, "strength": 0.0}
+		var p: Vector3 = l["pos"]
+		var c: Color = l["color"]
+		lamps.append(Vector4(p.x, p.y, p.z, float(l["strength"])))
+		tones.append(Vector3(c.r, c.g, c.b))
+	_water_mat.set_shader_parameter("lamp_pos", lamps)
+	_water_mat.set_shader_parameter("lamp_col", tones)
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(48.0, 3.0)
 	var mi: MeshInstance3D = MeshInstance3D.new()
@@ -279,46 +298,16 @@ func _apply_quality() -> void:
 	_on_resized()
 
 
-## Placeholder protagonist on his JSON spawn tile: shows the 1 texel = 1 world pixel scale on this map.
-## The sheet lives in the gitignored reference repo; without it (e.g. in an APK) nothing is drawn.
+## Elias on his JSON spawn tile: shows the 1 texel = 1 world pixel scale when the map runs on its own.
 func _build_scale_hero() -> void:
-	var sheet: ImageTexture = _load_ref("hero_walk_sheet.png")
-	if sheet == null or map.player_spawns.is_empty():
+	if map.player_spawns.is_empty():
 		return
-	const METRES_PER_PX: float = 1.02 / 64.0
 	var u: Dictionary = map.player_spawns[0]
-	var feet: Vector3 = map.tile_center(Vector2i(int(u["x"]), int(u["y"])))
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = SPRITE_SHADER
-	mat.set_shader_parameter("albedo_tex", sheet)
-	mat.set_shader_parameter("normal_tex", _load_ref("hero_normal_sheet.png"))
-	mat.set_shader_parameter("emissive_tex", _load_ref("hero_emissive_sheet.png"))
-	mat.set_shader_parameter("metres_per_px", METRES_PER_PX)
-	var hero: MeshInstance3D = MeshInstance3D.new()
-	hero.name = "ScaleHero"
-	hero.mesh = QuadMesh.new()
-	hero.material_override = mat
-	hero.position = feet
-	hero.extra_cull_margin = 1.0
-	hero.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	hero.layers = 2
+	var hero: DioramaUnitSprite = DioramaUnitSprite.new()
+	hero.name = "Elias"
+	hero.position = map.tile_center(Vector2i(int(u["x"]), int(u["y"])))
 	_world.add_child(hero)
-	var caster: Sprite3D = Sprite3D.new()
-	caster.texture = sheet
-	caster.hframes = 4
-	caster.pixel_size = METRES_PER_PX
-	caster.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	caster.position = feet + Vector3(0.0, 0.48, 0.0)
-	caster.rotation_degrees.y = -60.0
-	_world.add_child(caster)
-	placer.add_contact_shadow(feet, Vector2(0.62, 0.44))
-	placer.add_omni(feet + Vector3(0.36, 0.36, 0.22), DioramaPropPlacer.LAMP_COLOR, 0.5, 1.7, false)
-
-
-func _load_ref(file: String) -> ImageTexture:
-	var path: String = ProjectSettings.globalize_path("res://").path_join(HERO_REF_DIR + file).simplify_path()
-	return ImageTexture.create_from_image(Image.load_from_file(path)) if FileAccess.file_exists(path) else null
+	hero.setup(DioramaUnitSprite.elias_clips(), DioramaUnitSprite.elias_feet_px(), Color(0.45, 0.75, 1.0, 0.6), placer)
 
 
 # --- Tile picking -------------------------------------------------------------------------------
@@ -345,6 +334,20 @@ func select_tile(t: Vector2i) -> void:
 	hud.show_tile(map, t, reference)
 	_reveal(t)
 	tile_selected.emit(t)
+
+
+## Moves the cursor without reporting a tap (NO_TILE hides it).
+func mark_tile(t: Vector2i) -> void:
+	selected = t
+	_cursor.visible = map.in_bounds(t)
+	_cut.clear()
+	if _cursor.visible:
+		_shape_cursor(_cursor, t)
+		_reveal(t)
+
+
+func world_root() -> Node3D:
+	return _world
 
 
 func hover_tile(t: Vector2i) -> void:
@@ -469,7 +472,11 @@ func _mouse_button(e: InputEventMouseButton) -> void:
 				_press_pos = e.position
 			elif _pressing:
 				_pressing = false
-				if not _dragging:
+				if _dragging:
+					return
+				if input_locked:
+					tapped_while_locked.emit()
+				else:
 					select_tile(tile_at(e.position))
 
 
@@ -486,6 +493,8 @@ func _mouse_motion(e: InputEventMouseMotion) -> void:
 
 
 func _key(code: Key) -> void:
+	if not standalone and code in [KEY_K, KEY_SPACE, KEY_H]:
+		return
 	match code:
 		KEY_1: rig.go_to("overview")
 		KEY_2: rig.go_to("battle")
@@ -496,4 +505,4 @@ func _key(code: Key) -> void:
 			rig.pixel_snap = not rig.pixel_snap
 			rig.refresh()
 		KEY_SPACE: post.post_enabled = not post.post_enabled
-		KEY_H: hud.visible = not hud.visible
+		KEY_H: hud.visible = standalone and not hud.visible

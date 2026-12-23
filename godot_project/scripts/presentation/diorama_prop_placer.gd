@@ -49,7 +49,7 @@ const LAYOUT_FIX: Dictionary = {
 
 ## Tone matching per model: pale Tripo stone is pulled to the fortress' aged taupe.
 const LOOK: Dictionary = {
-	"prop_fortress_gate_01_hd": {"albedo_tint": Color(0.98, 0.91, 0.90), "joint_contrast": 1.7},
+	"prop_fortress_gate_01_hd": {"albedo_tint": Color(0.84, 0.80, 0.86), "joint_contrast": 1.9},
 	"prop_fortress_corner_turret_01": {"albedo_tint": Color(0.82, 0.77, 0.79), "joint_contrast": 1.6},
 	"prop_wall_buttress_01": {"albedo_tint": Color(0.66, 0.60, 0.62), "joint_contrast": 2.6},
 	"prop_bridge_arch_pier_01": {"albedo_tint": Color(0.80, 0.73, 0.72), "joint_contrast": 1.8, "tex_saturation": 0.7},
@@ -58,12 +58,20 @@ const LOOK: Dictionary = {
 	"prop_cliff_face_01": {"albedo_tint": Color(0.74, 0.70, 0.78), "joint_contrast": 1.2, "moss_fix": 1.0},
 	"prop_mossy_boulder_01": {"albedo_tint": Color(0.62, 0.62, 0.68), "joint_contrast": 1.2, "moss_fix": 1.0},
 	"prop_lantern_post_01": {"albedo_tint": Color(0.78, 0.74, 0.75), "joint_contrast": 0.8, "moss_fix": 1.0},
-	"prop_wooden_barricade_01": {"albedo_tint": Color(0.90, 0.78, 0.66), "joint_contrast": 0.5},
-	"prop_barrel_cart_01": {"albedo_tint": Color(0.74, 0.62, 0.54), "joint_contrast": 0.9},
-	"prop_wooden_ladder_01": {"albedo_tint": Color(1.05, 0.90, 0.76), "joint_contrast": 0.6},
+	"prop_wooden_barricade_01": {"albedo_tint": Color(0.80, 0.74, 0.68), "joint_contrast": 0.8, "tex_saturation": 0.72},
+	"prop_barrel_cart_01": {"albedo_tint": Color(0.68, 0.61, 0.57), "joint_contrast": 1.0, "tex_saturation": 0.70},
+	"prop_wooden_ladder_01": {"albedo_tint": Color(1.00, 0.90, 0.80), "joint_contrast": 0.8, "tex_saturation": 0.75},
 	"prop_enemy_war_banner_01": {"joint_contrast": 0.9, "cloth_wave": 0.035},
 	"prop_frame_dead_branch_01": {"albedo_tint": Color(1.0, 0.96, 1.15), "tex_saturation": 0.35},
 	"prop_stone_rubble_pillar_01": {"albedo_tint": Color(0.84, 0.86, 0.95), "tex_saturation": 0.8},
+	"prop_bridge_lamp_pillar_01": {"albedo_tint": Color(0.72, 0.66, 0.68), "joint_contrast": 1.3, "tex_saturation": 0.85},
+	"prop_frame_ruin_corner_01": {"albedo_tint": Color(0.50, 0.58, 0.86), "joint_contrast": 1.4, "moss_fix": 1.0, "tex_saturation": 0.6},
+	"prop_wall_torch_01": {"albedo_tint": Color(0.70, 0.64, 0.66), "joint_contrast": 0.8},
+	"prop_wooden_hoist_01": {"albedo_tint": Color(0.78, 0.72, 0.68), "joint_contrast": 0.9, "tex_saturation": 0.62},
+	"prop_barrel_cluster_01": {"albedo_tint": Color(0.70, 0.63, 0.61), "joint_contrast": 1.0, "tex_saturation": 0.68},
+	"prop_crate_sack_stack_01": {"albedo_tint": Color(0.68, 0.63, 0.62), "joint_contrast": 0.9, "tex_saturation": 0.62},
+	"prop_weapon_rack_01": {"albedo_tint": Color(0.80, 0.75, 0.75), "joint_contrast": 0.9, "tex_saturation": 0.62},
+	"prop_battle_debris_shields_01": {"albedo_tint": Color(0.80, 0.70, 0.68), "joint_contrast": 0.8, "tex_saturation": 0.8},
 }
 
 var world: Node3D
@@ -74,9 +82,13 @@ var landmark_bounds: Dictionary = {}        ## prop id -> world AABB
 var fire_lights: Array[OmniLight3D] = []
 var lamp_lights: Array[OmniLight3D] = []
 var fire_positions: Array[Vector3] = []
+var soft_lights: Array[OmniLight3D] = []    ## shadowless flickering lights; meta "base" holds the energy
+var instances: Dictionary[String, Node3D] = {}  ## map JSON prop id -> scene, for state the battle changes
+var water_lamps: Array[Dictionary] = []     ## {pos, color, strength}: what the river may mirror
 var placed: int = 0
 
 var _last_bounds: AABB = AABB()
+var _last_instance: Node3D
 
 
 func place_all(map: DioramaMapData) -> void:
@@ -108,6 +120,7 @@ func _place(p: Dictionary) -> void:
 	if mats.is_empty():
 		return
 	placed += 1
+	instances[id] = _last_instance
 	if str(p.get("role", "")) == "landmark":
 		landmark_materials[id] = mats
 		landmark_bounds[id] = _last_bounds
@@ -130,7 +143,10 @@ func spawn(stem: String, pos: Vector3, scl: Vector3, rot_y_deg: float, extra: Di
 	inst.rotation_degrees.y = rot_y_deg
 	inst.scale = scl
 	world.add_child(inst)
+	_last_instance = inst
 	var params: Dictionary = {"water_clip_y": WATER_Y, "use_sharp_bilinear": false, "joint_contrast": 0.55}
+	if pos.y < WATER_Y:
+		params["wet_height"] = 0.34
 	params.merge(LOOK.get(stem, {}), true)
 	params.merge(extra, true)
 	_last_bounds = AABB()
@@ -164,7 +180,7 @@ static func _with_mipmaps(tex: Texture2D) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func add_contact_shadow(pos: Vector3, size: Vector2, strength: float = 0.75) -> void:
+func add_contact_shadow(pos: Vector3, size: Vector2, strength: float = 0.75) -> MeshInstance3D:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = SHADOW_SHADER
 	mat.set_shader_parameter("strength", strength)
@@ -178,6 +194,7 @@ func add_contact_shadow(pos: Vector3, size: Vector2, strength: float = 0.75) -> 
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.layers = 2
 	world.add_child(mi)
+	return mi
 
 
 # --- Lights -------------------------------------------------------------------------------------
@@ -203,23 +220,56 @@ func _lamp_params(glass: Vector3) -> Dictionary:
 func _add_fire(pos: Vector3) -> void:
 	fire_lights.append(add_omni(pos + Vector3(0.0, 1.05, 0.10), FIRE_COLOR, FIRE_ENERGY, 5.0, true))
 	fire_positions.append(pos)
+	add_flame(pos + Vector3(0.0, 0.66, 0.05), Vector2(0.50, 0.70))
+	post.add_glow(pos + Vector3(0.0, 0.95, 0.0), 0.30, FIRE_COLOR, 0.85)
+
+
+## Flame card standing on `foot`.
+func add_flame(foot: Vector3, size: Vector2) -> void:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = FLAME_SHADER
 	mat.set_shader_parameter("noise_tex", NOISE_TEX)
+	mat.set_shader_parameter("grid", (size * 40.0).round())
 	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.50, 0.70)
+	quad.size = size
 	var flame: MeshInstance3D = MeshInstance3D.new()
 	flame.mesh = quad
 	flame.material_override = mat
-	flame.position = pos + Vector3(0.0, 0.66 + 0.35, 0.05)
+	flame.position = foot + Vector3(0.0, size.y * 0.5, 0.0)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(flame)
-	post.add_glow(pos + Vector3(0.0, 0.95, 0.0), 0.30, FIRE_COLOR, 0.85)
 
 
 func _add_lamp(glass: Vector3) -> void:
 	lamp_lights.append(add_omni(glass + Vector3(0.0, -0.05, 0.22), LAMP_COLOR, LAMP_ENERGY, 5.4, true))
 	post.add_glow(glass, 0.28, LAMP_COLOR, 0.80)
+	water_lamps.append({"pos": glass, "color": LAMP_COLOR, "strength": 0.45})
+
+
+## #18 lamp pillar standing in the river: lights the arch, the bank and the water.
+func add_lamp_pillar(pos: Vector3, scl: float, rot: float) -> void:
+	var glass: Vector3 = pos + Vector3(0.0, 0.70 * scl, 0.0)
+	spawn("prop_bridge_lamp_pillar_01", pos, Vector3.ONE * scl, rot, {
+		"emit_center": glass, "emit_radius": 0.25 * scl, "emit_color": LAMP_COLOR, "emit_energy": 0.72, "emit_threshold": 0.55,
+	})
+	_soft_light(glass + Vector3(0.0, 0.05, 0.0), LAMP_COLOR, 1.5, 3.0)
+	post.add_glow(glass, 0.22, LAMP_COLOR, 0.55)
+	water_lamps.append({"pos": glass, "color": LAMP_COLOR, "strength": 1.0})
+
+
+## #19 wall torch; the back plate touches the wall at `pos`, the arm points to +Z.
+func add_wall_torch(pos: Vector3, scl: float) -> void:
+	spawn("prop_wall_torch_01", pos + Vector3(0.0, 0.0, 0.28 * scl), Vector3.ONE * scl, 0.0)
+	var tip: Vector3 = pos + Vector3(0.0, 0.97 * scl, 0.44 * scl)
+	add_flame(tip - Vector3(0.0, 0.05, 0.0), Vector2(0.26, 0.40))
+	_soft_light(tip + Vector3(0.0, 0.12, 0.16), FIRE_COLOR, 1.15, 2.4)
+	post.add_glow(tip + Vector3(0.0, 0.12, 0.0), 0.17, FIRE_COLOR, 0.70)
+
+
+func _soft_light(pos: Vector3, color: Color, energy: float, reach: float) -> void:
+	var l: OmniLight3D = add_omni(pos, color, energy, reach, false)
+	l.set_meta("base", energy)
+	soft_lights.append(l)
 
 
 func add_omni(pos: Vector3, color: Color, energy: float, reach: float, shadows: bool) -> OmniLight3D:

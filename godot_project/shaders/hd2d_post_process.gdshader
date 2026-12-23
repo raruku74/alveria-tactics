@@ -40,8 +40,8 @@ uniform vec3 u_shaft_color = vec3(1.0, 0.62, 0.40);
 // 2) Bloom + lamp glow
 uniform float u_bloom_strength = 0.55;
 uniform int u_glow_count = 0;
-uniform vec4 u_glow_pos[4];   // xy = screen UV, z = radius (screen heights), w = energy
-uniform vec3 u_glow_color[4];
+uniform vec4 u_glow_pos[10];   // xy = screen UV, z = radius (screen heights), w = energy
+uniform vec3 u_glow_color[10];
 uniform float u_aspect = 1.7778;
 
 // 3) Vignette
