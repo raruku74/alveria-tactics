@@ -3,12 +3,14 @@ extends RefCounted
 ## and BELOW the lab controls. Only the short refraction pass reads the screen texture.
 const Fx := preload("res://scripts/vfx/geometry.gd")
 const Banner := preload("res://scripts/vfx/skill_banner.gd")
+const Caption := preload("res://scripts/vfx/break_caption.gd")
 const Cue := preload("res://scripts/vfx/vfx_cue.gd")
 const Sequence := preload("res://scripts/vfx/sequence.gd")
 var lamp: OmniLight3D = OmniLight3D.new()
 var _rim: OmniLight3D = OmniLight3D.new()
 var _overlay: CanvasLayer = CanvasLayer.new()
 var _banner: Banner = Banner.new()
+var _caption: Caption = Caption.new()
 var _veil: ColorRect
 var _lens: ColorRect
 var _camera: Camera3D
@@ -21,6 +23,12 @@ var _caster: Vector3
 var _target: Vector3
 var _base_pan: Vector2
 var _applied_pan: Vector2
+var _base_zoom: float
+var _applied_zoom: float
+var _base_dof: float
+var _applied_dof: float
+var _focus_enabled: bool
+var _orthographic: bool
 
 
 func _init(world: Node3D, post: HD2DPostProcessor, environment: Environment, key: DirectionalLight3D) -> void:
@@ -45,6 +53,7 @@ func _init(world: Node3D, post: HD2DPostProcessor, environment: Environment, key
 	_veil = _pass(preload("res://scripts/vfx/veil.gdshader"))
 	_lens = _pass(preload("res://scripts/vfx/shock.gdshader"))
 	_overlay.add_child(_banner)
+	_overlay.add_child(_caption)
 	_overlay.hide()
 
 
@@ -58,15 +67,25 @@ func _pass(shader: Shader) -> ColorRect:
 
 
 func prepare(cue: Cue) -> void:
-	_banner.prepare(cue)
+	if cue.show_banner:
+		_banner.prepare(cue)
+	if cue.motif == &"break":
+		_caption.prepare()
 
 
-func start(cue: Cue, camera: Camera3D, caster: Vector3, target: Vector3) -> void:
+func start(cue: Cue, camera: Camera3D, caster: Vector3, target: Vector3, shields: bool) -> void:
 	_caster = caster
 	_target = target
 	_camera = camera
 	_base_pan = _post.scroll_px
 	_applied_pan = _base_pan
+	_focus_enabled = cue.zoom > 0.0
+	if _focus_enabled:
+		_orthographic = _camera.projection == Camera3D.PROJECTION_ORTHOGONAL
+		_base_zoom = _camera.size if _orthographic else _camera.fov
+		_applied_zoom = _base_zoom
+		_base_dof = _post.dof_strength
+		_applied_dof = _base_dof
 	if _environment:
 		_ambient = _environment.ambient_light_energy
 	if is_instance_valid(_key):
@@ -74,7 +93,13 @@ func start(cue: Cue, camera: Camera3D, caster: Vector3, target: Vector3) -> void
 	lamp.omni_range = cue.light_radius
 	lamp.light_color = cue.light_color
 	_rim.light_color = cue.accent
-	_banner.setup(cue)
+	_banner.visible = cue.show_banner
+	_veil.visible = not cue.mounted
+	_caption.hide()
+	if cue.show_banner:
+		_banner.setup(cue)
+	if cue.motif == &"break":
+		_caption.setup(shields)
 	_overlay.show()
 
 
@@ -84,6 +109,9 @@ func _uv(pos: Vector3) -> Vector2:
 
 func sample(seq: Sequence, time: float, hit: float) -> void:
 	var cue: Cue = seq.cue
+	if _focus_enabled:
+		var push: float = Sequence.window(hit, -minf(seq.contact, 0.17), 0.0, 0.036, cue.tail * 0.95)
+		_focus(push * cue.zoom, push if not seq.low else 0.0)
 	var dim: float = cue.dim * smoothstep(0.0, minf(seq.contact, 0.19), time) * (1.0 - smoothstep(0.05, cue.tail * 0.83, hit))
 	if _environment:
 		_environment.ambient_light_energy = _ambient * (1.0 - dim)
@@ -107,19 +135,52 @@ func sample(seq: Sequence, time: float, hit: float) -> void:
 	_applied_pan = _base_pan + kick
 	_post.scroll_px = _applied_pan
 	var uv: Vector2 = _uv(_target + Vector3.UP * 0.41)
-	var veil: ShaderMaterial = _veil.material as ShaderMaterial
-	veil.set_shader_parameter("caster", _uv(_caster + seq.caster_offset + Vector3.UP * 0.40))
-	veil.set_shader_parameter("target", uv)
-	veil.set_shader_parameter("darkness", dim)
+	if _veil.visible:
+		var veil: ShaderMaterial = _veil.material as ShaderMaterial
+		veil.set_shader_parameter("caster", _uv(_caster + seq.caster_offset + Vector3.UP * 0.40))
+		veil.set_shader_parameter("target", uv)
+		veil.set_shader_parameter("darkness", dim)
 	_lens.visible = cue.shockwave and not seq.low and hit >= 0.0 and hit < 0.32
 	if _lens.visible:
 		var lens: ShaderMaterial = _lens.material as ShaderMaterial
 		lens.set_shader_parameter("origin", uv)
 		lens.set_shader_parameter("age", hit)
-	_banner.animate(time, hit)
+	if cue.show_banner:
+		_banner.animate(time, hit)
+	if cue.motif == &"break":
+		var screen: Vector2 = _post.get_viewport().get_visible_rect().size
+		_caption.animate(hit, uv * screen, screen)
+
+
+## Respect a new base value published by a host camera, just like the snap remainder.
+func _focus(push: float, blur: float) -> void:
+	var current: float = _camera.size if _orthographic else _camera.fov
+	if current != _applied_zoom:
+		_base_zoom = current
+	if _orthographic:
+		_camera.size = _base_zoom * (1.0 - push)
+		_applied_zoom = _camera.size
+	else:
+		_camera.fov = maxf(1.0, _base_zoom * (1.0 - push))
+		_applied_zoom = _camera.fov
+	if _post.dof_strength != _applied_dof:
+		_base_dof = _post.dof_strength
+	var focus: float = lerpf(_base_dof, 1.0, blur)
+	if focus != _applied_dof:
+		_post.dof_strength = focus
+		_applied_dof = focus
 
 
 func clear() -> void:
+	if _focus_enabled:
+		if is_instance_valid(_camera):
+			if _orthographic and _camera.size == _applied_zoom:
+				_camera.size = _base_zoom
+			elif not _orthographic and _camera.fov == _applied_zoom:
+				_camera.fov = _base_zoom
+		if is_instance_valid(_post) and _post.dof_strength == _applied_dof:
+			_post.dof_strength = _base_dof
+		_focus_enabled = false
 	if _environment:
 		_environment.ambient_light_energy = _ambient
 	if is_instance_valid(_key):

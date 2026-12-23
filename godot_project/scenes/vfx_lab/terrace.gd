@@ -15,6 +15,13 @@ var hero: DioramaUnitSprite = DioramaUnitSprite.new()
 var dummy: DioramaUnitSprite = DioramaUnitSprite.new()
 var _ink: MeshInstance3D = MeshInstance3D.new()
 var _clock: float = 0.0
+var caster: Vector3 = CASTER
+var target: Vector3 = TARGET
+var _plinth: MeshInstance3D
+var _cap: MeshInstance3D
+var _clips: Dictionary[StringName, Dictionary] = {}
+var _actor: StringName = &"elias"
+var _shadow_y: float
 
 
 func build(post: HD2DPostProcessor) -> void:
@@ -74,7 +81,7 @@ func _light() -> void:
 	add_child(_ink)
 
 
-func _block(at: Vector3, size: Vector3, material: Material) -> void:
+func _block(at: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var block: MeshInstance3D = MeshInstance3D.new()
 	var box: BoxMesh = BoxMesh.new()
 	box.size = size
@@ -82,6 +89,7 @@ func _block(at: Vector3, size: Vector3, material: Material) -> void:
 	block.mesh = box
 	block.material_override = material
 	add_child(block)
+	return block
 
 
 func _stone() -> void:
@@ -93,6 +101,10 @@ func _stone() -> void:
 	floor_mat.set_shader_parameter("top_tint", Color(0.60, 0.68, 0.81))
 	floor_mat.set_shader_parameter("edge_fade_x", 2.3)
 	_block(Vector3(0, -0.28, 0.4), Vector3(14, 0.56, 6.2), floor_mat)
+	_plinth = _block(Vector3.ZERO, Vector3(0.96, 1, 1.10), floor_mat)
+	_cap = _block(Vector3.ZERO, Vector3(1.02, 0.075, 1.16), floor_mat)
+	_plinth.hide()
+	_cap.hide()
 	var wall: ShaderMaterial = floor_mat.duplicate() as ShaderMaterial
 	wall.set_shader_parameter("top_tex", ASHLAR)
 	wall.set_shader_parameter("grid_strength", 0)
@@ -194,6 +206,10 @@ func _actors() -> void:
 	add_child(hero)
 	hero.position = CASTER
 	hero.setup(DioramaUnitSprite.elias_clips(), DioramaUnitSprite.elias_feet_px(), Color.SKY_BLUE, props, 0.31)
+	_shadow_y = hero._shadow.position.y
+	_clips[&"elias"] = hero.clips
+	for id: StringName in [&"celia", &"bern", &"lutz"]:
+		_load_actor(id)
 	add_child(dummy)
 	dummy.position = TARGET
 	var idle: Dictionary = {
@@ -203,6 +219,59 @@ func _actors() -> void:
 	}
 	dummy.setup({"idle": idle}, 4.0, Color.TOMATO, props, 0.20, 0.78)
 	dummy.facing_left = true
+
+
+## Optional lab-only guest sheets. Use the official attack timing and a neutral normal
+## rather than borrowing Elias's lighting detail for another character.
+func _load_actor(id: StringName) -> void:
+	var folder: String = "res://assets/sprites/%s/" % id
+	var meta_path: String = folder + id + "_sprite_meta.json"
+	if not FileAccess.file_exists(meta_path):
+		return
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
+	var clips: Dictionary = {}
+	var neutral: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGB8)
+	neutral.fill(Color(0.5, 0.5, 1.0))
+	var normal: Texture2D = ImageTexture.create_from_image(neutral)
+	for clip: String in ["idle", "attack"]:
+		var info: Dictionary = meta.sheets[clip + "_4f"]
+		var path: String = folder + str(info.file)
+		if not ResourceLoader.exists(path):
+			return
+		clips[clip] = {
+			"tex": load(path), "normal": normal, "cells": int(info.hframes), "first": 0,
+			"count": int(info.hframes), "fps": float(info.fps), "loop": bool(info.loop),
+			"hit": int(info.get("hit_frame", 0)),
+		}
+	_clips[id] = clips
+
+
+func arrange(id: StringName, distance: int, rise: float, original: bool, air: bool) -> void:
+	var actor: StringName = id if _clips.has(id) else &"elias"
+	if actor != _actor:
+		_actor = actor
+		hero.clips = _clips[actor]
+		hero.play("idle")
+	caster = CASTER if original else Vector3(-0.5 * distance, maxf(0.0, -rise), 0.0)
+	target = TARGET if original else Vector3(0.5 * distance, maxf(0.0, rise), 0.0)
+	hero.position = caster
+	dummy.position = target
+	var high: Vector3 = caster if caster.y > target.y else target
+	_plinth.visible = high.y > 0.0
+	_cap.visible = _plinth.visible
+	if _plinth.visible:
+		_plinth.position = high - Vector3.UP * (high.y * 0.5 + 0.04)
+		_plinth.scale.y = high.y - 0.075
+		_cap.position = high - Vector3.UP * 0.0375
+	# Leave headroom for a raised axe while the lower unit's feet remain above the HUD.
+	var back: float = high.y * 0.78 + (0.42 if air else 0.0)
+	camera.position.z = 8.10 + back
+	camera.position.y = 3.60 + back * 0.368 + high.y * 0.42 + (0.22 if air else 0.0)
+
+
+func ground_shadow(lift: float) -> void:
+	hero._shadow.position.y = _shadow_y - lift
+	hero._shadow.scale = Vector3.ONE * (1.0 - minf(0.47, lift * 0.31))
 
 
 func _process(delta: float) -> void:

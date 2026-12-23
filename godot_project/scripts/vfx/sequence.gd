@@ -11,6 +11,8 @@ var plane: Basis
 var right: Vector3
 var contact: float
 var low: bool
+var mount_type: StringName = &"infantry"
+var recoil_scale: float = 1.0
 var caster_offset: Vector3
 var caster_flash: float
 var light_envelope: float

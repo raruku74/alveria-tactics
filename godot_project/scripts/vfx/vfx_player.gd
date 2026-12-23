@@ -12,6 +12,7 @@ signal reset_pose
 const Cue := preload("res://scripts/vfx/vfx_cue.gd")
 const Sequence := preload("res://scripts/vfx/sequence.gd")
 const Feedback := preload("res://scripts/vfx/feedback.gd")
+const Mount := preload("res://scripts/vfx/mount_profile.gd")
 const IDLE_LIMIT: int = 2
 const CATALOG := preload("res://scripts/vfx/catalog.tres")
 
@@ -60,17 +61,23 @@ func play(vfx_id: StringName, caster_pos: Vector3, target_pos: Vector3, options:
 	var delay: float = float(options.get("strike_delay", definition.strike_delay)) if definition.sync_attack else 0.0
 	if not is_finite(delay) or delay < 0.0:
 		return false
+	var mount: StringName = &"infantry"
+	if definition.mounted:
+		var requested: Variant = options.get("mount_type", mount)
+		if not (requested is String or requested is StringName) or not StringName(requested) in Mount.TYPES:
+			return false
+		mount = StringName(requested)
 	cancel()
 	active_id = vfx_id
 	cue = definition
 	age = 0.0
 	_struck = false
 	contact = cue.windup + delay
-	sequence = _take(vfx_id, caster_pos - target_pos, camera.global_basis, contact, int(options.get("seed", cue.seed_value)))
+	sequence = _take(vfx_id, caster_pos - target_pos, camera.global_basis, contact, int(options.get("seed", cue.seed_value)), mount)
 	sequence.global_transform = Transform3D(Basis.IDENTITY, target_pos)
 	sequence.low = low_spec
 	sequence.show()
-	_feedback.start(cue, camera, caster_pos, target_pos)
+	_feedback.start(cue, camera, caster_pos, target_pos, options.get("shield_break", false) == true)
 	_render()
 	return true
 
@@ -89,18 +96,19 @@ func prepare(vfx_id: StringName, caster_pos: Vector3, target_pos: Vector3) -> vo
 	_park(vfx_id, cast)
 
 
-func _take(id: StringName, origin: Vector3, view: Basis, timing: float, seed_value: int) -> Sequence:
+func _take(id: StringName, origin: Vector3, view: Basis, timing: float, seed_value: int, mount: StringName = &"infantry") -> Sequence:
 	var cast: Sequence = _idle.get(id)
 	if cast != null:
 		_idle.erase(id)
-		if cast.rng.seed == seed_value and cast.origin.is_equal_approx(origin) and cast.plane.is_equal_approx(view):
-			cast.contact = timing
+		if cast.rng.seed == seed_value and cast.origin.is_equal_approx(origin) and cast.plane.is_equal_approx(view) \
+				and cast.mount_type == mount and cast.contact == timing:
 			return cast
 		cast.queue_free()
 	var definition: Cue = CATALOG.effects[id]
 	cast = definition.choreography.new()
 	cast.hide()
 	add_child(cast)
+	cast.mount_type = mount
 	cast.configure(definition, origin, view, timing, seed_value)
 	cast.build()
 	return cast
@@ -175,12 +183,12 @@ func _render() -> void:
 	if hit >= 0.0:
 		target_flash = cue.flash * Sequence.impulse(hit, 26.0)
 		recoil = 0.25 + 0.75 * (1.0 - exp(-hit * 30.0))
-		recoil *= 1.0 - smoothstep(0.10, 0.44, hit)
+		recoil *= 1.0 - smoothstep(0.10, minf(0.44, cue.tail * 0.97), hit)
 		for echo: float in cue.echoes:
 			var jolt: float = Sequence.impulse(hit - echo, 30.0)
 			target_flash += jolt * cue.flash * 0.61
 			recoil += 0.24 * jolt
 	var away: Vector3 = -sequence.origin.slide(Vector3.UP).normalized()
-	target_offset = (away + Vector3.UP * 0.20) * recoil * cue.recoil
+	target_offset = (away + Vector3.UP * 0.20) * recoil * cue.recoil * sequence.recoil_scale
 	_feedback.sample(sequence, local_time, hit)
 	sampled.emit()

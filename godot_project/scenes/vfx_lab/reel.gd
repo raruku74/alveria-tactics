@@ -3,12 +3,18 @@ extends RefCounted
 const SIZE: Vector2i = Vector2i(960, 540)
 var _body: PackedByteArray = "WEBP".to_ascii_buffer()
 var _count: int
+var _size: Vector2i
+var _fps: float
+var _quality: float
 
 
-func _init() -> void:
+func _init(size: Vector2i = SIZE, fps: float = 60.0, quality: float = 0.91) -> void:
+	_size = size
+	_fps = fps
+	_quality = quality
 	var canvas: PackedByteArray = PackedByteArray([2, 0, 0, 0]) # animation flag
-	canvas.append_array(_u24(SIZE.x - 1))
-	canvas.append_array(_u24(SIZE.y - 1))
+	canvas.append_array(_u24(_size.x - 1))
+	canvas.append_array(_u24(_size.y - 1))
 	_chunk("VP8X", canvas)
 	_chunk("ANIM", PackedByteArray([0, 0, 0, 255, 0, 0]))
 
@@ -16,14 +22,15 @@ func _init() -> void:
 func push(shot: Image) -> bool:
 	var frame: Image = shot.duplicate() as Image
 	frame.convert(Image.FORMAT_RGB8)
-	frame.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
-	var webp: PackedByteArray = frame.save_webp_to_buffer(true, 0.91)
+	if frame.get_size() != _size:
+		frame.resize(_size.x, _size.y, Image.INTERPOLATE_LANCZOS)
+	var webp: PackedByteArray = frame.save_webp_to_buffer(true, _quality)
 	if webp.size() < 20 or webp.slice(12, 16).get_string_from_ascii() != "VP8 ":
 		return false
-	var ms: int = roundi((_count + 1) * 1000.0 / 60.0) - roundi(_count * 1000.0 / 60.0)
+	var ms: int = roundi((_count + 1) * 1000.0 / _fps) - roundi(_count * 1000.0 / _fps)
 	var payload: PackedByteArray = PackedByteArray([0, 0, 0, 0, 0, 0])
-	payload.append_array(_u24(SIZE.x - 1))
-	payload.append_array(_u24(SIZE.y - 1))
+	payload.append_array(_u24(_size.x - 1))
+	payload.append_array(_u24(_size.y - 1))
 	payload.append_array(_u24(ms))
 	payload.append(2) # replace full frame
 	payload.append_array(webp.slice(12))

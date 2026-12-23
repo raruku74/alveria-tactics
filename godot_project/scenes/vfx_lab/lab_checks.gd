@@ -87,6 +87,9 @@ func run(scene: Node) -> void:
 	_check(hits == ends and hits.size() == 4, "one contact and one finish per complete cast")
 	_timing()
 	await _rapid()
+	print("  legacy: ", checks, " checks, ", failures, " failures")
+	var batch: RefCounted = preload("res://scenes/vfx_lab/batch_checks.gd").new()
+	await batch.run(self)
 	print("VFX CHECKS  ", checks, " checks  ", failures, " failures  output=", get_window().size,
 		" grid=", room.get_viewport().size, " renderer=", RenderingServer.get_video_adapter_name())
 	get_tree().quit(0 if failures == 0 else 1)

@@ -5,10 +5,15 @@ extends Resource
 @export var motif: StringName
 @export var choreography: Script
 @export var seed_value: int
+@export var mounted: bool = false
+@export var show_banner: bool = true
+@export_range(0.0, 0.15) var zoom: float = 0.0
 @export_group("Timing")
 @export var windup: float
 @export var sync_attack: bool
 @export var strike_delay: float
+## Time in flight before contact. Zero denotes a melee attack.
+@export var flight: float = 0.0
 @export_range(0.05, 0.08, 0.001) var stop: float = 0.06
 @export var tail: float = 1.0
 @export var echoes: PackedFloat32Array
