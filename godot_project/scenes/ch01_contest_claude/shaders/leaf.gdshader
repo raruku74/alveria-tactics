@@ -56,16 +56,16 @@ void fragment() {
 			}
 		}
 	}
-	c.rgb = mix(vec3(dot(c.rgb, vec3(0.3, 0.55, 0.15))), c.rgb, 0.78) * vec3(1.0, 0.94, 0.92);
+	c.rgb *= vec3(0.95, 0.90, 0.88);
 	ALBEDO = c.rgb * dusk;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ROUGHNESS = 1.0;
-	EMISSION = c.rgb * v_gi * 1.15 * dusk + c.rgb * spell(v_pos, vec3(0.0, 1.0, 0.0));
+	EMISSION = c.rgb * v_gi * 1.25 * evening * dusk + c.rgb * spell(v_pos, vec3(0.0, 1.0, 0.0));
 }
 
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
-		float thin = 0.55 + 0.45 * pow(max(dot(-VIEW, -normalize((VIEW_MATRIX * vec4(sun_dir, 0.0)).xyz)), 0.0), 2.0);
+		float thin = 0.44 + 0.34 * pow(max(dot(-VIEW, -normalize((VIEW_MATRIX * vec4(sun_dir, 0.0)).xyz)), 0.0), 2.0);
 		DIFFUSE_LIGHT += thin * mix(0.25, 1.0, ATTENUATION) * LIGHT_COLOR * through_wall(v_pos) / PI;
 	} else {
 		DIFFUSE_LIGHT += 0.55 * ATTENUATION * LIGHT_COLOR / PI;

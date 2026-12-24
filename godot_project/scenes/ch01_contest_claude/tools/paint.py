@@ -107,7 +107,7 @@ def floor():
     cxl = 8.5 + .02 * np.sin(Z * 2.1); u = (X - cxl) / .56
     ragged = .05 * (n3 - .5) * 4
     run = (np.abs(u) < 1 + ragged * .35) & (Z > .55) & (Z < 8.55 + .5 * (n2 - .5) + .35 * np.sin(X * 23))
-    hole = (fbm(p3(1.7, 9), 3) > .62) & (Z > 4.9)
+    hole = (fbm(p3(2.6, 9), 3) > .70) & (Z > 4.9)
     run &= ~hole
     weave = .86 + .14 * ((xx + zz) % 2) + .30 * (n2 - .5)
     base = np.array([.60, .095, .115]) * weave[..., None]
@@ -154,9 +154,9 @@ def leaf_stamp(cv, x, y, ang, L, W, pal, shade):
 def hexes(*h): return [tuple(int(s[i:i + 2], 16) / 255 for i in (0, 2, 4)) for s in h]
 
 
-IVY = hexes("17261c", "24402a", "38603a", "5a8646", "8fb35c", "c9d983")
+IVY = hexes("131f1d", "1d352a", "2c4f33", "43703a", "658f42", "93ad50")
 BLOOM = hexes("5c4a5e", "9a7f92", "d2b6bd", "f2e0dc", "fff6ea", "ffffff")
-REED = hexes("2a3324", "46502f", "6d7440", "98964f", "c4b566", "e8d98c")
+REED = hexes("1f2c24", "37452d", "566239", "7b7f44", "a39a54", "c6b66c")
 LILY = hexes("14302c", "1f4a3c", "2f6a4c", "4b8c58", "7bb06a", "b8d68c")
 
 
@@ -164,31 +164,53 @@ def foliage():
     A = np.zeros((128, 256, 4)); r = np.random.default_rng(8)
     def cell(i): return A[(i // 4) * 64:(i // 4) * 64 + 64, (i % 4) * 64:(i % 4) * 64 + 64]
     # 0,1 leafy clump   2 blossom clump   3 ivy curtain   4 reeds   5 fern/grass   6 lily pads   7 lily flower
-    for c in (0, 1, 2):
-        cv = cell(c); pal = IVY if c < 2 else BLOOM
-        pts = sorted([(32 + 22 * np.sqrt(r.random()) * np.cos(q), 33 + 21 * np.sqrt(r.random()) * np.sin(q)) for q in r.uniform(0, 6.28, 190 if c < 2 else 230)], key=lambda p: -p[1])
-        for (x, y) in pts:
-            s = 3.3 - (y - 12) / 16 + r.uniform(-.6, .6) - (x - 32) / 34
-            leaf_stamp(cv, x, y, r.uniform(-2.6, -.4) if c < 2 else r.uniform(0, 6.28), r.uniform(4, 7) if c < 2 else r.uniform(2, 3.6), r.uniform(1.2, 2.0), pal, s)
-        if c == 2:
-            for _ in range(26):
-                x, y = r.integers(12, 52, 2); leaf_stamp(cv, x, y, r.uniform(0, 6), 4, 1.2, IVY, 2.4)
-    cv = cell(3)
-    for k in range(9):
-        x = 5 + k * 6.6 + r.uniform(-1, 1); L = r.uniform(26, 62); y = 0
+    # Drawn at 32 px and doubled: from the battle camera one card texel of this art lands on one screen pixel.
+    def lobes(pal, n, rad, leafy, seed, dots=0):
+        q = np.random.default_rng(seed); c = np.zeros((32, 32, 4)); yy, xx = np.mgrid[0:32, 0:32]
+        blobs = [(16 + 9.0 * np.sqrt(q.random()) * np.cos(t), 16.5 + 8.4 * np.sqrt(q.random()) * np.sin(t), q.uniform(*rad)) for t in np.linspace(0, 6.28 * 2.6, n)]
+        for bx, by, br in sorted(blobs, key=lambda b: b[1] * .7 + b[2]):
+            ang = np.arctan2(yy - by, xx - bx); d = np.hypot(xx - bx, (yy - by) * 1.12)
+            edge = br * (1 + leafy * np.sign(np.sin(ang * 7 + bx)))
+            m = d < edge
+            lum = 2.5 - ((xx - bx) * .55 + (yy - by) * .95) / br * 1.75 - (by - 13) / 11.0
+            lum += .75 * (((xx * 2 + yy * 3 + int(bx)) % 5) == 0) - .55 * (((xx + yy * 2 + int(by)) % 4) == 0)
+            lum -= 1.6 * (d > edge - 1.0) * ((yy - by) > br * .1)
+            c[m] = np.concatenate([np.array(pal)[np.clip(np.round(lum), 0, 5).astype(int)][m], np.ones((m.sum(), 1))], 1)
+        for _ in range(dots):
+            x, y = q.integers(6, 26, 2)
+            if c[y, x, 3] > 0: c[y, x] = (*IVY[3], 1); c[y, min(31, x + 1)] = (*IVY[2], 1)
+        return c.repeat(2, 0).repeat(2, 1)
+    cell(0)[:] = lobes(IVY, 11, (3.6, 5.6), .10, 3); cell(1)[:] = lobes(IVY, 9, (3.2, 5.2), .13, 12)
+    cell(2)[:] = lobes(BLOOM, 14, (3.0, 4.8), .12, 21, 5)
+    q = np.random.default_rng(6); c = np.zeros((32, 32, 4))
+    # ivy: single heart-shaped leaves on strings; the top is uneven, the bottom thins out, the wall shows between
+    leaf = {(0, 0): 1, (1, 0): .6, (2, 0): 0, (-1, 1): .8, (0, 1): .7, (1, 1): .2, (2, 1): -.5, (0, 2): -.3, (1, 2): -1.1}
+    items = []
+    for k in range(8):
+        x, y, L = 2.0 + k * 4.0 + q.uniform(-.9, .9), q.uniform(0, 5.5), q.uniform(15, 31)
         while y < L:
-            x += r.uniform(-.7, .7)
-            if 0 <= int(x) < 64: cv[int(y), int(x)] = (*IVY[1], 1)
-            if r.random() < .62: leaf_stamp(cv, x, y, r.choice([.5, 2.6]) + r.uniform(-.4, .4), r.uniform(3, 5.4), r.uniform(1.1, 1.9), IVY, 3.2 - y / 26 + r.uniform(-.8, .8))
-            y += 1
-    cv = cell(4)
-    for k in range(26):
-        x, h, b = r.uniform(12, 52), r.uniform(26, 58), r.uniform(-9, 9)
-        for i in range(int(h) * 2):
-            t = i / (h * 2); px, py = int(x + b * t * t), int(63 - h * t)
-            if 0 <= px < 64: cv[py, px] = (*REED[int(np.clip(1 + t * 3.4 + r.uniform(-.4, .4), 0, 5))], 1)
-        if h > 44:
-            for i in range(7): cv[int(63 - h + i), int(np.clip(x + b * .9, 0, 62)):int(np.clip(x + b * .9, 0, 62)) + 2] = (*hexes("5b3b26")[0], 1)
+            t = y / 31
+            for side in (-1, 1):
+                if q.random() < .97 - t * .55: items.append((y + q.uniform(-.6, .6), x + side * q.uniform(.6, 2.2), 3.9 - t * 2.5 + q.uniform(-.75, .75)))
+            x += q.uniform(-.6, .6); y += q.uniform(1.7, 2.7)
+    for y, x, lum in sorted(items, reverse=True):
+        for (dx, dy), k in leaf.items():
+            px, py = int(round(x)) + dx - 1, int(round(y)) + dy
+            if 0 <= px < 32 and 0 <= py < 32: c[py, px] = (*IVY[int(np.clip(round(lum + k * .9), 0, 5))], 1)
+    cell(3)[:] = c.repeat(2, 0).repeat(2, 1)
+    # reeds, also at 32 px: broad blades in front of thin ones, only a few cattails
+    q = np.random.default_rng(15); c = np.zeros((32, 32, 4))
+    for k in range(17):
+        front = k / 16; x, h, b = q.uniform(6, 26), q.uniform(13, 30) * (1 - .30 * front), q.uniform(-7, 7)
+        for i in range(int(h * 2)):
+            t = i / (h * 2); px, py = int(round(x + b * t * t)), int(31 - h * t)
+            lum = .3 + 1.3 * front + t * 2.6
+            for ox in ((0, 1) if t < .55 and front > .35 else (0,)):
+                if 0 <= px + ox < 32: c[py, px + ox] = (*REED[int(np.clip(round(lum - ox * .9), 0, 5))], 1)
+        if k in (1, 4, 7) and h > 18:
+            px, py = int(np.clip(round(x + b), 1, 30)), int(31 - h)
+            for i in range(4): c[py + i, px] = (*hexes("6b4a30", "5a3b28", "5a3b28", "432b22")[i], 1)
+    cell(4)[:] = c.repeat(2, 0).repeat(2, 1)
     cv = cell(5)
     for k in range(34):
         ang = r.uniform(-2.75, -.39); L = r.uniform(12, 34); x, y = 32 + r.uniform(-9, 9), 63

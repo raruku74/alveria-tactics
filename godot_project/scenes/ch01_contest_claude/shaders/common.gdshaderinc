@@ -7,6 +7,8 @@ uniform sampler2D noise_tex : filter_linear, repeat_enable;
 uniform vec4 gobo_rect = vec4(-6.0, 28.0, 14.0, -1.75);              // x0, width, height, plane z
 uniform vec3 sun_dir = vec3(0.32, -0.60, 0.73);                      // the way the light travels
 uniform vec3 dusk = vec3(1.0);                                       // combat staging multiplies the stage by this
+uniform vec3 evening = vec3(1.0);                                    // what the sinking sun leaves of sky and bounce light
+uniform float hour = 0.0;                                            // 0 golden, 0.5 crimson, 1 the sun is gone
 uniform vec4 cast_light = vec4(0.0, 0.0, 0.0, 0.0);                  // spell light: world position, radius
 uniform vec3 cast_color = vec3(0.0);
 

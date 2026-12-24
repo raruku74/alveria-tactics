@@ -38,6 +38,10 @@ void fragment() {
 	if (kind > 0) {
 		a = (0.24 + 0.26 * glow * glow + 0.22 * sheen) * inside;
 		col = c * (0.85 + 0.5 * glow) + sheen * 0.35;
+		if (kind == 2) {     // a warm pane on warm stone needs more body than a cool one
+			a = (0.40 + 0.26 * glow * glow + 0.20 * sheen) * inside;
+			col = mix(vec3(1.0, 0.30, 0.06), vec3(1.0, 0.56, 0.18), glow) + sheen * 0.30;
+		}
 		if (kind == 5) {     // the announced blow: burning, urgent
 			float beat = 0.5 + 0.5 * sin(TIME * 7.0);
 			float bars = step(0.5, fract((UV.x + UV.y) * 3.0 - TIME * 0.9));

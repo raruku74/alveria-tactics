@@ -83,7 +83,7 @@ void fragment() {
 			col = vec3(0.0);
 		}
 		v_col = col;
-		vec3 gi = texture(probe_tex, (v_pos.xz - probe_rect.xy) / probe_rect.zw).rgb * vec3(1.02, 1.12, 1.30);
+		vec3 gi = texture(probe_tex, (v_pos.xz - probe_rect.xy) / probe_rect.zw).rgb * vec3(1.02, 1.12, 1.30) * evening;
 		float wet = v_row < 0.0 ? 0.55 : 1.0;
 		vec3 room = self_fill + min(gi, vec3(1.4)) * 0.55 * (0.8 + 0.2 * n.y);
 		vec3 dim = mix(vec3(1.0), dusk, dusk_share);

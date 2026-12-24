@@ -14,6 +14,7 @@ uniform vec3 sun_color = vec3(1.0, 0.73, 0.44);
 uniform vec4 rings[16];     // x, z, age in seconds (negative = off), strength
 uniform vec4 feet[20];      // x, z, radius, unused: who stands in the water
 uniform int feet_count = 0;
+uniform vec3 spouts[4];     // x, z, radius of falling water (radius 0 = none)
 varying vec3 v_pos;
 
 void vertex() {
@@ -53,6 +54,18 @@ void fragment() {
 	for (int i = 0; i < feet_count; i++) {
 		edge = min(edge, max(length((p - feet[i].xy) * vec2(1.0, 1.25)) - feet[i].z, 0.0) * 1.3);
 	}
+	float boil = 0.0;
+	for (int i = 0; i < 4; i++) {
+		if (spouts[i].z > 0.0) {      // where a spring falls in: foam that churns, rings that never stop
+			vec2 d = (p - spouts[i].xy) * vec2(1.0, 1.2);
+			float r = length(d) + 1e-4;
+			float torn = texture(noise_tex, d * 1.1 - d / r * TIME * 0.22).r;
+			boil = max(boil, smoothstep(spouts[i].z * 1.5, spouts[i].z * 0.5, r - (torn - 0.5) * 0.30));
+			float w = exp(-r * 2.1) * smoothstep(0.1, 0.35, r);
+			slope += d / r * cos(r * 19.0 - TIME * 8.0) * w * 0.55;
+			crest = max(crest, w * 0.85 * smoothstep(0.72, 1.0, cos(r * 19.0 - TIME * 8.0)) * step(0.42, torn));
+		}
+	}
 	vec3 eye = normalize(CAMERA_POSITION_WORLD - v_pos);
 	vec3 n = normalize(vec3(-slope.x * 0.42, 1.0, -slope.y * 0.42));
 	float fres = 0.36 + 0.64 * pow(1.0 - max(dot(n, eye), 0.0), 3.2);
@@ -67,18 +80,18 @@ void fragment() {
 	float lit = max(sun.r, max(sun.g, sun.b));
 	float line = caustic(p * 0.215 + slope * 0.012, TIME * 0.42 + 20.0);
 	float veil = smoothstep(0.40, 0.60, h);
-	vec3 web_col = mix(vec3(0.42, 0.86, 0.88), sun * sun_color * 1.3 + 0.12, clamp(lit * 1.5, 0.0, 1.0));
+	vec3 web_col = mix(vec3(0.42, 0.86, 0.88) * evening, sun * sun_color * 1.3 + 0.12, clamp(lit * 1.5, 0.0, 1.0));
 	float web_a = line * mix(0.38 + 0.44 * veil, 1.0, clamp(lit * 1.4, 0.0, 1.0)) * (open_sea ? 0.35 : 1.0);
 
 	// foam hugging every stone, breathing in and out
 	float breath = edge + 0.035 * sin(TIME * 1.1 + p.x * 3.1 + p.y * 2.3) + (texture(noise_tex, p * 0.9 + TIME * 0.01).r - 0.5) * 0.16;
 	float foam = (1.0 - smoothstep(0.020, 0.055, breath)) * 0.75 + (1.0 - smoothstep(0.012, 0.030, abs(breath - 0.15))) * 0.42 * step(0.04, edge);
-	vec3 foam_col = mix(vec3(0.42, 0.62, 0.64), vec3(1.0, 0.93, 0.80), clamp(lit, 0.0, 1.0));
+	vec3 foam_col = mix(vec3(0.42, 0.62, 0.64) * (0.4 + 0.6 * evening), vec3(1.0, 0.93, 0.80), clamp(lit, 0.0, 1.0));
 
 	// glitter of the low sun
 	float glint = pow(max(dot(reflect(-eye, normalize(vec3(-slope.x, 1.0, -slope.y))), -sun_dir), 0.0), 60.0) * clamp(lit, 0.0, 1.0);
 
-	vec3 body = vec3(0.016, 0.255, 0.290) + sun * sun_color * vec3(0.13, 0.17, 0.15);
+	vec3 body = vec3(0.016, 0.255, 0.290) * mix(evening, vec3(0.55, 0.75, 1.0), hour * 0.5) + sun * sun_color * vec3(0.13, 0.17, 0.15);
 	float depth_a = open_sea ? 0.80 : mix(0.22, 0.52, smoothstep(0.0, 1.0, edge));
 	vec3 col = body;
 	float a = depth_a;
@@ -88,7 +101,7 @@ void fragment() {
 	a = max(a, mix(a, 1.0, ma));
 	col = mix(col, web_col, web_a);
 	a = mix(a, 1.0, web_a * 0.8);
-	float f = clamp(foam + crest * 0.75, 0.0, 1.0);
+	float f = clamp(foam + crest * 0.75 + boil, 0.0, 1.0);
 	col = mix(col, foam_col, f);
 	a = mix(a, 1.0, f);
 	col += sun_color * glint * 1.4;

@@ -247,6 +247,7 @@ func _start(try_resume: bool) -> void:
 	director.cancel(game.state.snapshot())
 	_phase = game.state.phase
 	_phase_turn = game.state.turn
+	stage.set_hour(hour_of(_phase_turn))
 	for id: String in actors:
 		(actors[id] as Actor).facing_left = (actors[id] as Actor).team != "player"
 	_refresh()
@@ -315,6 +316,8 @@ func _on_changed(events: Array) -> void:
 
 func _note_phase() -> void:
 	if game.state.phase != _phase or game.state.turn != _phase_turn:
+		if game.state.turn != _phase_turn:
+			stage.set_hour(hour_of(game.state.turn), 5.0)
 		_phase = game.state.phase
 		_phase_turn = game.state.turn
 		_timer = 1.15
@@ -691,8 +694,14 @@ func _accept() -> void:
 				hud.notice = "所持品に空きがありません"
 
 
-## Time runs backwards: a cold flash and rings on all the water.
+## How low the sun stands. The tale never says so, but nobody wants to be here after dark.
+static func hour_of(turn: int) -> float:
+	return clampf(float(turn - 1) / 8.0, 0.0, 1.0)
+
+
+## Time runs backwards: a cold flash, rings on all the water, and the sun climbs back to where it was.
 func _rewound() -> void:
+	stage.set_hour(hour_of(game.state.turn), 0.9)
 	director._flash = 0.7
 	for a: Actor in actors.values():
 		if a.alive:

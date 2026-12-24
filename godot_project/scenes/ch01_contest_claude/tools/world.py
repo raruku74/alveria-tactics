@@ -257,6 +257,7 @@ def floors(F):
             s = sym(x, y)
             if s in "2QFKB": slabs(F, x, y, H2, PAVE * 1.06)
             elif s == "g": slabs(F, x, y, H2, WARM * 1.02)
+            elif (x, y) == (3, 3): slabs(F, x, y, H2, PAVE); rubble(F, x + .5, y + .5, H2, 11, .36, .36, seed=23); drum(F, (x + .46, H2 + .20, y + .42), .25, .55, (84, 35, 0))
             elif s in "1p": slabs(F, x, y, H1, PAVE * (1.03 if 7 <= x <= 9 else .95))
             elif s == "i": slabs(F, x, y, .075, SLATE * 1.12, .34, .02, .25)
             elif s in "wco": slabs(F, x, y, -.13, SLATE * .92, .20, .10, .5)
@@ -271,6 +272,28 @@ def floors(F):
     F.block("stone", (8.5, H1 / 2 - .30, 6.0), (9.0, H1 + .24, 2.0), core, bevel=.01)                   # terrace
     F.block("stone", (8.5, H1 / 2 - .30, 8.0), (2.96, H1 + .24, 2.0), core, bevel=.01)                  # causeway
     F.block("stone", (15.02, H2 / 2 - .28, 5.0), (1.92, H2 + .30, 6.0), core, bevel=.01)                # gallery
+
+
+SPOUTS = [(6.5, .62, 7.99), (10.5, .62, 7.99)]        # lion heads in the terrace wall: the spring still runs
+
+
+def lion(p):
+    x = np.abs(p[..., 0]); q = np.stack([x, p[..., 1], p[..., 2]], -1)
+    d = ellipsoid(q, (0, 0, .02), (.185, .19, .13))
+    a = np.arctan2(p[..., 0], p[..., 1]); r = np.hypot(p[..., 0], p[..., 1])
+    mane = np.maximum(r - .235 - .022 * np.cos(a * 13), np.abs(p[..., 2] + .01) - .055)
+    d = smin(d, mane, .03)
+    d = smin(d, ellipsoid(q, (0, -.045, .13), (.085, .070, .085)), .03)
+    d = smin(d, ellipsoid(q, (.055, .075, .115), (.05, .025, .035)), .02)
+    d = smax(d, -ellipsoid(q, (.062, .035, .150), (.030, .020, .040)), .01)
+    return smax(d, -ellipsoid(q, (0, -.105, .19), (.058, .045, .12)), .015)
+
+
+def springs(F):
+    for x, y, z in SPOUTS:
+        F.lathe("stone", (x, y, z - .05), [(0, .30), (.05, .30), (.07, .26)], LIME * 1.05, 18, rot=euler(90, 0, 0), extra=.1)
+        s = Forge(); s.sculpt("stone", lion, (-.29, -.29, -.09), (.29, .29, .25), .026, LIME * 1.12, .05)
+        for v, n, f, t, e in s.parts[("stone", None)]: F.add("stone", v * 1.12 + np.array([x, y, z + .03]), n, f, t, e, None)
 
 
 def steps(F, x0, x1, z_top, z_bot, y_top, y_bot, n, base, kerb=True):
@@ -653,7 +676,7 @@ PROPS = [
     ("prop_enemy_war_banner_01", (3.50, H1 + .19, 6.55), 20, 1.75), ("prop_enemy_war_banner_01", (13.52, H1 + .19, 5.60), -12, 1.75),
     ("prop_enemy_war_banner_01", (3.55, H2, .35), 8, 2.1), ("prop_enemy_war_banner_01", (13.35, H2, .62), -14, 2.1),
     ("prop_iron_brazier_01", (6.88, H1 + 1.24, 4.60), 20, .56), ("prop_iron_brazier_01", (10.12, H1 + 1.24, 4.60), 65, .56),
-    ("prop_iron_brazier_01", (4.55, H2, .95), 0, .74), ("prop_iron_brazier_01", (12.55, H2, .75), 30, .74), ("prop_iron_brazier_01", (15.55, H2, 2.55), 10, .62),
+    ("prop_iron_brazier_01", (4.55, H2, .95), 0, .74), ("prop_iron_brazier_01", (12.55, H2, .75), 30, .74), ("prop_iron_brazier_01", (15.55, H2, 2.55), 10, .62), ("prop_iron_brazier_01", (16.42, H2 + .03, 9.55), 40, .72),
     ("prop_treasure_chest_01_hd", (14.5, H2, .72), -20, .72),
     ("prop_wooden_barricade_01", (2.5, H2, 2.42), 4, 1.0),
     ("prop_crate_sack_stack_01", (15.42, H2, 3.45), 14, .74), ("prop_weapon_rack_01", (15.60, H2, 4.62), -78, .85), ("prop_barrel_cluster_01", (15.45, H2, 7.35), 40, .66),
@@ -668,7 +691,7 @@ PROPS = [
 def build():
     CANDLES.clear(); CARDS.clear()
     F = Forge()
-    north_wall(F); floors(F); retaining(F); stairs(F); ruins(F); pier(F); altar(F); sunken(F); tree(F, (.55, .55, .55)); greenery()
+    north_wall(F); floors(F); retaining(F); stairs(F); ruins(F); pier(F); altar(F); springs(F); sunken(F); tree(F, (.55, .55, .55)); greenery()
     return F
 
 

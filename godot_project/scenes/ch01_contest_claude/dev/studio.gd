@@ -61,14 +61,18 @@ func _stills() -> void:
 		"statue": {"at": Vector3(8.6, 5.2, 0.5), "ppm": 24.0, "yaw": -14.0, "pitch": 6.0},
 	}
 	var list: PackedStringArray = str(args.get("views", "over,play,altar,close")).split(",")
+	if args.has("hour"):
+		scene.stage.set_hour(float(args["hour"]))
 	for v: String in list:
 		if all.has(v):
 			scene.hud.cinema = 0.0 if args.has("plates") else 1.0
+			scene._tour = v == "statue" or args.has("bare")      # sightseeing: no life bars
 			scene.stage.eye.frame(all[v], true)
 			await _sit(0.6)
 			await _snap(v)
 			continue
 		scene.hud.cinema = 0.0
+		scene._tour = v == "title"
 		scene.hud.open("")
 		scene.selection.reset()
 		scene.stage.eye.look(scene.HOME, scene.HOME_PPM, true)
@@ -132,6 +136,8 @@ func _film() -> void:
 	for take: String in str(args.get("takes", "slash")).split(","):
 		scene._start(false)
 		scene.stage.eye.look(scene.HOME, scene.HOME_PPM, true)
+		if args.has("hour"):
+			scene.stage.set_hour(float(args["hour"]))
 		await _sit(0.2)
 		var events: Array = _take(take)
 		if take == "opening":

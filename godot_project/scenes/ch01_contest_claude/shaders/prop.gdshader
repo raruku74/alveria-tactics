@@ -62,7 +62,7 @@ void fragment() {
 		t = mix(t, dye.rgb * (0.80 + 0.16 * step(-0.35, fold) + 0.16 * step(0.55, fold)), cloth * dye.a);
 	}
 	col *= t;
-	vec3 gi = texture(probe_tex, (v_pos.xz - probe_rect.xy) / probe_rect.zw).rgb;
+	vec3 gi = texture(probe_tex, (v_pos.xz - probe_rect.xy) / probe_rect.zw).rgb * evening;
 	ALBEDO = col * dusk;
 	ROUGHNESS = 1.0;
 	float hot = ember * smoothstep(0.40, 0.62, v_loc.y) * smoothstep(0.30, 0.55, texture(albedo_tex, UV).r) * smoothstep(0.05, 0.2, texture(albedo_tex, UV).r - texture(albedo_tex, UV).b);

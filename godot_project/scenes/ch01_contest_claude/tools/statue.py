@@ -19,10 +19,10 @@ def body(p):
     th = np.arctan2(X / rx, z / rz)
     # deep vertical folds that gather at the waist and spread to the hem
     w = fbm(np.stack([th * 1.1 + 3, y * .55, np.zeros_like(y)], -1), 2) * 2.2
-    f1 = np.abs(np.sin(th * 5.5 + w + .25 * np.sin(y * 1.3)))
-    f2 = np.abs(np.sin(th * 11.0 - w * 1.7 + y * .5))
-    amp = _prof(y, [0, 1.2, 2.8, 3.3, 3.8, 4.4], [.20, .15, .085, .04, .05, .02])
-    fold = amp * (1.0 - 1.5 * (1 - f1) ** 2.0) + amp * .35 * (f2 - .6)
+    f1 = .5 + .5 * np.cos(th * 9.0 + w * 1.4 + .25 * np.sin(y * 1.3))          # rounded pipes of cloth, never cracks
+    f2 = .5 + .5 * np.cos(th * 17.0 - w * 1.7 + y * .5)
+    amp = _prof(y, [0, 1.2, 2.8, 3.3, 3.8, 4.4], [.17, .12, .07, .035, .045, .02])
+    fold = amp * (1.35 * f1 ** 1.3 - .55) + amp * .28 * (f2 - .5)
     # the mantle is thrown across the hips: slanting swags
     sl = y - 2.55 - .55 * np.sin(th + .7)
     swag = np.exp(-(sl / .42) ** 2)
@@ -36,7 +36,8 @@ def body(p):
 def head(p):
     c = np.array([.02, 5.10, .13])
     q = (p - c) @ euler(16, -6, 0)  # bowed
-    face = ellipsoid(q, (0, 0, .02), (.235, .33, .26))
+    face = ellipsoid(q, (0, .045, .02), (.225, .285, .255))
+    face = smin(face, ellipsoid(q, (0, -.15, .06), (.135, .185, .205)), .10)      # a narrow, gentle jaw
     face = smin(face, capsule(q, (0, .07, .26), (0, -.07, .305), .030, .045), .05)
     for s in (-1, 1):
         face = smax(face, -(np.linalg.norm(q - np.array([s * .098, .045, .305]), axis=-1) - .072), .04)
@@ -72,15 +73,31 @@ def figure(p):
 
 def marble(p, n):
     grime = fbm(p * np.array([2.6, .7, 2.6]), 3)
-    t = MARBLE * (1.0 - .30 * np.clip((grime - .48) * 4, 0, 1))[:, None]
+    t = MARBLE * (1.0 - .13 * np.clip((grime - .48) * 4, 0, 1))[:, None]
     up = np.clip(n[:, 1], 0, 1)
     streak = np.clip((fbm(p * np.array([7, .5, 7]) + 4, 2) - .55) * 5, 0, 1) * np.clip(1 - up, 0, 1)
-    return t * (1 - .28 * streak)[:, None]
+    t = t * (1 - .12 * streak)[:, None]
+    q = (p - HEAD) @ euler(16, -6, 0)          # the face is painted: at this size a carved lid would be lost
+    x, y, front = np.abs(q[:, 0]), q[:, 1], q[:, 2] > .12
+    on = front & (x < .215) & (y > -.33) & (y < .27)
+    inside = (front | (q[:, 2] > -.02)) & (ellipsoid(q, (0, -.06, .30), (.262, .39, .27)) < .02) & ~on
+    k = np.ones(len(p)); k[inside] = .66; k[on] = 1.14
+    k[on & (x > .160)] = .97                                                                    # cheek turning away
+    k[on & (np.abs(y - .085 + .35 * (x - .09) ** 2 * 6) < .016) & (x > .040) & (x < .150)] = .90    # brow
+    k[on & (np.abs(y - .020 - .5 * (x - .095) ** 2 * 6) < .019) & (x > .045) & (x < .145)] = .52    # closed lids
+    k[on & (x < .022) & (y > -.10) & (y < .05)] = 1.18                                             # ridge of the nose
+    k[on & (np.abs(y + .112) < .012) & (x < .036)] = .88
+    k[on & (np.abs(y + .180) < .015) & (x < .050)] = .70                                           # mouth
+    k[on & (np.abs(y + .222) < .012) & (x < .034)] = .96
+    return t * k[:, None]
+
+
+HEAD = np.array([.02, 5.10, .13])
 
 
 def mossy(p, n):
-    m = fbm(p * 1.7 + 9, 3) + .35 * np.clip(n[:, 1], 0, 1) - .10 * p[:, 1] / 6
-    return np.clip((m - .58) * 4, 0, 1)
+    m = fbm(p * 1.7 + 9, 3) + .30 * np.clip(n[:, 1], 0, 1) - .14 * p[:, 1] / 6 - .5 * np.clip(p[:, 1] - 4.1, 0, 1)
+    return np.clip((m - .64) * 4, 0, 1)
 
 
 def feather(F, mat, root, d, side, L, W, tint, chunk, curl=.10):
@@ -126,6 +143,7 @@ def goddess(F, at, scale, cell=.05, chunk="goddess"):
     at = np.asarray(at, float)
     sub = Forge()
     k = sub.sculpt("stone", figure, (-1.35, -.02, -1.15), (1.35, 5.62, 1.2), cell, marble, mossy)
+    k += sub.sculpt("stone", lambda p: head(p) - .004, (-.62, 4.62, -.62), (.66, 5.62, .52), .021, marble, mossy)
     for v, n, f, t, e in sub.parts[("stone", None)]:
         F.add("stone", v * scale + at, n, f, t, e, chunk)
     wing(F, "stone", +1, 1.0, chunk, None, scale, at)

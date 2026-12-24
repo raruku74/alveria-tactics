@@ -179,7 +179,7 @@ def main():
     json.dump(dict(sun_dir=light.SUN_DIR.tolist(), sun_color=(light.SUN / light.SUN.max()).tolist(), sun_energy=float(light.SUN.max()), facade_z=world.FACADE_Z - .15, gi_scale=GI_SCALE,
                    gobo=[light.GOX, light.GOW, light.GOH], glass=[light.GW, light.GH], probe=[-3.0, -3.0, 24.0, 24.0], shore=[LO[0], LO[2], DIM[0] * V, DIM[2] * V, R * V], floor=[0.0, paint.FZ0, 17.0, 17.0],
                    flames=[dict(kind=k, pos=list(p), color=c.tolist(), energy=e, reach=q, lift=light.FLAME_LIFT[k]) for k, p, c, e, q in light.FLAMES],
-                   candles=[list(map(float, c)) for c in world.CANDLES], props=[dict(id=i, pos=list(map(float, p)), yaw=y, scale=s) for i, p, y, s in world.PROPS]), open(os.path.join(OUT, "stage.json"), "w"), indent=1)
+                   candles=[list(map(float, c)) for c in world.CANDLES], spouts=[list(map(float, c)) for c in world.SPOUTS], props=[dict(id=i, pos=list(map(float, p)), yaw=y, scale=s) for i, p, y, s in world.PROPS]), open(os.path.join(OUT, "stage.json"), "w"), indent=1)
     say("done", len(index), "meshes")
 
 

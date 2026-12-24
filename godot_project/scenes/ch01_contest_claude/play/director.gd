@@ -625,7 +625,7 @@ func _land(a: Actor, b: Actor, e: Dictionary, tone: Color, heavy: float, gen: in
 		b.shift = Vector3.ZERO
 	b.shown_hp = hp1
 	if broken in ["break", "shield_break"] or critical:
-		await _wait(0.34, gen)
+		await _wait(0.16, gen)
 
 
 func _dodge(a: Actor, b: Actor, gen: int) -> void:
@@ -959,6 +959,7 @@ func _last_light(v: Actor, gen: int) -> void:
 		await _wait(0.20, gen)
 		if gen != _gen:
 			return
+	stage.set_hour(0.06, 1.6)              # for one moment the sun breaks through once more
 	fx.pillar(v.position, Color(1.0, 0.84, 0.56), 0.7, 7.0, 2.4, 0.2, 0.62)
 	fx.circle(v.position, Color(1.0, 0.86, 0.56), 4.2, 0.6, 1.4, 0.8, 1.0)
 	fx.glow(v.chest() + Vector3(0.0, 1.6, 0.4), Color(1.0, 0.80, 0.52), 1.5, 8.0, 0.3, 1.2, 1.4)

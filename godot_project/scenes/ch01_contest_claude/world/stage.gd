@@ -13,6 +13,7 @@ const SHAFTS: Shader = preload("res://scenes/ch01_contest_claude/shaders/shafts.
 const LEAF: Shader = preload("res://scenes/ch01_contest_claude/shaders/leaf.gdshader")
 const PROP: Shader = preload("res://scenes/ch01_contest_claude/shaders/prop.gdshader")
 const MOTES: Shader = preload("res://scenes/ch01_contest_claude/shaders/motes.gdshader")
+const FALL: Shader = preload("res://scenes/ch01_contest_claude/shaders/fall.gdshader")
 const FLAME: Shader = preload("res://shaders/hd2d_flame.gdshader")
 const INK: Shader = preload("res://shaders/hd2d_ink_edge.gdshader")
 
@@ -56,6 +57,8 @@ var _rings: PackedVector4Array = PackedVector4Array()
 var _next_ring: int = 0
 var _sun_energy: float = 1.0
 var _dust: MultiMeshInstance3D
+var _hour: float = 0.0
+var _clock: Tween
 
 
 func build(vp: SubViewport, processor: HD2DPostProcessor) -> void:
@@ -132,7 +135,7 @@ func _light() -> void:
 	var altar: OmniLight3D = omni(Vector3(8.5, 2.55, 1.0), Color(1.0, 0.66, 0.32), 1.3, 3.4)
 	altar.set_meta("base", 1.3)
 	fires.append(altar)
-	var halo: OmniLight3D = omni(Vector3(7.2, 6.4, 5.4), Color(0.94, 0.93, 1.0), 2.9, 9.5)
+	var halo: OmniLight3D = omni(Vector3(6.6, 6.6, 5.2), Color(1.0, 0.94, 0.86), 4.4, 9.5)
 	halo.light_cull_mask = L_IDOL
 	spell_light = omni(Vector3.ZERO, Color.WHITE, 0.0, 5.0)
 
@@ -184,6 +187,7 @@ func _masonry() -> void:
 		"wood": Kit.make(MATTER, {"kind": 1, "grain_tex": wood, "floor_tex": paint, "grain_ppm": 48.0}),
 		"gold": Kit.make(MATTER, {"kind": 2, "grain_tex": stone, "floor_tex": paint}),
 		"wax": Kit.make(MATTER, {"kind": 3, "grain_tex": stone, "floor_tex": paint}),
+		"marble": Kit.make(MATTER, {"kind": 0, "grain_tex": stone, "floor_tex": paint, "grain_ppm": 40.0, "marble": 1.0}),
 		"glass": Kit.make(GLASS, {"glass_tex": load(DIR + "tex/glass.res"), "glass_size": Vector2(g[0], g[1])}),
 	}
 	for m: ShaderMaterial in mats.values():
@@ -193,6 +197,8 @@ func _masonry() -> void:
 		var mesh: ArrayMesh = meshes[key]
 		var mat: ShaderMaterial = mats[mesh.get_meta("mat")]
 		var chunk: String = mesh.get_meta("chunk")
+		if mesh.get_meta("mat") == "stone" and chunk in ["goddess", "fallen_wing"]:
+			mat = mats["marble"]
 		var box: AABB = mesh.get_aabb()
 		var casts: bool = not (chunk in ["rose", "bed", "glass", "goddess"]) and box.position.z > -2.4 and not (chunk == "" and box.end.z < 0.6)
 		var mi: MeshInstance3D = _put(mesh, mat, Vector3.ZERO, L_WORLD, casts)
@@ -286,6 +292,7 @@ func _flood() -> void:
 	plane.size = Vector2(120.0, 120.0)
 	_put(plane, _water, Vector3(8.5, 0.0, 8.0), L_OVERLAY, false)
 	_water.render_priority = -30
+	_springs()
 	var dome: SphereMesh = SphereMesh.new()
 	dome.radius = 90.0
 	dome.height = 180.0
@@ -293,6 +300,59 @@ func _flood() -> void:
 	dome.rings = 12
 	var sky: MeshInstance3D = _put(dome, Kit.make(SKY), Vector3(8.5, 0.0, 8.0), L_WORLD, false)
 	sky.extra_cull_margin = 200.0
+
+
+## The springs in the terrace wall: a curved sheet from each lion's mouth to the flood.
+func _springs() -> void:
+	var at: PackedVector3Array = PackedVector3Array()
+	at.resize(4)
+	var mat: ShaderMaterial = Kit.make(FALL)
+	var list: Array = Kit.stage["spouts"]
+	for i: int in range(list.size()):
+		var mouth: Vector3 = Kit.vec(list[i]) + Vector3(0.0, -0.10, 0.16)
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		var run: float = 0.0
+		var last: Vector3 = mouth
+		for k: int in range(11):
+			var t: float = float(k) / 10.0
+			var p: Vector3 = mouth + Vector3(0.0, -(mouth.y + 0.02) * t * t, 0.30 * t)
+			run += p.distance_to(last)
+			last = p
+			var w: float = lerpf(0.055, 0.125, t)
+			for side: float in [-1.0, 1.0]:
+				st.set_uv(Vector2(side * 0.5 + 0.5, run))
+				st.add_vertex(p + Vector3(side * w, 0.0, 0.0))
+		_put(st.commit(), mat, Vector3.ZERO, L_WORLD, false)
+		at[i] = Vector3(last.x, last.z, 0.20)
+	_water.set_shader_parameter("spouts", at)
+
+
+## The sun goes down while the battle lasts. 0 = golden, 0.5 = crimson, 1 = only the fires are left.
+func set_hour(h: float, seconds: float = 0.0) -> void:
+	if _clock != null:
+		_clock.kill()
+	if seconds <= 0.0:
+		_shine(h)
+		return
+	_clock = create_tween()
+	_clock.tween_method(_shine, _hour, h, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _shine(h: float) -> void:
+	_hour = h
+	var tone: Color = _three(Kit.rgb(Kit.stage["sun_color"]), Color(1.0, 0.44, 0.20), Color(0.74, 0.34, 0.52), h)
+	sun.light_color = tone
+	sun.light_energy = _sun_energy * _three(Color(1, 0, 0), Color(0.98, 0, 0), Color(0.36, 0, 0), h).r
+	Kit.set_all("sun_color", _v(tone) * (sun.light_energy / _sun_energy))
+	Kit.set_all("evening", _v(_three(Color(1, 1, 1), Color(0.92, 0.80, 0.98), Color(0.50, 0.60, 1.02), h)))
+	Kit.set_all("hour", h)
+	env.fog_light_color = _three(Color(0.36, 0.34, 0.38), Color(0.34, 0.22, 0.32), Color(0.09, 0.11, 0.22), h)
+	env.ambient_light_color = _three(Color(0.42, 0.47, 0.58), Color(0.42, 0.38, 0.56), Color(0.24, 0.30, 0.56), h)
+
+
+static func _three(a: Color, b: Color, c: Color, h: float) -> Color:
+	return a.lerp(b, h * 2.0) if h < 0.5 else b.lerp(c, h * 2.0 - 1.0)
 
 
 func _air() -> void:
@@ -315,7 +375,7 @@ func _air() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = quad
-	mm.instance_count = 130 + 230 + 8 * 14
+	mm.instance_count = 130 + 230 + (Kit.stage["flames"] as Array).size() * 14
 	for i: int in range(mm.instance_count):
 		var at: Vector3
 		var info: Color
@@ -404,7 +464,7 @@ func set_see_through(spots: PackedVector4Array) -> void:
 func _process(delta: float) -> void:
 	var t: float = float(Time.get_ticks_msec()) * 0.001
 	for i: int in range(fires.size()):
-		fires[i].light_energy = float(fires[i].get_meta("base")) * (0.95 + 0.05 * sin(t * 8.1 + float(i) * 2.1) + 0.04 * sin(t * 15.3 + float(i)))
+		fires[i].light_energy = float(fires[i].get_meta("base")) * (1.0 + 0.9 * _hour) * (0.95 + 0.05 * sin(t * 8.1 + float(i) * 2.1) + 0.04 * sin(t * 15.3 + float(i)))
 	var live: bool = false
 	for i: int in range(16):
 		if _rings[i].z >= 0.0:

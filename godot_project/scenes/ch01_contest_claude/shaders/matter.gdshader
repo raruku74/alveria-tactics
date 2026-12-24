@@ -15,6 +15,7 @@ uniform float gi_scale = 1.6;
 uniform vec3 gi_tint = vec3(1.02, 1.28, 1.62);
 uniform vec4 peek[4];            // xyz = who must stay visible, w = radius (0 = off)
 uniform float cutaway = 0.0;
+uniform float marble = 0.0;     // the goddess: polished, nearly clean
 
 varying vec3 v_pos;
 varying vec3 v_nor;
@@ -60,12 +61,12 @@ void fragment() {
 	vec4 g = texture(grain_tex, uv * grain_ppm / vec2(textureSize(grain_tex, 0)));
 	float patches = texture(grain_tex, uv * 0.031).a;
 	vec3 tint = pow(COLOR.rgb, vec3(2.2));
-	vec3 alb = tint * pow(g.r / 0.80, 1.9);
-	vec2 slope = (g.gb - 0.5) * 2.0;
+	vec3 alb = tint * pow(g.r / 0.80, mix(1.9, 0.45, marble));
+	vec2 slope = (g.gb - 0.5) * 2.0 * (1.0 - 0.8 * marble);
 	float moss = v_bake.a;
 	float gloss = 0.0;
 	if (kind == 0) {
-		alb *= mix(vec3(1.06, 0.99, 0.90), vec3(0.80, 0.88, 0.96), smoothstep(0.35, 0.66, patches));
+		alb *= mix(vec3(1.06, 0.99, 0.90), vec3(0.80, 0.88, 0.96), smoothstep(0.35, 0.66, patches) * (1.0 - 0.75 * marble));
 		float tread = step(0.6, n.y);
 		vec2 fuv = (v_pos.xz + (drowned ? 0.03 * vec2(sin(v_pos.z * 5.0 + TIME * 1.3), cos(v_pos.x * 5.6 + TIME * 1.1)) : vec2(0.0)) - floor_rect.xy) / floor_rect.zw;
 		if (v_pos.y < 1.80 && v_pos.y > -0.6 && fuv.y < 1.0 && fuv.x > 0.0 && fuv.x < 1.0) {
@@ -75,14 +76,14 @@ void fragment() {
 			alb = mix(alb, paint.rgb * (0.55 + 0.45 * g.r / 0.80), k);
 			slope *= 1.0 - 0.6 * k;
 		}
-		float grow = moss + (patches - 0.5) * 1.3 + (g.a - 0.5) * 0.5 + 0.30 * n.y - 0.42 - 0.10 * smoothstep(1.5, 5.0, v_pos.y);
+		float grow = moss + (patches - 0.5) * 1.3 + (g.a - 0.5) * 0.5 + 0.30 * n.y - 0.42 - 0.10 * smoothstep(1.5, 5.0, v_pos.y) - 0.22 * marble;
 		float mk = floor(clamp(grow * 5.0, 0.0, 1.0) * 3.0 + dither * 0.6) / 3.0;
 		vec3 green = mix(vec3(0.060, 0.095, 0.030), vec3(0.185, 0.235, 0.060), clamp(g.r * 1.6 - 0.75 + n.y * 0.2, 0.0, 1.0));
 		alb = mix(alb, green, mk * 0.88 * step(0.0, v_pos.y));
 		// soaked band and algae line above the water
 		float soak = v_pos.y + 0.04 * sin(v_pos.x * 7.0 + v_pos.z * 9.0) + (g.a - 0.5) * 0.10;
 		float wet = 1.0 - smoothstep(0.10, 0.20, soak);
-		alb *= mix(vec3(1.0), vec3(0.52, 0.56, 0.54), wet);
+		alb *= mix(vec3(1.0), vec3(0.66, 0.72, 0.72), wet);
 		alb = mix(alb, vec3(0.040, 0.075, 0.045), (1.0 - smoothstep(0.02, 0.07, soak)) * 0.75 * (1.0 - tread));
 		gloss = wet * tread;
 	} else if (kind == 1) {
@@ -97,7 +98,11 @@ void fragment() {
 	} else {
 		wn = normalize(n + vec3(slope.x, slope.y, 0.0) * 0.75);
 	}
-	vec3 gi = v_bake.rgb * v_bake.rgb * gi_scale * gi_tint;
+	vec3 gi = v_bake.rgb * v_bake.rgb * gi_scale * gi_tint * evening;
+	if (kind == 0 && !drowned) {   // no paving stone may read as a pit: its corners sit in dark joints
+		vec3 least = vec3(0.150, 0.185, 0.250) * evening * smoothstep(0.55, 0.9, n.y);
+		gi = sqrt(gi * gi + least * least);
+	}
 	float ao = mix(0.55, 1.0, COLOR.a);
 	vec3 amb = gi * ao * (1.0 + 0.55 * dot(wn - n, normalize(vec3(-0.4, 0.7, 0.4))));
 	vec3 add = vec3(0.0);
@@ -109,7 +114,8 @@ void fragment() {
 		add = vec3(1.0, 0.46, 0.14) * 0.55 * smoothstep(-0.10, 0.62, fract(v_pos.y * 0.0 + COLOR.a));
 	} else if (gloss > 0.0) {
 		vec3 r = reflect(-to_eye, wn);
-		add = vec3(1.0, 0.72, 0.46) * pow(max(dot(r, -sun_dir), 0.0), 22.0) * 0.7 * gloss;
+		float film = smoothstep(0.30, 0.62, patches * 0.6 + g.r * 0.5) * gloss;      // puddles hold a piece of the sky
+		add = vec3(1.0, 0.72, 0.46) * pow(max(dot(r, -sun_dir), 0.0), 22.0) * 0.7 * gloss + vec3(0.030, 0.070, 0.085) * evening * (0.35 + 1.1 * film);
 	}
 	if (drowned) {     // light is lost on the way down and back; the web of light dances on the stones
 		float deep = -v_pos.y;
