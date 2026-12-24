@@ -60,6 +60,9 @@ func _stills() -> void:
 		"east": {"at": Vector3(12.0, 0.2, 8.6), "ppm": 44.0, "yaw": -30.0, "pitch": 36.0},
 		"statue": {"at": Vector3(8.6, 5.2, 0.5), "ppm": 24.0, "yaw": -14.0, "pitch": 6.0},
 	}
+	if args.has("low"):
+		scene.post.low_spec_mode = true
+		scene._on_quality()
 	var list: PackedStringArray = str(args.get("views", "over,play,altar,close")).split(",")
 	if args.has("hour"):
 		scene.stage.set_hour(float(args["hour"]))
