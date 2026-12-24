@@ -122,3 +122,9 @@ Last Updated: `2026-12-23`
 - [x] No frame over 16.67 ms in that run. The very first Blizzard after launch had one 20 ms frame, and one earlier run had a single 96 ms frame in Silver Pierce that did not recur.
 - [x] Own checks 159/159 (keys, mouse buttons, both qualities, interruption, other ranges and directions, 1872x864 layout). Battle suite 47 cases / 1,989 checks. Codex lab checks 113/113 when run alone; one mouse check failed once while three Godot processes ran at the same time.
 - [ ] Not run on the Galaxy S26 Ultra or inside a battle. No sound. Alma's idle and cast frames are derived from her single official sprite and should be replaced when her sheets arrive.
+
+### 作業指針と依頼例（2026-12-24）
+
+- [制作指針](AGENTS.md) と [Claude Code の入口](CLAUDE.md) を整理。目標・成果物・検収基準から、実装、原因の特定、修正、再検証まで進める。第1章の旧実装依頼は [端末別の検収例](docs/android_apk_setup_and_phase1_handoff.md) に更新。Tripo の現行条件は [制作基準 §3](docs/alveria_prop_master_list.md) に集約。
+- このリポジトリで「第1章の二段階確定を検証して」のように依頼すれば開始できる。[依頼例](docs/task_prompts.md) は任意。個人用の共通指示はこの PC の Codex に別途設定済み。
+- `codex debug prompt-input` で直下と `godot_project/scripts/core/` に個人用・プロジェクト用が各1回、プロジェクト外に個人用のみ入ることを確認。Godot 4.8 の戦闘回帰は 47 件・1,989 項目、失敗 0。ランタンの GLB 検品コマンドも確認。Claude Code の実行と Galaxy 実機の検収は今回の確認範囲外。

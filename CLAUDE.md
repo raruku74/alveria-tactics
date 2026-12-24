@@ -2,4 +2,6 @@
 
 @AGENTS.md
 
-Before starting work, also read `SPEC.md` (game rules) and `PROGRESS.md` (current state).
+複数工程の依頼では、最初に方針を短く共有して検収まで続ける。ZIP の指定があれば、展開して必要なファイルが揃うことを確かめ、チャットで渡す。
+
+文字化けや破損が疑われる場合は原本を保全し、別コピーで原因と復旧結果を確認する。安全に復旧できない場合は該当箇所の上書きを止め、影響範囲を伝える。

@@ -1,4 +1,6 @@
-# Tripo 3D 試作プロップ生成ガイド（Phase 0 / 105 cr スプリント）
+# Tripo 3D 試作記録（Phase 0 / 105 cr スプリント）
+
+> ランタンとバリケードを初めて試作したときの記録です。新規制作には [現行の制作基準と検収条件](alveria_prop_master_list.md) の §3 を使います。以下の予算・面数・キャラクター寸法は試作当時のものです。
 
 作成日: `2026-12-21`  
 対象プロジェクト: **Alveria Tactics**（HD-2D タクティクス SRPG / Godot 4.8 `gl_compatibility`）
@@ -39,9 +41,9 @@ Tripo 3D で生成〜エクスポートする際は、以下の設定を基本�
 
 ---
 
-## 3. 全プロップ共通スタイル指定（量産時にも使い回す）
+## 3. 試作時のスタイル指定
 
-50〜60 点の量産スプリントでテイストがブレないよう、プロンプト末尾には毎回この共通トーンを添えます。
+下のモデル別プロンプトにはすでに必要なスタイルを含めています。共通句の追記は不要です。
 
 - **スタイル共通句**:
   `stylized low-poly game prop for HD-2D tactical RPG diorama, Octopath Traveler and Triangle Strategy inspired medieval fantasy aesthetic, chunky readable silhouette, hand-painted matte painterly textures, warm weathered tones, clean simple geometry, isolated single object on plain background, no ground plane, no base, no text`

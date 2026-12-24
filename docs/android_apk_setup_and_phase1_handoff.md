@@ -1,6 +1,7 @@
-# Galaxy S26 Ultra 横画面テスト APK 手順 ＆ Codex フェーズ 1 引き継ぎガイド
+# Galaxy S26 Ultra 横画面テスト APK の準備と第1章の検収
 
-最終更新: `2026-12-21`  
+初回セットアップ手順は `2026-12-21` 作成。検収例は `2026-12-24` 更新。
+
 対象環境: **Godot 4.8-stable (`gl_compatibility`)** → **Samsung Galaxy S26 Ultra**（Snapdragon 8 Elite Gen 5 / Adreno 840 / 横画面ダイレクト APK サイドロード）
 
 ---
@@ -48,31 +49,16 @@ Godot 4.8 には **OpenJDK 17・Android SDK・デバッグキーストアをエ�
 
 ---
 
-## 3. Codex フェーズ 1（バトル根幹エンジン）引き継ぎチェックリスト
+## 3. 第1章の検収を依頼する
 
-フェーズ 1 開始時に **Codex 6.3 Astra Ultra** へ渡すためのディレクトリ構成・責務境界を `godot_project/` に用意済みです。
+第1章の戦闘は実装済みです。[3D 統合バトル](../godot_project/scenes/ch01_battle/README.md)は `res://scenes/ch01_battle/ch01_battle.tscn` を直接起動します。既定の APK は `project.godot` のメインシーンを開くため、起動したシーンを記録してください。プロップ検品画面から確認できるのは小物と描画です。
 
-### フォルダ境界（`AGENTS.md` 準拠）
-- **`godot_project/scripts/core/`**（**Codex 担当・3D/UI 依存ゼロの純粋ロジック**）
-  - グリッド・地形・高低差（`+1` ダメ / `+10` 命中 / 弓射程 `+1`、低所 `-5` 命中）
-  - A* 移動範囲・攻撃範囲・騎馬再移動（Canto：最大 2 マスかつ残移動力内）
-  - 戦闘計算（FE3H 式攻速・追撃 `+4`・2RN・三すくみ・特効 `×3`・必殺 `×3`）
-  - ハイブリッドブレイク（一般 Engage 式ブレイク／重装無効／ボス Octopath 式 3〜5 シールド＆`SHIELD BREAK!!` 1.5 倍）
-  - 敵 AI スコアリング（勢力特徴・ボス奥義 1 ターン予告）
-  - ターン巻き戻し（コマンド履歴スナップショット）
-  - ヘッドレス自動テスト（`godot --headless` で検証可能）
-- **`godot_project/data/`**（**100% データ駆動 JSON / `.tres`**）
-  - `jobs.json`, `weapons.json`, `skills.json`, `combat_arts.json`, `units_ch01.json`, `map_ch01.json`
-- **`godot_project/scripts/presentation/` & `godot_project/scenes/`**（**Antigravity 主導・VFX/シェーダー/箱庭描画**）
-  - 3D ジオラマ盤面、Tripo 3D プロップ（自動マット補正適用）、`Sprite3D` キャラ描画（`ALPHA_CUT_DISCARD`）、固定斜めカメラ＆戦闘ズームイン、3 段階 VFX
-
-### Codex に最初に渡すプロンプト雛形（テスト APK 確認後にそのまま使えます）
 ```text
-D:\alveria-tactics の AGENTS.md・SPEC.md・PROGRESS.md を読み、Phase 1（第1章「黄昏の石橋と高台の砦」のコア SRPG バトル垂直スライス）を実装してください。
-重要ルール:
-1. 静的型付け GDScript のみ（C# 禁止）、レンダラーは gl_compatibility。
-2. 純粋バトルロジックは godot_project/scripts/core/ に分離し、Node3D / UI / VFX への依存をゼロにする。
-3. ジョブ・キャラ・武器・地形・第1章マップは godot_project/data/ の JSON で 100% データ駆動にする。
-4. PC マウス＋Galaxy S26 Ultra 横画面タッチ両対応の「2段階確定操作（1タップ予測／2タップ実行）」、危険範囲表示、ターン巻き戻し、第1章 6 人初期部隊＋複数シールド持ち高台ボスまで動く状態にし、scripts/core/ のヘッドレス自動テストを通してください。
-5. 既存の prop_inspection_lab.tscn と assets/props/*.glb（マット補正ルール）は壊さず、第1章盤面プロップ配置にも活用してください。
+目標　　　第1章で、横持ちの画面から誤操作なく攻撃を予測・確定できるか検証して。
+成果物　　対象シーン、端末、解像度、設定、操作ごとの結果と問題が起きた画面。
+検収基準　味方を選び、敵を1回タップすると予測だけが出る。戻ると元の状態に戻る。
+　　　　　改めて予測を出し、同じ敵をもう一度タップすると、行動は1回だけ記録される。
+　　　　　画面端のボタンが見切れず、危険範囲と時戻しもタッチで使える。
 ```
+
+実機が使えない場合も、PC でマウスと模擬タッチを検証できます。実機の操作性と fps は未確認として残します。操作の回帰テストは [制作指針](../AGENTS.md)、別の依頼例は [依頼の書き方](task_prompts.md) にあります。
