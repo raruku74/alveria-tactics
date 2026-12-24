@@ -214,6 +214,10 @@ func set_share(k: float) -> void:
 	_mat.set_shader_parameter("dusk_share", k)
 
 
+func set_thin(k: float) -> void:
+	_mat.set_shader_parameter("thin", k)
+
+
 func set_flash(color: Color) -> void:
 	_mat.set_shader_parameter("flash", color)
 
@@ -224,6 +228,11 @@ func set_edge(color: Color) -> void:
 
 func set_nudge(px: Vector2) -> void:
 	_both("nudge_px", px.round())
+
+
+## Texels the head moves to the right of the screen.
+func set_lean(texels: float) -> void:
+	_both("lean", texels)
 
 
 func set_dissolve(k: float) -> void:
@@ -271,6 +280,8 @@ func sync(state: Dictionary, ground: RefCounted, weapon_family: String) -> void:
 	set_spent(shown_acted)
 	set_flash(Color(1, 1, 1, 0))
 	set_nudge(Vector2.ZERO)
+	set_lean(0.0)
+	set_thin(0.0)
 	set_dissolve(0.0)
 	if clip != "idle":
 		play("idle", _time)

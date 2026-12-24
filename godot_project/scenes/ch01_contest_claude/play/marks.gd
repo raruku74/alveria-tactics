@@ -29,7 +29,7 @@ func spot(world: Vector3) -> Vector2:
 
 ## kind: a number string ("12", "+8") or one of critical, break, shield_break, miss.
 func pop(actor: Actor, what: String, tone: String, delay: float = 0.0, row: int = 0, big: float = 1.0) -> void:
-	_pops.append({"at": actor.position + Vector3(0.0, 1.05, 0.0), "what": what, "tone": tone, "t": -delay, "row": row, "big": big, "side": 1.0 if actor.facing_left else -1.0})
+	_pops.append({"at": actor.position + Vector3(0.0, 1.05 if stage.eye.ppm < 80.0 else 1.24, 0.0), "what": what, "tone": tone, "t": -delay, "row": row, "big": big, "side": 1.0 if actor.facing_left else -1.0})
 
 
 func clear_pops() -> void:

@@ -10,6 +10,7 @@ uniform int frame = 0;
 uniform bool flip_h = false;
 uniform float card_scale = 1.0;       // world pixels per texel: 0.5, 1, 2 ... one value for everybody, set from the zoom
 uniform vec2 nudge_px = vec2(0.0);
+uniform float lean = 0.0;             // texels the head (40 rows up) moves to the right of the screen
 uniform vec3 to_sun = vec3(0.0);
 varying vec3 v_pos;
 varying float v_row;                 // sprite pixels above the anchor
@@ -33,4 +34,14 @@ void vertex() {
 	// lit half a metre towards the sun: the figure is never swallowed by the shadow it casts itself
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(upright + to_sun * 0.55, 1.0)).xyz;
 	UV = (vec2(flip_h ? 1.0 - UV.x : UV.x, UV.y) + vec2(float(frame), 0.0)) / sheet_cells;
+}
+
+// Whole rows of texels slide sideways: the figure bends and not one pixel breaks. x < -0.5 = outside of the cell.
+vec2 leaned(vec2 uv) {
+	if (lean == 0.0) {
+		return uv;
+	}
+	float move = floor(max(v_row, 0.0) / 40.0 * lean + 0.5) * (flip_h ? 1.0 : -1.0);
+	vec2 q = uv + vec2(move / (sheet_cells.x * cell_px.x), 0.0);
+	return floor(q.x * sheet_cells.x) == float(frame) ? q : vec2(-1.0, uv.y);
 }

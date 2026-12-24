@@ -105,6 +105,6 @@ void fragment() {
 	col = mix(col, foam_col, f);
 	a = mix(a, 1.0, f);
 	col += sun_color * glint * 1.4;
-	ALBEDO = col * dusk + spell(v_pos, vec3(0.0, 1.0, 0.0)) * (0.25 + line * 0.8 + f * 0.5);
+	ALBEDO = col * dusk_at(v_pos) + spell(v_pos, vec3(0.0, 1.0, 0.0)) * (0.25 + line * 0.8 + f * 0.5);
 	ALPHA = clamp(a, 0.0, 1.0);
 }

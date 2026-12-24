@@ -12,6 +12,20 @@ uniform float hour = 0.0;                                            // 0 golden
 uniform vec4 cast_light = vec4(0.0, 0.0, 0.0, 0.0);                  // spell light: world position, radius
 uniform vec3 cast_color = vec3(0.0);
 
+// Combat staging darkens the stage by "dusk", except in a pool of light around the two who fight.
+uniform vec4 pool = vec4(0.0);                                       // x, z of both fighters
+uniform vec2 pool_size = vec2(0.0, 2.4);                             // strength, radius
+
+vec3 dusk_at(vec3 p) {
+	if (pool_size.x <= 0.0) {
+		return dusk;
+	}
+	vec2 ab = pool.zw - pool.xy;
+	float t = clamp(dot(p.xz - pool.xy, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
+	float d = length(p.xz - pool.xy - ab * t) / pool_size.y;
+	return mix(dusk, vec3(1.10, 1.03, 0.94), pool_size.x * (1.0 - smoothstep(0.30, 1.0, d)));
+}
+
 vec3 through_wall(vec3 p) {
 	float t = (gobo_rect.w - p.z) / sun_dir.z;
 	vec2 q = p.xy + sun_dir.xy * t;

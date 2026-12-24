@@ -57,10 +57,11 @@ void fragment() {
 		}
 	}
 	c.rgb *= vec3(0.95, 0.90, 0.88);
-	ALBEDO = c.rgb * dusk;
+	vec3 dim = dusk_at(v_pos);
+	ALBEDO = c.rgb * dim;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ROUGHNESS = 1.0;
-	EMISSION = c.rgb * v_gi * 1.25 * evening * dusk + c.rgb * spell(v_pos, vec3(0.0, 1.0, 0.0));
+	EMISSION = c.rgb * v_gi * 1.25 * evening * dim + c.rgb * spell(v_pos, vec3(0.0, 1.0, 0.0));
 }
 
 void light() {

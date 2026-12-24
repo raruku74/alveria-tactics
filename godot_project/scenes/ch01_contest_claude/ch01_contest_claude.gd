@@ -423,6 +423,8 @@ func _open_view() -> void:
 func _scale_cards() -> void:
 	var px: float = stage.eye.ppm * float(viewport.size.y) / 270.0 * Actor.PX
 	var n: float = 0.5 if px < 0.52 else maxf(1.0, floorf(px + 0.42))
+	if px > 1.15 and px < 1.58:          # only ever passed through on the way into a duel: both ends are whole pixels
+		n = 1.0 + (px - 1.15) / 0.43
 	if Kit.shared("card_scale") != n:
 		Kit.set_all("card_scale", n)
 		for a: Actor in actors.values():

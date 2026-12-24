@@ -18,6 +18,7 @@ uniform vec4 edge : source_color = vec4(1.0, 1.0, 1.0, 0.0);   // coloured outli
 uniform float dissolve = 0.0;
 uniform float ghost = 0.0;           // afterimage: flat colour, thinned out by dithering
 uniform vec4 ghost_color : source_color = vec4(0.5, 0.8, 1.0, 1.0);
+uniform float thin = 0.0;            // a bystander between the camera and the fighters: every other pixel stays out
 uniform float dusk_share = 0.30;     // how far a figure follows the stage into the dark
 
 varying float v_rim;
@@ -31,19 +32,23 @@ void fragment() {
 	if (CAMERA_POSITION_WORLD.y < 0.0 && v_row < 0.0) {
 		discard;
 	}
-	vec4 alb = texture(albedo_tex, UV);
+	vec2 uv = leaned(UV);
+	vec4 alb = uv.x < -0.5 ? vec4(0.0) : texture(albedo_tex, uv);
 	vec2 tx = 1.0 / (sheet_cells * cell_px);
 	vec2 lo = vec2(float(frame) / sheet_cells.x, 0.0) + tx * 0.5;
 	vec2 hi = vec2(float(frame + 1) / sheet_cells.x, 1.0) - tx * 0.5;
-	float l = solid(UV - vec2(tx.x, 0.0), lo, hi);
-	float r = solid(UV + vec2(tx.x, 0.0), lo, hi);
-	float u = solid(UV - vec2(0.0, tx.y), lo, hi);
-	float d = solid(UV + vec2(0.0, tx.y), lo, hi);
+	float l = solid(uv - vec2(tx.x, 0.0), lo, hi);
+	float r = solid(uv + vec2(tx.x, 0.0), lo, hi);
+	float u = solid(uv - vec2(0.0, tx.y), lo, hi);
+	float d = solid(uv + vec2(0.0, tx.y), lo, hi);
 	bool outline = alb.a < 0.5 && edge.a > 0.0 && (l + r + u + d) > 0.0;
 	if (alb.a < 0.5 && !outline) {
 		discard;
 	}
-	vec2 g = floor(fract(UV * sheet_cells) * cell_px);
+	vec2 g = floor(fract(uv * sheet_cells) * cell_px);
+	if (thin > bayer4(g)) {
+		discard;
+	}
 	if (dissolve > 0.0) {
 		float h = fract(sin(dot(floor(g * 0.5), vec2(12.99, 78.23))) * 43758.55);
 		if (h * 0.55 + (1.0 - g.y / cell_px.y) * -0.45 + 0.45 < dissolve) {
@@ -65,15 +70,15 @@ void fragment() {
 		vec2 slope = vec2(0.0);
 		for (int i = 1; i <= 3; i++) {
 			float s = float(i * i);
-			slope.x += solid(UV - vec2(tx.x * s, 0.0), lo, hi) - solid(UV + vec2(tx.x * s, 0.0), lo, hi);
-			slope.y += solid(UV + vec2(0.0, tx.y * s), lo, hi) - solid(UV - vec2(0.0, tx.y * s), lo, hi);
+			slope.x += solid(uv - vec2(tx.x * s, 0.0), lo, hi) - solid(uv + vec2(tx.x * s, 0.0), lo, hi);
+			slope.y += solid(uv + vec2(0.0, tx.y * s), lo, hi) - solid(uv - vec2(0.0, tx.y * s), lo, hi);
 		}
 		vec3 n = normalize(vec3(slope.x * side, slope.y, 1.6));
 		NORMAL = n;
 		vec3 sun_v = (VIEW_MATRIX * vec4(-sun_dir, 0.0)).xyz;
 		vec2 to = normalize(sun_v.xy + vec2(0.0, 0.25)) * vec2(side, -1.0) * tx;
-		float one = solid(UV + to * 1.05, lo, hi);
-		float two = solid(UV + to * 2.1, lo, hi);
+		float one = solid(uv + to * 1.05, lo, hi);
+		float two = solid(uv + to * 2.1, lo, hi);
 		v_rim = outline ? 0.0 : max(1.0 - one, 0.42 * (1.0 - two)) * step(1.0, v_row + 4.0);
 		float lum = dot(alb.rgb, vec3(0.30, 0.59, 0.11));
 		float inside = l * r * u * d;
@@ -85,12 +90,13 @@ void fragment() {
 		v_col = col;
 		vec3 gi = texture(probe_tex, (v_pos.xz - probe_rect.xy) / probe_rect.zw).rgb * vec3(1.02, 1.12, 1.30) * evening;
 		float wet = v_row < 0.0 ? 0.55 : 1.0;
-		vec3 room = self_fill + min(gi, vec3(1.4)) * 0.55 * (0.8 + 0.2 * n.y);
+		float star = (1.0 - dot(dusk, vec3(0.333))) * max(0.0, 1.0 - dusk_share * 2.5);   // the fighters step into the light
+		vec3 room = self_fill + star * 0.84 + min(gi, vec3(1.4)) * 0.55 * (0.8 + 0.2 * n.y);
 		vec3 dim = mix(vec3(1.0), dusk, dusk_share);
 		ALBEDO = col * (1.0 - flash.a) * dim;
 		vec3 lit = col * room * dim * wet + col * spell(v_pos, normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz)) * 1.2;
 		lit += spell(v_pos, vec3(0.0, 1.0, 0.0)) * (1.0 - inside) * 0.22 * (outline ? 0.0 : 1.0);
-		lit += (0.10 + 0.55 * col) * v_rim * vec3(0.42, 0.66, 0.86) * (1.0 - spent * 0.6);   // cool sky rim, also in the shade
+		lit += (0.10 + 0.55 * col) * v_rim * vec3(0.42, 0.66, 0.86) * (1.0 + star * 0.9) * (1.0 - spent * 0.6);   // cool sky rim, also in the shade
 		EMISSION = mix(lit, flash.rgb * 1.5, flash.a) + (outline ? edge.rgb * edge.a * 1.5 : vec3(0.0));
 	}
 	ROUGHNESS = 1.0;

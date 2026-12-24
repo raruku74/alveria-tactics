@@ -421,6 +421,15 @@ func set_dusk(v: Vector3) -> void:
 	Kit.set_all("dusk", v)
 
 
+## The patch of ground that keeps its light while the rest goes dark.
+func set_pool(a: Vector3, b: Vector3) -> void:
+	Kit.set_all("pool", Vector4(a.x, a.z, b.x, b.z))
+
+
+func set_pool_strength(k: float) -> void:
+	Kit.set_all("pool_size", Vector2(k, 2.4))
+
+
 const CHEST: String = "prop_treasure_chest_01_hd"
 const FENCE: String = "prop_wooden_barricade_01"
 

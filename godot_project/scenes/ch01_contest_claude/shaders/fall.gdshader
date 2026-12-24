@@ -25,5 +25,5 @@ void fragment() {
 	vec3 lit = vec3(0.55, 0.80, 0.82) * evening + through_wall(v_pos) * vec3(0.30, 0.20, 0.10);
 	vec3 c = mix(deep, lit, smoothstep(0.38, 0.56, body));
 	c = mix(c, vec3(0.95, 0.98, 0.94) * (0.35 + 0.65 * evening), step(0.57, body));
-	ALBEDO = c * dusk + spell(v_pos, vec3(0.0, 0.0, 1.0));
+	ALBEDO = c * dusk_at(v_pos) + spell(v_pos, vec3(0.0, 0.0, 1.0));
 }

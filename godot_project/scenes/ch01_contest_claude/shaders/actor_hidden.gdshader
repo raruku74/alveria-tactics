@@ -13,10 +13,14 @@ void fragment() {
 	if (CAMERA_POSITION_WORLD.y < 0.0 || v_row < 5.0) {
 		discard;
 	}
+	vec2 uv = leaned(UV);
+	if (uv.x < -0.5) {
+		discard;
+	}
 	vec2 tx = 1.0 / (sheet_cells * cell_px);
-	float a = step(0.5, texture(albedo_tex, UV).a);
-	float inner = step(0.5, texture(albedo_tex, UV + vec2(tx.x, 0.0)).a) * step(0.5, texture(albedo_tex, UV - vec2(tx.x, 0.0)).a)
-			* step(0.5, texture(albedo_tex, UV + vec2(0.0, tx.y)).a) * step(0.5, texture(albedo_tex, UV - vec2(0.0, tx.y)).a);
+	float a = step(0.5, texture(albedo_tex, uv).a);
+	float inner = step(0.5, texture(albedo_tex, uv + vec2(tx.x, 0.0)).a) * step(0.5, texture(albedo_tex, uv - vec2(tx.x, 0.0)).a)
+			* step(0.5, texture(albedo_tex, uv + vec2(0.0, tx.y)).a) * step(0.5, texture(albedo_tex, uv - vec2(0.0, tx.y)).a);
 	ALBEDO = tone.rgb * mix(1.1, 0.34, inner);
 	ALPHA = a * tone.a * mix(1.0, 0.62, inner);
 }

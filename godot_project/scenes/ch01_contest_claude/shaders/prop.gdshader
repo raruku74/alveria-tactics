@@ -63,10 +63,11 @@ void fragment() {
 	}
 	col *= t;
 	vec3 gi = texture(probe_tex, (v_pos.xz - probe_rect.xy) / probe_rect.zw).rgb * evening;
-	ALBEDO = col * dusk;
+	vec3 dim = dusk_at(v_pos);
+	ALBEDO = col * dim;
 	ROUGHNESS = 1.0;
 	float hot = ember * smoothstep(0.40, 0.62, v_loc.y) * smoothstep(0.30, 0.55, texture(albedo_tex, UV).r) * smoothstep(0.05, 0.2, texture(albedo_tex, UV).r - texture(albedo_tex, UV).b);
-	EMISSION = col * gi * (0.62 + 0.38 * v_nor.y) * dusk + vec3(1.0, 0.36, 0.08) * hot * 1.6 + col * spell(v_pos, v_nor);
+	EMISSION = col * gi * (0.62 + 0.38 * v_nor.y) * dim + vec3(1.0, 0.36, 0.08) * hot * 1.6 + col * spell(v_pos, v_nor);
 }
 
 void light() {

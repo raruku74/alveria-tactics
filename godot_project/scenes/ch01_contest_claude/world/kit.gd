@@ -17,7 +17,7 @@ static func open() -> void:
 	var sun: Vector3 = vec(stage["sun_dir"])
 	_shared = {
 		"gobo_tex": load(HOME + "tex/gobo.res"), "noise_tex": NOISE, "sun_dir": sun,
-		"gobo_rect": Vector4(g[0], g[1], g[2], stage["facade_z"]), "dusk": Vector3.ONE,
+		"gobo_rect": Vector4(g[0], g[1], g[2], stage["facade_z"]), "dusk": Vector3.ONE, "pool": Vector4.ZERO, "pool_size": Vector2(0.0, 2.4),
 		"cast_light": Vector4.ZERO, "cast_color": Vector3.ZERO,
 	}
 

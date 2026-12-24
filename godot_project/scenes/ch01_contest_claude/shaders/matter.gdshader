@@ -124,10 +124,11 @@ void fragment() {
 		alb *= exp(-vec3(3.4, 0.90, 0.80) * deep * 1.35);
 		add += vec3(0.010, 0.250, 0.275) * (1.0 - exp(-deep * 2.6)) * (0.35 + dot(gi, vec3(0.8)));
 	}
-	ALBEDO = alb * dusk;
+	vec3 dim = dusk_at(v_pos);
+	ALBEDO = alb * dim;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	ROUGHNESS = 1.0;
-	EMISSION = (alb * amb + add) * dusk + alb * spell(v_pos, wn);
+	EMISSION = (alb * amb + add) * dim + alb * spell(v_pos, wn);
 }
 
 void light() {
