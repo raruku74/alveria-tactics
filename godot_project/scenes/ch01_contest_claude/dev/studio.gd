@@ -21,8 +21,18 @@ static func wanted() -> Dictionary:
 	return found
 
 
+## A title bar would steal a few lines from the picture: --size=1920x1080 gives exactly that many pixels.
+static func frameless(with: Dictionary) -> void:
+	if with.has("size"):
+		var s: PackedStringArray = str(with["size"]).split("x")
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_size(Vector2i(int(s[0]), int(s[1])))
+		DisplayServer.window_set_position(Vector2i.ZERO)
+
+
 func _ready() -> void:
 	args = wanted()
+	frameless(args)
 	if args.has("still"):
 		out = args["still"]
 		_stills.call_deferred()

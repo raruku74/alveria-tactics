@@ -52,6 +52,8 @@ func edges(t: Vector2i) -> Vector2:
 	if ramp(t):
 		return Vector2(e + step * 0.5, e - step * 0.5)
 	match s:
+		"c":
+			return Vector2.ZERO                  # a slender pillar: the floor seen beside it belongs to the tiles behind
 		"i":
 			return Vector2(0.075, 0.075)
 		"d":

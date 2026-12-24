@@ -26,6 +26,7 @@ const Suspend := preload("res://scripts/core/battle_suspend.gd")
 const Selection := preload("res://scenes/battle_prototype/battle_selection.gd")
 const Player := preload("res://scripts/vfx/vfx_player.gd")
 const Studio := preload("res://scenes/ch01_contest_claude/dev/studio.gd")
+const Inspector := preload("res://scenes/ch01_contest_claude/dev/inspector.gd")
 const SCREEN: Shader = preload("res://scenes/ch01_contest_claude/shaders/screen.gdshader")
 const CHAPTER: String = "res://scenes/ch01_contest_claude/data/chapter.json"
 const CAST: String = "res://scenes/ch01_battle/cast.json"
@@ -99,7 +100,7 @@ func _ready() -> void:
 	if not Studio.wanted().is_empty():
 		auto_suspend = false
 		play_opening = false
-		var crew: Studio = Studio.new()
+		var crew: Node = Inspector.new() if Studio.wanted().has("check") else Studio.new()
 		crew.scene = self
 		add_child(crew)
 	_start(true)
