@@ -438,6 +438,8 @@ func _veil(delta: float) -> void:
 	marks.modulate.a = 1.0 - v if cutin.time_left() > 0.0 else 1.0
 	hud.modulate.a = 1.0 - v
 	var x: float = cutin.board_x()
+	if x >= 0.0 and director._near:      # a close-up is wide: keep the attacker clear of the upright word
+		x += -0.07 if x < 0.5 else 0.07
 	var goal: float = 0.0 if x < 0.0 else (0.5 - x) * hud.size.x * 270.0 / hud.size.y
 	if absf(goal - _shift) > 0.05:
 		_shift = lerpf(_shift, goal, 1.0 - exp(-20.0 * delta / maxf(Engine.time_scale, 0.03)))

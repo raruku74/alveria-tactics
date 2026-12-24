@@ -413,9 +413,6 @@ func _vault(a: Actor, b: Actor, e: Dictionary, family: String, tone: Color, crit
 	await _land(a, b, e, tone, 1.6 if critical else 1.3, gen)
 	if gen != _gen:
 		return
-	await _wait(0.12, gen)
-	if gen != _gen:
-		return
 	a.play("idle")
 	var back: Vector3 = a.shift
 	await _animate(0.24, gen, func(k: float) -> void:
@@ -647,7 +644,7 @@ func _land(a: Actor, b: Actor, e: Dictionary, tone: Color, heavy: float, gen: in
 		b.shift = Vector3.ZERO
 	b.shown_hp = hp1
 	if broken in ["break", "shield_break"] or critical:
-		await _wait(0.16, gen)
+		await _wait(0.10, gen)
 
 
 func _dodge(a: Actor, b: Actor, gen: int) -> void:
