@@ -350,7 +350,7 @@ func _idle(limit: float = 60.0) -> void:
 func _play() -> void:
 	await _sit(0.6)
 	var began: int = Time.get_ticks_msec()
-	scene.suspend_path = "user://ch01_contest_claude_check.bin"
+	scene.suspend_path = "user://ch01_contest_claude_check_%d.bin" % OS.get_process_id()      # two checks may run side by side
 	scene.auto_suspend = true
 	scene.play_opening = true
 	scene._start(false)
@@ -404,8 +404,31 @@ func _play() -> void:
 		if e["kind"] in ["telegraph", "ultimate", "cancel", "lost", "chest"]:
 			kinds["all_" + e["kind"]] = int(kinds.get("all_" + e["kind"], 0)) + 1
 	print("[PLAY] %s in turn %d, %d orders, mouse %d, touch %d, keys %d, rewinds left %d, %.0f s, events %s" % [scene.game.state.result, scene.game.state.turn, orders, by_mouse, by_touch, by_key, scene.game.rewinds, float(Time.get_ticks_msec() - began) / 1000.0, kinds])
+	await _again()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scene.suspend_path))
 	_done("play")
+
+
+## The end picture, a look round, and a second battle: nothing of the first may be left over.
+func _again() -> void:
+	var eye: Node = scene.stage.eye
+	var altar: Dictionary = scene.director.ALTAR
+	_ok((eye.goal()["at"] as Vector3).distance_to(altar["at"]) < 0.01, "the victory is shown under the rose window")
+	_ok(scene.actors.values().all(func(a: Actor) -> bool: return a.team == "player" or not a.visible), "the garrison has fled")
+	if await _button("tour"):
+		await _sit(0.4)
+		await _press(scene.hud.size * 0.5)
+		await _sit(0.4)
+		_ok((eye.goal()["at"] as Vector3).distance_to(altar["at"]) < 0.01, "the tour comes back to the window")
+	if await _button("retry") and await _button("accept"):
+		await _sit(0.6)
+		_ok(scene.game.state.result == "" and scene.game.state.turn == 1 and scene.game.rewinds == 3, "a second battle starts afresh")
+		_ok(scene.actors.values().all(func(a: Actor) -> bool: return a.alive and a.visible), "everybody is back on the board")
+		if scene.opening:                # the title plays again; a tap skips it
+			await _press(scene.hud.size * 0.5)
+			await _sit(0.6)
+			_ok(not scene.opening, "a tap skips the title")
+		_ok(absf(float(eye.goal()["ppm"]) - scene.HOME_PPM) < 0.01 and (eye.goal()["at"] as Vector3).distance_to(scene.HOME) < 0.6, "the camera is back over the pier")
 
 
 func _camera() -> void:

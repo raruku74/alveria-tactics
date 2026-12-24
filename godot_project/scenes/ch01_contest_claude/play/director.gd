@@ -111,9 +111,11 @@ func _settle(snapshot: Dictionary) -> void:
 	for id: String in actors:
 		var s: Dictionary = snapshot["units"][id]
 		(actors[id] as Actor).sync(s, ground, _family(s))
-		if won() and (actors[id] as Actor).team == "enemy":      # the garrison has fled
-			(actors[id] as Actor).alive = false
-			(actors[id] as Actor).visible = false
+		if won():
+			(actors[id] as Actor).set_spent(false)
+			if (actors[id] as Actor).team == "enemy":            # the garrison has fled
+				(actors[id] as Actor).alive = false
+				(actors[id] as Actor).visible = false
 	_blocked = (snapshot["obstacles"] as Dictionary).duplicate()
 	stage.settle(snapshot)
 

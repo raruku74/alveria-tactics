@@ -644,6 +644,8 @@ func handle_command(key: String) -> void:
 			stage.eye.smoothing = 2.4
 			if _tour:
 				stage.eye.frame({"at": Vector3(8.5, 1.2, 5.6), "ppm": 21.0, "yaw": Eye.YAW, "pitch": 30.0})
+			elif director.won():
+				stage.eye.frame(director.ALTAR)
 			else:
 				stage.eye.look(HOME, HOME_PPM)
 		"accept":
