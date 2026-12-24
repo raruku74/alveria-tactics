@@ -650,14 +650,14 @@ def greenery():
 
 # GLB stem, position (feet), yaw, uniform scale
 PROPS = [
-    ("prop_enemy_war_banner_01", (6.42, H1, 6.30), 12, 2.05), ("prop_enemy_war_banner_01", (10.60, H1, 6.30), -8, 2.05),
+    ("prop_enemy_war_banner_01", (3.50, H1 + .19, 6.55), 20, 1.75), ("prop_enemy_war_banner_01", (13.52, H1 + .19, 5.60), -12, 1.75),
     ("prop_enemy_war_banner_01", (3.55, H2, .35), 8, 2.1), ("prop_enemy_war_banner_01", (13.35, H2, .62), -14, 2.1),
     ("prop_iron_brazier_01", (6.88, H1 + 1.24, 4.60), 20, .56), ("prop_iron_brazier_01", (10.12, H1 + 1.24, 4.60), 65, .56),
     ("prop_iron_brazier_01", (4.55, H2, .95), 0, .74), ("prop_iron_brazier_01", (12.55, H2, .75), 30, .74), ("prop_iron_brazier_01", (15.55, H2, 2.55), 10, .62),
     ("prop_treasure_chest_01_hd", (14.5, H2, .72), -20, .72),
     ("prop_wooden_barricade_01", (2.5, H2, 2.42), 4, 1.0),
     ("prop_crate_sack_stack_01", (15.42, H2, 3.45), 14, .74), ("prop_weapon_rack_01", (15.60, H2, 4.62), -78, .85), ("prop_barrel_cluster_01", (15.45, H2, 7.35), 40, .66),
-    ("prop_crate_sack_stack_01", (10.52, .11, 13.62), 30, .58), ("prop_barrel_cluster_01", (6.42, .11, 13.68), -20, .56),
+    ("prop_crate_sack_stack_01", (10.84, .11, 13.14), 30, .40), ("prop_barrel_cluster_01", (6.16, .11, 13.10), -20, .40),
     ("prop_wooden_hoist_01", (1.0, H2 - .02, 2.45), 62, 1.15),
     ("prop_battle_debris_shields_01", (5.35, H1, 5.42), 25, .6), ("prop_battle_debris_shields_01", (12.4, .04, 9.05), -40, .62), ("prop_battle_debris_shields_01", (3.55, H2, 3.35), 100, .5),
     ("prop_mossy_boulder_01", (.3, -.25, 9.2), 0, 1.3), ("prop_mossy_boulder_01", (16.3, -.3, 13.9), 130, 1.5), ("prop_mossy_boulder_01", (-.6, -.2, 5.5), 60, 1.7),

@@ -81,7 +81,7 @@ func stand(t: Vector2i) -> Vector3:
 	elif s == "K":
 		z = 0.80
 	var e: Vector2 = edges(t)
-	return Vector3(float(t.x) + 0.5, lerpf(e.x, e.y, z if ramp(t) else 0.5), float(t.y) + z)
+	return Vector3(float(t.x) + 0.5, lerpf(e.x, e.y, z if ramp(t) else 0.5) + (0.17 if s == "r" else 0.0), float(t.y) + z)   # on top of the tumbled slabs
 
 
 func center(t: Vector2i) -> Vector3:

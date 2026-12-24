@@ -216,22 +216,22 @@
   {
    "id": "prop_enemy_war_banner_01",
    "pos": [
-    6.42,
-    0.85,
-    6.3
+    3.5,
+    1.04,
+    6.55
    ],
-   "yaw": 12,
-   "scale": 2.05
+   "yaw": 20,
+   "scale": 1.75
   },
   {
    "id": "prop_enemy_war_banner_01",
    "pos": [
-    10.6,
-    0.85,
-    6.3
+    13.52,
+    1.04,
+    5.6
    ],
-   "yaw": -8,
-   "scale": 2.05
+   "yaw": -12,
+   "scale": 1.75
   },
   {
    "id": "prop_enemy_war_banner_01",
@@ -356,22 +356,22 @@
   {
    "id": "prop_crate_sack_stack_01",
    "pos": [
-    10.52,
+    10.84,
     0.11,
-    13.62
+    13.14
    ],
    "yaw": 30,
-   "scale": 0.58
+   "scale": 0.4
   },
   {
    "id": "prop_barrel_cluster_01",
    "pos": [
-    6.42,
+    6.16,
     0.11,
-    13.68
+    13.1
    ],
    "yaw": -20,
-   "scale": 0.56
+   "scale": 0.4
   },
   {
    "id": "prop_wooden_hoist_01",

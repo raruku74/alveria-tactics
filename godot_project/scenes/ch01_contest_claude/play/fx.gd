@@ -7,6 +7,7 @@ const RING: Shader = preload("res://scenes/ch01_contest_claude/shaders/ring.gdsh
 const CIRCLE: Shader = preload("res://scenes/ch01_contest_claude/shaders/circle.gdshader")
 const PILLAR: Shader = preload("res://scenes/ch01_contest_claude/shaders/pillar.gdshader")
 const RIBBON: Shader = preload("res://scenes/ch01_contest_claude/shaders/ribbon.gdshader")
+const ORB: Shader = preload("res://scenes/ch01_contest_claude/shaders/orb.gdshader")
 const PIXEL: Shader = preload("res://scenes/ch01_contest_claude/shaders/pixel.gdshader")
 const FLAME: Shader = preload("res://shaders/hd2d_flame.gdshader")
 const L_WORLD: int = 1
@@ -292,6 +293,28 @@ func flame(foot: Vector3, size: Vector2, seconds: float, delay: float = 0.0) -> 
 		var s: float = (1.0 - pow(1.0 - minf(1.0, k * 4.0), 3.0)) * (1.0 - smoothstep(0.55, 1.0, k))
 		node.scale = Vector3(maxf(0.02, s), maxf(0.02, s * 1.05), 1.0)
 		node.position.y = foot.y + size.y * 0.5 * maxf(0.02, s * 1.05), 0.0, 1.0, seconds)
+	tw.tween_callback(node.queue_free)
+
+
+## A small sun: gathers in the air, then falls on its mark.
+func orb(from: Vector3, to: Vector3, radius: float, grow: float, fall: float) -> void:
+	var m: QuadMesh = QuadMesh.new()
+	m.size = Vector2.ONE * radius * 2.7
+	var mat: ShaderMaterial = _piece(m, ORB, from, 8)
+	mat.set_shader_parameter("noise_tex", Kit.NOISE)
+	mat.set_shader_parameter("cells", roundf(radius * 2.7 * 58.0))
+	var node: Node3D = mat.get_meta("node")
+	var tw: Tween = node.create_tween()
+	tw.tween_method(func(k: float) -> void:
+		mat.set_shader_parameter("size", 1.0 - pow(1.0 - k, 2.2))
+		node.basis = stage.eye.camera.global_basis
+		if _rng.randf() < 0.8:
+			var a: float = _rng.randf() * TAU
+			var o: Vector3 = (stage.eye.camera.global_basis.x * cos(a) + stage.eye.camera.global_basis.y * sin(a)) * radius * 2.1
+			emit(2, from + o, [Color(1.0, 0.80, 0.40), Color(1.0, 0.46, 0.16)], {"dir": -o, "cone": 5.0, "speed": Vector2(3.0, 4.4), "drag": 0.4, "life": Vector2(0.22, 0.34)}), 0.0, 1.0, grow)
+	tw.tween_method(func(k: float) -> void:
+		node.position = from.lerp(to, k * k)
+		emit(3, node.position, [Color(1.0, 0.86, 0.5), Color(1.0, 0.44, 0.14)], {"spread": Vector3.ONE * radius * 0.5, "speed": Vector2(0.3, 1.2), "life": Vector2(0.25, 0.5)}), 0.0, 1.0, fall)
 	tw.tween_callback(node.queue_free)
 
 

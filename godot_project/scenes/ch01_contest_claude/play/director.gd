@@ -275,7 +275,7 @@ func _strike(e: Dictionary, gen: int) -> void:
 	_face(a, b)
 	if art != "":
 		banner.emit(str(game.data.arts[art]["name"]), family, a.team == "enemy")
-	elif critical:
+	elif critical and not heroes.has(a.id):
 		banner.emit("必殺の一撃", family, a.team == "enemy")
 	if critical and heroes.has(a.id):
 		_go_duel(a, b, true, gen)
@@ -361,8 +361,6 @@ func _vault(a: Actor, b: Actor, e: Dictionary, family: String, tone: Color, crit
 	var air: float = 0.15 if family == "lance" else (0.40 if critical else 0.46)
 	var fall: float = 0.165
 	var lag: float = maxf(0.0, air - fall)
-	if high > 0.0:
-		_track(a, 0.9)
 	var eye: Node3D = stage.eye
 	var aim: Vector3 = eye.goal()["at"]
 	var ok: bool = await _animate(lag, gen, func(k: float) -> void:
@@ -482,11 +480,20 @@ func _cast(a: Actor, b: Actor, e: Dictionary, family: String, tone: Color, grand
 		return
 	match family:
 		"fire":
-			fx.ribbon(PackedVector3Array([a.chest() + Vector3(0, 0.25, 0), a.chest().lerp(b.chest(), 0.5) + Vector3(0, 0.75, 0), b.chest()]), tone, 0.34, 0.26)
+			var sun: float = 0.70 if grand else 0.54
+			fx.orb(foot + Vector3(0.0, 1.62, 0.0), foot + Vector3(0.0, 0.45, 0.0), sun, 0.44, 0.13)
+			fx.glow(foot + Vector3(0.0, 1.5, 0.3), tone, 2.0, 4.8, 0.40, 0.2, 0.2)
+			await _wait(0.40, gen)
+			if gen != _gen:
+				return
 		"wind":
 			for i: int in range(3):
 				fx.spiral(foot, tone, 0.62, 1.6, 1.5, TAU * float(i) / 3.0, 0.17, 0.62)
+			fx.pillar(foot, tone, 0.66, 2.0, 0.85, 1.6, 0.7)
 			fx.petals(foot + Vector3(0.0, 0.4, 0.0), 22, Vector3(0.5, 0.3, 0.4))
+			await _wait(0.14, gen)
+			if gen != _gen:
+				return
 		"thunder":
 			fx.motes(foot, tone, 14, 0.5)
 	fx.glow(b.chest() + Vector3(0.0, 0.35, 0.0), tone, 3.4, 4.6, 0.20, 0.12, 0.70)
@@ -770,10 +777,11 @@ func _announce(e: Dictionary, gen: int) -> void:
 	_night = Vector3(0.46, 0.17, 0.20)
 	_close_to = 0.55
 	duel.emit(v, null)
-	marks.focus = {v.id: true}
+	marks.focus = {"": true}
+	_spotlight([v])
 	if not still:
 		stage.eye.smoothing = 5.5
-		stage.eye.frame({"at": v.position + Vector3(0.0, 1.15, 0.0), "ppm": 58.0, "yaw": -14.0, "pitch": 13.0})
+		stage.eye.frame({"at": v.position + Vector3(0.0, 1.75, 0.0), "ppm": 50.0, "yaw": -13.0, "pitch": 9.0})
 	banner.emit("奥義予告 ─ " + str(game.data.arts["boss_cleave_smash"]["name"]), "axe", true)
 	await _wait(0.55, gen)
 	if gen != _gen:
@@ -786,9 +794,9 @@ func _announce(e: Dictionary, gen: int) -> void:
 	v.speed = 0.0
 	v.shown_charge = true
 	fx.circle(v.position, Color(1.0, 0.20, 0.12), 3.0, 0.4, 0.8, 0.5, 0.15)
-	fx.pillar(v.position, Color(1.0, 0.24, 0.14), 0.7, 3.4, 1.4, 0.5, 0.9)
+	fx.pillar(v.position + Vector3(0.0, 0.0, -0.25), Color(1.0, 0.24, 0.14), 0.8, 3.0, 1.4, 0.5, 0.42)
 	fx.motes(v.position, Color(1.0, 0.30, 0.18), 60, 0.7)
-	fx.glow(v.chest() + Vector3(0.0, 0.8, 0.3), Color(1.0, 0.20, 0.10), 3.2, 6.0, 0.25, 0.6, 0.6)
+	fx.glow(v.chest() + Vector3(0.0, 0.8, 0.3), Color(1.0, 0.26, 0.14), 1.9, 5.0, 0.25, 0.6, 0.6)
 	fx.halo(v.chest(), Color(1.0, 0.30, 0.18), 2.4, 0.6)
 	_shake = 2.0
 	_shake_t = 0.0
@@ -812,7 +820,13 @@ func _ultimate(e: Dictionary, blows: Array, gen: int) -> void:
 	_night = Vector3(0.42, 0.18, 0.22)
 	_close_to = 0.6
 	duel.emit(v, null)
-	marks.focus = {}
+	marks.focus = {"": true}
+	var lit: Array = [v]
+	for s: Dictionary in blows:
+		if s["kind"] == "strike":
+			marks.focus[s["target"]] = true
+			lit.append(actors[s["target"]])
+	_spotlight(lit)
 	_turn(v, mid - v.position)
 	banner.emit(str(game.data.arts["boss_cleave_smash"]["name"]), "axe", true)
 	if not still:
@@ -832,7 +846,7 @@ func _ultimate(e: Dictionary, blows: Array, gen: int) -> void:
 	_ghost = {"who": v, "tone": Color(1.0, 0.36, 0.22), "t": 0.0}
 	var near: Vector3 = _flat(mid - v.position) * 0.42
 	var ok: bool = await _animate(0.52, gen, func(k: float) -> void:
-		v.lift = _arc(k) * 2.2
+		v.lift = _arc(k) * 1.7
 		v.shift = near * k
 		if k > 0.66:
 			v.speed = 1.0)
@@ -847,8 +861,8 @@ func _ultimate(e: Dictionary, blows: Array, gen: int) -> void:
 		fx.chips(p, 16, 1.6)
 	fx.glass(mid + Vector3(0.0, 0.5, 0.0), 60, 1.5)
 	fx.wave(mid, Color(1.0, 0.70, 0.40), 3.6, 0.6, 1.8)
-	fx.glow(mid + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.46, 0.18), 5.0, 6.5, 0.0, 0.12, 0.8)
-	_flash = 0.85
+	fx.glow(mid + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.46, 0.18), 3.2, 6.0, 0.0, 0.12, 0.8)
+	_flash = 0.50
 	_rays = 1.0
 	_shake = 7.0
 	_shake_t = 0.0
@@ -924,7 +938,8 @@ func _fall(v: Actor, retreat: bool, gen: int) -> void:
 func _last_light(v: Actor, gen: int) -> void:
 	_leave_home()
 	duel.emit(v, null)
-	marks.focus = {}
+	marks.focus = {"": true}
+	_spotlight([v])
 	_dark_to = 0.55
 	_night = NIGHT
 	_close_to = 0.4
@@ -944,11 +959,11 @@ func _last_light(v: Actor, gen: int) -> void:
 		await _wait(0.20, gen)
 		if gen != _gen:
 			return
-	fx.pillar(v.position, Color(1.0, 0.90, 0.66), 0.9, 7.0, 2.2, 0.2, 1.2)
+	fx.pillar(v.position, Color(1.0, 0.84, 0.56), 0.7, 7.0, 2.4, 0.2, 0.62)
 	fx.circle(v.position, Color(1.0, 0.86, 0.56), 4.2, 0.6, 1.4, 0.8, 1.0)
-	fx.glow(v.chest() + Vector3(0.0, 1.6, 0.4), Color(1.0, 0.84, 0.58), 3.2, 9.0, 0.3, 1.2, 1.4)
+	fx.glow(v.chest() + Vector3(0.0, 1.6, 0.4), Color(1.0, 0.80, 0.52), 1.5, 8.0, 0.3, 1.2, 1.4)
 	fx.glass(v.chest() + Vector3(0.0, 0.4, 0.0), 110, 1.7)
-	_flash = 0.9
+	_flash = 0.55
 	_dark_to = 0.0
 	_close_to = 0.0
 	await _animate(1.1, gen, func(k: float) -> void: v.set_dissolve(k))
@@ -986,22 +1001,26 @@ func _leave_home() -> void:
 
 ## Push in on the two, turn a little so that they stand side by side, let the room fall into the dark.
 func _go_duel(a: Actor, b: Actor, grand: bool, gen: int) -> void:
-	var first: bool = marks.focus.is_empty()
+	var first: bool = _home.is_empty()
 	_leave_home()
 	_night = NIGHT
 	_dark_to = 0.66 if grand else 0.42
 	_close_to = 0.62 if grand else 0.34
-	marks.focus = {a.id: true, b.id: true}
+	marks.focus = {"": true}             # the plates below show their life
+	_spotlight([a, b])
 	duel.emit(a, b)
 	if still:
 		return
 	var d: Vector3 = b.position - a.position
 	var gap: float = Vector2(d.x, d.z).length()
-	var line: float = absf(d.z) / maxf(0.01, absf(d.x) + absf(d.z))
-	var slant: float = signf(d.x * d.z)
-	var yaw: float = lerpf(-20.0, -42.0, line)
-	if absf(d.x) > 0.3 and absf(d.z) > 0.3:
-		yaw = -44.0 if slant < 0.0 else -12.0
+	var yaw: float = -30.0
+	var best: float = -1.0
+	for i: int in range(14):     # the angle from which the two stand side by side, without turning further than needed
+		var y: float = -56.0 + 4.0 * float(i)
+		var score: float = absf(d.x * cos(deg_to_rad(y)) - d.z * sin(deg_to_rad(y))) / maxf(gap, 0.01) - 0.0045 * absf(y + 30.0)
+		if score > best:
+			best = score
+			yaw = y
 	var ppm: float = clampf(250.0 / maxf(gap + 1.6, 2.6), 40.0, 66.0)
 	stage.eye.smoothing = 8.5 if first else 10.0
 	stage.eye.frame({"at": (a.position + b.position) * 0.5 + Vector3(0.0, 0.52, 0.0), "ppm": ppm * (1.0 if grand else 0.94), "yaw": yaw, "pitch": 29.0 if grand else 31.0})
@@ -1020,8 +1039,10 @@ func _face_on(a: Actor, b: Actor, yaw: float) -> void:
 		b.facing_left = across > 0.0
 
 
-func _track(_a: Actor, _k: float) -> void:
-	pass
+## Everybody who is not part of the blow follows the stage into the dark.
+func _spotlight(who: Array) -> void:
+	for a: Actor in actors.values():
+		a.set_share(0.10 if who.has(a) else 0.78)
 
 
 func _go_home(gen: int) -> void:

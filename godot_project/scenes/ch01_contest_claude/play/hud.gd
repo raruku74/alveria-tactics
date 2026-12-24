@@ -277,10 +277,7 @@ func _emblem() -> void:
 	var c: Vector2 = size * 0.5
 	_rose.visible = false
 	_rose_mat.set_shader_parameter("washed", 0.0)
-	if not _title.is_empty():
-		var t: float = _title["t"]
-		_place_rose(c + Vector2(0, -40), 620.0, minf(1.0, t / 1.6), 0.62 * smoothstep(0.0, 0.8, t) * (1.0 - smoothstep(4.2, 4.9, t)))
-	elif not _phase.is_empty():
+	if not _phase.is_empty() and _title.is_empty():
 		var t: float = _phase["t"]
 		_rose_mat.set_shader_parameter("washed", 0.72)
 		_rose_mat.set_shader_parameter("wash", Color(0.22, 0.50, 0.95) if _phase["player"] else Color(0.90, 0.22, 0.18))
@@ -795,15 +792,25 @@ func _draw_phase() -> void:
 
 func _draw_title() -> void:
 	var t: float = _title["t"]
-	var a: float = smoothstep(0.5, 1.3, t) * (1.0 - smoothstep(4.2, 4.8, t))
-	var y: float = size.y * 0.5 - 40.0
-	var grow: float = 1.0 + 0.012 * t
-	_text(_serif, Vector2(0, y - 70.0 * grow), "第 一 章", 40, Color(GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, size.x, 10)
-	_text(_serif, Vector2(0, y + 34.0), "落日の水聖堂", 104, Color(PALE, a), HORIZONTAL_ALIGNMENT_CENTER, size.x, 16)
-	var w: float = 360.0 * smoothstep(0.8, 1.8, t)
-	draw_line(Vector2(size.x * 0.5 - w, y + 74), Vector2(size.x * 0.5 + w, y + 74), Color(GOLD, a), 2.0)
-	Ink.diamond(self, Vector2(size.x * 0.5, y + 74), 9.0, Color(GOLD, a))
-	_text(_bold, Vector2(0, y + 122.0), "勝利条件　" + str(game.data.map.objectives.victory.summary), 28, Color(PALE, a * smoothstep(1.2, 1.9, t)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8)
+	var a: float = smoothstep(0.6, 1.5, t) * (1.0 - smoothstep(4.2, 4.8, t))
+	var y: float = size.y * 0.70
+	var dark: Color = Color(0.05, 0.03, 0.08, 0.66 * a)
+	var none: Color = Color(dark, 0.0)
+	for band: Array in [[-190.0, -60.0, none, dark], [-60.0, 90.0, dark, dark], [90.0, 200.0, dark, none]]:
+		draw_polygon(PackedVector2Array([Vector2(0, y + band[0]), Vector2(size.x, y + band[0]), Vector2(size.x, y + band[1]), Vector2(0, y + band[1])]), PackedColorArray([band[2], band[2], band[3], band[3]]))
+	var gap: float = 26.0 + 5.0 * t
+	var px: int = 108
+	var words: String = "落日の水聖堂"
+	var whole: float = float(words.length()) * float(px) + gap * float(words.length() - 1)
+	var x: float = (size.x - whole) * 0.5
+	for i: int in range(words.length()):
+		var k: float = smoothstep(0.6 + 0.13 * float(i), 1.3 + 0.13 * float(i), t) * (1.0 - smoothstep(4.2, 4.8, t))
+		_text(_serif, Vector2(x + float(i) * (float(px) + gap), y + 28.0 + 12.0 * (1.0 - k)), words[i], px, Color(PALE, k), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14)
+	_text(_serif, Vector2(0, y - 100.0), "第　一　章", 36, Color(GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, size.x, 10)
+	var w: float = 430.0 * smoothstep(1.1, 2.2, t)
+	draw_line(Vector2(size.x * 0.5 - w, y + 66), Vector2(size.x * 0.5 + w, y + 66), Color(GOLD, a), 2.0)
+	Ink.diamond(self, Vector2(size.x * 0.5, y + 66), 9.0, Color(GOLD, a))
+	_text(_bold, Vector2(0, y + 116.0), "勝利条件　" + str(game.data.map.objectives.victory.summary), 27, Color(PALE, a * smoothstep(1.6, 2.4, t)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8)
 
 
 func _draw_result(s: Rect2) -> void:

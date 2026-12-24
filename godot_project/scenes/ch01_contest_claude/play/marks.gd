@@ -67,24 +67,24 @@ func _px(at: Vector2, w: float, h: float, color: Color) -> void:
 func _life(a: Actor, alpha: float) -> void:
 	var u: float = _unit
 	var foot: Vector2 = spot(a.position + Vector3(0.0, a.lift * 0.0, 0.0))
-	var w: float = 26.0 if not a.is_boss else 38.0
+	var w: float = 22.0 if not a.is_boss else 34.0
 	var o: Vector2 = ((foot + Vector2(-w * 0.5, 4.0) * u) / u).round() * u
 	var full: Color = Color(0.36, 0.80, 1.0) if a.team == "player" else Color(1.0, 0.42, 0.30)
 	if a.shown_acted:
 		full = Color(0.55, 0.62, 0.72)
-	_px(o - Vector2(1, 1) * u, w + 2.0, 5.0, Color(0.04, 0.05, 0.10, 0.90 * alpha))
-	_px(o, w, 3.0, Color(0.20, 0.20, 0.27, alpha))
+	_px(o - Vector2(1, 1) * u, w + 2.0, 4.0, Color(0.04, 0.05, 0.10, 0.90 * alpha))
+	_px(o, w, 2.0, Color(0.20, 0.20, 0.27, alpha))
 	var k: float = clampf(a.shown_hp / float(a.max_hp), 0.0, 1.0)
 	var n: float = maxf(1.0 if k > 0.0 else 0.0, roundf(w * k))
-	_px(o, n, 3.0, Color(full, alpha))
+	_px(o, n, 2.0, Color(full, alpha))
 	_px(o, n, 1.0, Color(full.lightened(0.45), alpha))
 	if forecast.has(a.id):
 		var f: float = roundf(w * clampf(float(forecast[a.id]) / float(a.max_hp), 0.0, 1.0))
 		var blink: float = 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) * 0.009)
 		if f < n:
-			_px(o + Vector2(f, 0) * u, n - f, 3.0, Color(1.0, 0.96, 0.70, blink * alpha))
+			_px(o + Vector2(f, 0) * u, n - f, 2.0, Color(1.0, 0.96, 0.70, blink * alpha))
 		else:
-			_px(o + Vector2(n, 0) * u, f - n, 3.0, Color(0.62, 1.0, 0.66, blink * alpha))
+			_px(o + Vector2(n, 0) * u, f - n, 2.0, Color(0.62, 1.0, 0.66, blink * alpha))
 	if a.max_shields > 0:
 		for i: int in range(a.max_shields):
 			var c: Vector2 = o + Vector2(w * 0.5 + (float(i) - float(a.max_shields - 1) * 0.5) * 9.0, 9.0) * u

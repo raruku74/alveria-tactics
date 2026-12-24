@@ -48,7 +48,7 @@ void fragment() {
 		}
 		acc *= st * density;
 		float phase = 0.35 + 1.25 * pow(max(dot(dir, -sun_dir), 0.0), 2.0);
-		acc *= sun_color * phase;
+		acc *= sun_color * phase * (d > 0.9999 || d < 0.0001 ? 0.30 : 1.0);   // the open sky keeps its own colours
 	}
 	// mist: only what lies far behind the board
 	float haze = 1.0 - exp(-max(len - 44.0, 0.0) * mist);

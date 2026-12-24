@@ -132,7 +132,7 @@ func _light() -> void:
 	var altar: OmniLight3D = omni(Vector3(8.5, 2.55, 1.0), Color(1.0, 0.66, 0.32), 1.3, 3.4)
 	altar.set_meta("base", 1.3)
 	fires.append(altar)
-	var halo: OmniLight3D = omni(Vector3(7.2, 6.4, 5.4), Color(1.0, 0.90, 0.78), 1.5, 9.0)
+	var halo: OmniLight3D = omni(Vector3(7.2, 6.4, 5.4), Color(0.94, 0.93, 1.0), 2.9, 9.5)
 	halo.light_cull_mask = L_IDOL
 	spell_light = omni(Vector3.ZERO, Color.WHITE, 0.0, 5.0)
 

@@ -67,6 +67,7 @@ var _keys: Vector2 = Vector2.ZERO
 var _tour: bool = false
 var _edges: Dictionary = {}
 var _shift: float = 0.0
+var _spots: PackedVector4Array = PackedVector4Array()
 
 
 func _ready() -> void:
@@ -369,6 +370,7 @@ func _process(delta: float) -> void:
 		return
 	_water()
 	_scale_cards()
+	_open_view()
 	_veil(delta)
 	_keyboard(delta)
 	_point()
@@ -392,6 +394,25 @@ func _water() -> void:
 		if a.visible and a.sink > 0.5 and a.lift < 0.05:
 			feet.append(Vector4(a.position.x + a.shift.x, a.position.z + a.shift.z, 0.20 if not a.is_boss else 0.28, 0.0))
 	stage.set_waders(feet)
+
+
+## Ruins between the camera and the people who matter thin out.
+func _open_view() -> void:
+	var spots: PackedVector4Array = PackedVector4Array()
+	var who: Array = []
+	if director.busy():
+		who = [hud.duel_a, hud.duel_b] if hud._duel_on else []
+	elif selection.unit != null and hud.mode == "":
+		who = [actors[selection.unit.id]]
+		if selection.pending.has("other") and actors.has(str(selection.pending.other)):
+			who.append(actors[selection.pending.other])
+	for a: Actor in who:
+		if a != null and a.alive:
+			spots.append(Vector4(a.position.x + a.shift.x, a.position.y + 0.5 + a.lift, a.position.z + a.shift.z, 0.95))
+	spots.resize(4)
+	if spots != _spots:
+		_spots = spots
+		stage.set_see_through(spots)
 
 
 ## One sprite scale for everybody, chosen from the zoom, so a crowd never mixes sizes.

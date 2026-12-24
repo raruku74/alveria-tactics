@@ -210,6 +210,10 @@ func set_spent(on: bool) -> void:
 	_mat.set_shader_parameter("spent", 1.0 if on else 0.0)
 
 
+func set_share(k: float) -> void:
+	_mat.set_shader_parameter("dusk_share", k)
+
+
 func set_flash(color: Color) -> void:
 	_mat.set_shader_parameter("flash", color)
 

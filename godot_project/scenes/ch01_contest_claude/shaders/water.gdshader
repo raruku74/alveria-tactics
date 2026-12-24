@@ -68,7 +68,7 @@ void fragment() {
 	float line = caustic(p * 0.215 + slope * 0.012, TIME * 0.42 + 20.0);
 	float veil = smoothstep(0.40, 0.60, h);
 	vec3 web_col = mix(vec3(0.42, 0.86, 0.88), sun * sun_color * 1.3 + 0.12, clamp(lit * 1.5, 0.0, 1.0));
-	float web_a = line * mix(0.26 + 0.40 * veil, 0.95, clamp(lit * 1.4, 0.0, 1.0)) * (open_sea ? 0.35 : 1.0);
+	float web_a = line * mix(0.38 + 0.44 * veil, 1.0, clamp(lit * 1.4, 0.0, 1.0)) * (open_sea ? 0.35 : 1.0);
 
 	// foam hugging every stone, breathing in and out
 	float breath = edge + 0.035 * sin(TIME * 1.1 + p.x * 3.1 + p.y * 2.3) + (texture(noise_tex, p * 0.9 + TIME * 0.01).r - 0.5) * 0.16;
@@ -78,7 +78,7 @@ void fragment() {
 	// glitter of the low sun
 	float glint = pow(max(dot(reflect(-eye, normalize(vec3(-slope.x, 1.0, -slope.y))), -sun_dir), 0.0), 60.0) * clamp(lit, 0.0, 1.0);
 
-	vec3 body = vec3(0.012, 0.205, 0.235) + sun * sun_color * vec3(0.13, 0.17, 0.15);
+	vec3 body = vec3(0.016, 0.255, 0.290) + sun * sun_color * vec3(0.13, 0.17, 0.15);
 	float depth_a = open_sea ? 0.80 : mix(0.22, 0.52, smoothstep(0.0, 1.0, edge));
 	vec3 col = body;
 	float a = depth_a;
