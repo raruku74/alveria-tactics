@@ -1,0 +1,545 @@
+{
+ "schema_version": "1.0",
+ "map_id": "ch01_contest_claude_drowned_cathedral",
+ "display_name": "第1章　落日の水聖堂",
+ "status": "contest_entry",
+ "dimensions": {
+  "width": 17,
+  "height": 15,
+  "tile_size_m": 1.0,
+  "elevation_step_m": 0.85,
+  "coord_contract": "x west->east (+X), y north->south (+Z), y=0 is the statue apse"
+ },
+ "objectives": {
+  "victory": {
+   "type": "defeat_boss",
+   "target_unit_id": "ch01_boss",
+   "summary": "祭壇の敵将を撃破"
+  },
+  "defeat": {
+   "type": "protagonist_fallen",
+   "target_unit_id": "protag_sword",
+   "summary": "エリアスの撃破"
+  },
+  "rewind_uses": 3
+ },
+ "tile_legend": {
+  "W": {
+   "terrain": "聖堂の壁",
+   "elevation": 2,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "#": {
+   "terrain": "崩れた壁",
+   "elevation": 1,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "c": {
+   "terrain": "石柱",
+   "elevation": 1,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "~": {
+   "terrain": "深い水",
+   "elevation": 0,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "w": {
+   "terrain": "浅瀬",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": -10,
+   "def_bonus": 0,
+   "cavalry_move_cost": 3
+  },
+  "i": {
+   "terrain": "沈んだ床石",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "o": {
+   "terrain": "石棺の陰",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1
+  },
+  "d": {
+   "terrain": "桟橋",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "r": {
+   "terrain": "崩れた参道",
+   "elevation": 0.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "connects_elevations": [
+    0,
+    1
+   ]
+  },
+  "s": {
+   "terrain": "石段",
+   "elevation": 0.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "connects_elevations": [
+    0,
+    1
+   ]
+  },
+  "1": {
+   "terrain": "参道",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "p": {
+   "terrain": "柱の残骸",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 20,
+   "def_bonus": 1
+  },
+  "S": {
+   "terrain": "内陣の階",
+   "elevation": 1.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "connects_elevations": [
+    1,
+    2
+   ]
+  },
+  "j": {
+   "terrain": "回廊の階",
+   "elevation": 0.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "connects_elevations": [
+    0,
+    1.5
+   ]
+  },
+  "k": {
+   "terrain": "回廊の階",
+   "elevation": 1.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "connects_elevations": [
+    0.5,
+    2
+   ]
+  },
+  "g": {
+   "terrain": "東の回廊",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "f": {
+   "terrain": "木の足場",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "L": {
+   "terrain": "木のはしご",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": false,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "connects_elevations": [
+    0,
+    2
+   ]
+  },
+  "B": {
+   "terrain": "バリケード",
+   "elevation": 2,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": true
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "destructible_hp": 15,
+   "becomes_tile_on_destroy": "2"
+  },
+  "2": {
+   "terrain": "内陣",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0
+  },
+  "Q": {
+   "terrain": "内陣の柱",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 20,
+   "def_bonus": 1
+  },
+  "F": {
+   "terrain": "女神の祭壇",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 20,
+   "def_bonus": 2,
+   "heal_pct_turn_start": 20
+  },
+  "K": {
+   "terrain": "宝箱",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "chest_id": "chest_choir_01"
+  }
+ },
+ "grid_rows": [
+  "WWWWWWWWWWWWWWWWW",
+  "WWW22Q22F22Q22KWW",
+  "WfB22222222222ggW",
+  "WffW2Q22222Q2WggW",
+  "WffWWWWSSSWWWWggW",
+  "WLw#111111111#ggW",
+  "Wiw#1p11111p1#ggW",
+  "Wiwwss#111#sswggW",
+  "#wicwiw111wiwckkW",
+  "#ioiiwwrrrwwiwjjW",
+  "~wwciowwwwwowciiW",
+  "~~wwiiwwwwiiwww~~",
+  "~~wcwidddddiwcw~~",
+  "~~~wwwdddddwww~~~",
+  "~~~~~wwdddww~~~~~"
+ ],
+ "chests": [
+  {
+   "chest_id": "chest_choir_01",
+   "x": 14,
+   "y": 1,
+   "locked": false,
+   "reward_item_id": "choir_reward"
+  }
+ ],
+ "player_spawns": [
+  {
+   "unit_id": "protag_sword",
+   "name": "エリアス",
+   "class_id": "lord",
+   "weapon_id": "iron_sword",
+   "x": 8,
+   "y": 12
+  },
+  {
+   "unit_id": "ally_lance",
+   "name": "セリア",
+   "class_id": "soldier",
+   "weapon_id": "iron_lance",
+   "x": 7,
+   "y": 12
+  },
+  {
+   "unit_id": "ally_armor_axe",
+   "name": "ベルン",
+   "class_id": "armor_knight",
+   "weapon_id": "iron_axe",
+   "x": 9,
+   "y": 12
+  },
+  {
+   "unit_id": "ally_archer",
+   "name": "ルッツ",
+   "class_id": "archer",
+   "weapon_id": "iron_bow",
+   "x": 10,
+   "y": 13
+  },
+  {
+   "unit_id": "ally_mage",
+   "name": "アルマ",
+   "class_id": "mage",
+   "weapon_id": "fire_tome",
+   "x": 6,
+   "y": 13
+  },
+  {
+   "unit_id": "ally_cleric",
+   "name": "テレーゼ",
+   "class_id": "cleric",
+   "weapon_id": "heal_staff",
+   "x": 8,
+   "y": 13
+  }
+ ],
+ "enemies": [
+  {
+   "unit_id": "e_a1_axe",
+   "name": "帝国斧兵",
+   "class_id": "fighter",
+   "weapon_id": "iron_axe",
+   "x": 7,
+   "y": 8,
+   "ai": "squad_linked",
+   "squad_id": "squad_a"
+  },
+  {
+   "unit_id": "e_a2_sword",
+   "name": "帝国剣士",
+   "class_id": "myrmidon",
+   "weapon_id": "iron_sword",
+   "x": 11,
+   "y": 8,
+   "ai": "squad_linked",
+   "squad_id": "squad_a"
+  },
+  {
+   "unit_id": "e_a3_lance",
+   "name": "前衛隊長",
+   "class_id": "soldier",
+   "weapon_id": "iron_lance",
+   "x": 9,
+   "y": 7,
+   "ai": "squad_linked",
+   "squad_id": "squad_a",
+   "skills": [
+    "adjacent_guard"
+   ]
+  },
+  {
+   "unit_id": "e_b1_armor",
+   "name": "階の重装兵",
+   "class_id": "armor_knight",
+   "weapon_id": "iron_axe",
+   "x": 8,
+   "y": 5,
+   "ai": "squad_linked",
+   "squad_id": "squad_b",
+   "break_immune": true
+  },
+  {
+   "unit_id": "e_b2_sword",
+   "name": "帝国傭兵",
+   "class_id": "mercenary",
+   "weapon_id": "iron_sword",
+   "x": 6,
+   "y": 5,
+   "ai": "squad_linked",
+   "squad_id": "squad_b"
+  },
+  {
+   "unit_id": "e_b3_axe",
+   "name": "帝国斧兵",
+   "class_id": "fighter",
+   "weapon_id": "iron_axe",
+   "x": 10,
+   "y": 5,
+   "ai": "squad_linked",
+   "squad_id": "squad_b"
+  },
+  {
+   "unit_id": "e_h1_archer",
+   "name": "回廊の弓兵",
+   "class_id": "archer",
+   "weapon_id": "iron_bow",
+   "x": 14,
+   "y": 6,
+   "ai": "guard",
+   "squad_id": "high_east"
+  },
+  {
+   "unit_id": "e_h2_mage",
+   "name": "足場の魔道士",
+   "class_id": "mage",
+   "weapon_id": "wind_tome",
+   "x": 2,
+   "y": 4,
+   "ai": "guard",
+   "squad_id": "high_west"
+  },
+  {
+   "unit_id": "e_g1_lance",
+   "name": "近衛槍兵",
+   "class_id": "soldier",
+   "weapon_id": "steel_lance",
+   "x": 7,
+   "y": 1,
+   "ai": "formation_hold",
+   "squad_id": "boss_guard",
+   "skills": [
+    "adjacent_boost"
+   ]
+  },
+  {
+   "unit_id": "e_g2_cleric",
+   "name": "従軍司祭",
+   "class_id": "cleric",
+   "weapon_id": "heal_staff",
+   "x": 9,
+   "y": 1,
+   "ai": "objective_heal",
+   "squad_id": "boss_guard"
+  },
+  {
+   "unit_id": "ch01_boss",
+   "name": "帝国の敵将",
+   "class_id": "general_or_captain_provisional",
+   "weapon_id": "steel_axe",
+   "x": 8,
+   "y": 1,
+   "ai": "formation_hold",
+   "squad_id": "boss_guard",
+   "is_boss": true,
+   "shields": 3,
+   "shield_weaknesses": [
+    "sword",
+    "fire",
+    "combat_art"
+   ],
+   "telegraphed_ultimate_art": {
+    "art_id": "boss_cleave_smash",
+    "name": "破砕の大薙ぎ",
+    "telegraph_turns": 1,
+    "cancel_on_shield_break": true,
+    "target_pattern": "front_3_tiles"
+   }
+  }
+ ],
+ "reinforcements": {
+  "enabled": false
+ }
+}

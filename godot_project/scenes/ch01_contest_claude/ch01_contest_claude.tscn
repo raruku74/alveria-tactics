@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ch01_contest_claude/ch01_contest_claude.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/presentation/hd2d_post_processor.gd" id="2"]
+
+[node name="Ch01ContestClaude" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Post" type="CanvasLayer" parent="."]
+script = ExtResource("2")
