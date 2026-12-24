@@ -3,6 +3,7 @@ extends Control
 ## the numbers that burst out of a hit. Drawn on the same grid as the 270-line world.
 
 const Actor := preload("res://scenes/ch01_contest_claude/play/actor.gd")
+const Kit := preload("res://scenes/ch01_contest_claude/world/kit.gd")
 const PACK: String = "res://scenes/ch01_contest_claude/tex/units.res"
 const DIGIT: Vector2 = Vector2(11.0, 16.0)
 
@@ -14,6 +15,8 @@ var forecast: Dictionary = {}      ## unit id -> predicted life
 var _tex: Dictionary
 var _pops: Array[Dictionary] = []
 var _unit: float = 4.0
+var _feet: Dictionary = {}         ## actor -> its feet in world pixels, this frame
+var _open: PackedByteArray = PackedByteArray()      ## columns of the present bar that nobody stands in front of
 
 
 func _ready() -> void:
@@ -49,6 +52,9 @@ func _draw() -> void:
 	if veil < 0.98:
 		var order: Array = actors.values().filter(func(a: Actor) -> bool: return a.visible and a.alive)
 		order.sort_custom(func(a: Actor, b: Actor) -> bool: return a.position.z < b.position.z)
+		_feet.clear()
+		for a: Actor in order:
+			_feet[a] = stage.eye.camera.unproject_position(a.position + a.shift)
 		for a: Actor in order:
 			var alpha: float = 1.0 - veil
 			if not focus.is_empty() and not focus.has(a.id):
@@ -72,19 +78,21 @@ func _life(a: Actor, alpha: float) -> void:
 	var full: Color = Color(0.36, 0.80, 1.0) if a.team == "player" else Color(1.0, 0.42, 0.30)
 	if a.shown_acted:
 		full = Color(0.55, 0.62, 0.72)
-	_px(o - Vector2(1, 1) * u, w + 2.0, 4.0, Color(0.04, 0.05, 0.10, 0.90 * alpha))
-	_px(o, w, 2.0, Color(0.20, 0.20, 0.27, alpha))
+	if not _look_through(a, o, int(w)):  # somebody stands right in front: wear it above the head instead
+		o.y -= roundf(62.0 * _scale()) * u
+	_run(o, -1, int(w) + 2, -1.0, 4.0, Color(0.04, 0.05, 0.10, 0.90 * alpha))
+	_run(o, 0, int(w), 0.0, 2.0, Color(0.20, 0.20, 0.27, alpha))
 	var k: float = clampf(a.shown_hp / float(a.max_hp), 0.0, 1.0)
 	var n: float = maxf(1.0 if k > 0.0 else 0.0, roundf(w * k))
-	_px(o, n, 2.0, Color(full, alpha))
-	_px(o, n, 1.0, Color(full.lightened(0.45), alpha))
+	_run(o, 0, int(n), 0.0, 2.0, Color(full, alpha))
+	_run(o, 0, int(n), 0.0, 1.0, Color(full.lightened(0.45), alpha))
 	if forecast.has(a.id):
 		var f: float = roundf(w * clampf(float(forecast[a.id]) / float(a.max_hp), 0.0, 1.0))
 		var blink: float = 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) * 0.009)
 		if f < n:
-			_px(o + Vector2(f, 0) * u, n - f, 2.0, Color(1.0, 0.96, 0.70, blink * alpha))
+			_run(o, int(f), int(n - f), 0.0, 2.0, Color(1.0, 0.96, 0.70, blink * alpha))
 		else:
-			_px(o + Vector2(n, 0) * u, f - n, 2.0, Color(0.62, 1.0, 0.66, blink * alpha))
+			_run(o, int(n), int(f - n), 0.0, 2.0, Color(0.62, 1.0, 0.66, blink * alpha))
 	if a.max_shields > 0:
 		for i: int in range(a.max_shields):
 			var c: Vector2 = o + Vector2(w * 0.5 + (float(i) - float(a.max_shields - 1) * 0.5) * 9.0, 9.0) * u
@@ -102,6 +110,51 @@ func _life(a: Actor, alpha: float) -> void:
 		_px(top + Vector2(-3, -1) * u, 6.0, 14.0, Color(0.2, 0.0, 0.03, 0.95 * alpha))
 		_px(top + Vector2(-2, 0) * u, 4.0, 7.0, Color(1.0, 0.34, 0.20, alpha))
 		_px(top + Vector2(-2, 9) * u, 4.0, 3.0, Color(1.0, 0.34, 0.20, alpha))
+
+
+func _scale() -> float:
+	var n: Variant = Kit.shared("card_scale")
+	return 1.0 if n == null else float(n)
+
+
+## A bar lies on the floor: whoever stands in front of it covers it, pixel by pixel. False if too little would be left,
+## because life must stay readable.
+func _look_through(a: Actor, o: Vector2, w: int) -> bool:
+	_open.resize(w + 2)
+	_open.fill(1)
+	if forecast.has(a.id):
+		return true
+	var eye: Node3D = stage.eye
+	var back: Vector2 = Vector2(sin(deg_to_rad(eye.yaw)), cos(deg_to_rad(eye.yaw)))
+	var from: Vector2 = stage.post.screen_to_world_viewport(o + Vector2(-0.5, 1.0) * _unit)
+	var times: float = _scale()
+	var hidden: int = 0
+	for b: Actor in _feet:
+		if b == a or Vector2(b.position.x - a.position.x, b.position.z - a.position.z).dot(back) < 0.2:
+			continue
+		var f: Vector2 = _feet[b]
+		if absf(f.x - from.x - float(w) * 0.5) > float(w) * 0.5 + 34.0 * times or from.y > f.y + 2.0 or from.y < f.y - 62.0 * times:
+			continue
+		for i: int in range(w + 2):
+			if _open[i] == 1 and b.covers(from + Vector2(float(i), 0.0), eye.camera, times):
+				_open[i] = 0
+				hidden += 1
+	if hidden <= int(float(w) * 0.6):
+		return true
+	_open.fill(1)
+	return false
+
+
+## The open stretches of `count` columns from column `first` (-1 = the frame), `h` pixels high.
+func _run(o: Vector2, first: int, count: int, row: float, h: float, color: Color) -> void:
+	var i: int = first
+	while i < first + count:
+		var j: int = i
+		while j < first + count and _open[j + 1] == 1:
+			j += 1
+		if j > i:
+			_px(o + Vector2(float(i), row) * _unit, float(j - i), h, color)
+		i = j + 1
 
 
 func _badge(at: Vector2, key: String, tint: Color) -> void:
