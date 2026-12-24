@@ -282,8 +282,8 @@ func _emblem() -> void:
 		_rose_mat.set_shader_parameter("washed", 0.72)
 		_rose_mat.set_shader_parameter("wash", Color(0.22, 0.50, 0.95) if _phase["player"] else Color(0.90, 0.22, 0.18))
 		_place_rose(c, 360.0 + 60.0 * t, 1.0, 0.75 * smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(1.0, 1.3, t)))
-	elif _over() and mode == "":
-		_rose_mat.set_shader_parameter("washed", 0.0 if game.state.result == "victory" else 0.9)
+	elif _over() and mode == "" and game.state.result != "victory":      # a victory shows the real window
+		_rose_mat.set_shader_parameter("washed", 0.9)
 		_rose_mat.set_shader_parameter("wash", Color(0.35, 0.10, 0.16))
 		_place_rose(Vector2(c.x, 400.0), 560.0, minf(1.0, _result_t / 1.0), 0.85 * minf(1.0, _result_t * 2.0))
 
@@ -465,7 +465,7 @@ func _draw() -> void:
 	if game == null or game.state == null:
 		return
 	var s: Rect2 = safe()
-	var show: float = (1.0 - _cinema_now) * (1.0 - _duel_k)
+	var show: float = (1.0 - _cinema_now) * (1.0 - _duel_k) * (0.0 if game.state.result == "victory" else 1.0)
 	if _over():
 		show = 0.0
 	if not _title.is_empty():
@@ -816,17 +816,43 @@ func _draw_title() -> void:
 func _draw_result(s: Rect2) -> void:
 	var won: bool = game.state.result == "victory"
 	var a: float = smoothstep(0.2, 0.9, _result_t)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.03, 0.08, (0.34 if won else 0.62) * a))
-	_text(_serif, Vector2(0, 446), "勝 利" if won else "敗 北", 150, Color(Color(1.0, 0.93, 0.72) if won else Color(1.0, 0.66, 0.62), a), HORIZONTAL_ALIGNMENT_CENTER, size.x, 18)
-	var alive: int = game.state.living("player").size()
-	_text(_bold, Vector2(0, 560), ("%d ターンで制圧　　生還 %d / 6　　時戻し 残り %d" % [game.state.turn, alive, game.rewinds]) if won else "エリアスが倒れた", 30, Color(PALE, a), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8)
 	var c: float = size.x * 0.5
 	if won:
-		_button("retry", Rect2(c - 330, s.end.y - 190, 310, 112), "もう一度挑む", true, "gold", "", "", a)
-		_button("tour", Rect2(c + 20, s.end.y - 190, 310, 112), "聖堂を見渡す", true, "", "", "", a)
+		_draw_victory(s)
 	else:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.03, 0.08, 0.62 * a))
+		_text(_serif, Vector2(0, 446), "敗 北", 150, Color(1.0, 0.66, 0.62, a), HORIZONTAL_ALIGNMENT_CENTER, size.x, 18)
+		_text(_bold, Vector2(0, 560), "エリアスが倒れた", 30, Color(PALE, a), HORIZONTAL_ALIGNMENT_CENTER, size.x, 8)
 		_button("undo_defeat", Rect2(c - 330, s.end.y - 190, 310, 112), "時を戻す", game.rewinds > 0, "gold", "", "残り %d回" % game.rewinds, a)
 		_button("retry", Rect2(c + 20, s.end.y - 190, 310, 112), "はじめから", true, "", "", "", a)
+
+
+## The picture stays free: only the right edge falls into the dusk, and the word stands upright as in the cut-in.
+func _draw_victory(s: Rect2) -> void:
+	var t: float = _result_t
+	var a: float = smoothstep(0.1, 0.8, t)
+	var c: float = s.end.x - 350.0
+	var ink: Color = Color(0.035, 0.03, 0.09)
+	var from: float = c - 520.0
+	for i: int in range(2):
+		var x0: float = [from, c - 130.0][i]
+		var x1: float = [c - 130.0, size.x][i]
+		var a0: float = [0.0, 0.66][i] * a
+		var a1: float = [0.66, 0.90][i] * a
+		draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, size.y), Vector2(x0, size.y)]), PackedColorArray([Color(ink, a0), Color(ink, a1), Color(ink, a1), Color(ink, a0)]))
+	for i: int in range(2):
+		var k: float = smoothstep(0.35 + 0.22 * float(i), 0.80 + 0.22 * float(i), t)
+		_text(_serif, Vector2(c - 160.0, 296.0 + 200.0 * float(i) - 18.0 * (1.0 - k)), "勝利"[i], 184, Color(1.0, 0.93, 0.72, k), HORIZONTAL_ALIGNMENT_CENTER, 320.0, 14)
+	var b: float = smoothstep(1.0, 1.6, t)
+	draw_line(Vector2(c - 190.0 * b, 556), Vector2(c + 190.0 * b, 556), Color(GOLD, 0.8 * b), 1.5)
+	Ink.diamond(self, Vector2(c, 556), 7.0, Color(GOLD, b))
+	var rows: Array = [["制圧", "%d ターン" % game.state.turn], ["生還", "%d / 6" % game.state.living("player").size()], ["時戻し", "残り %d 回" % game.rewinds]]
+	for i: int in range(3):
+		var y: float = 620.0 + 50.0 * float(i)
+		_text(_bold, Vector2(c - 180.0, y), str(rows[i][0]), 28, Color(GOLD, b), HORIZONTAL_ALIGNMENT_LEFT, 160.0, 6)
+		_text(_bold, Vector2(c - 20.0, y), str(rows[i][1]), 30, Color(PALE, b), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, 6)
+	_button("retry", Rect2(c - 320, s.end.y - 190, 310, 112), "もう一度挑む", true, "gold", "", "", b)
+	_button("tour", Rect2(c + 10, s.end.y - 190, 310, 112), "聖堂を見渡す", true, "", "", "", b)
 
 
 func _draw_mode(s: Rect2) -> void:

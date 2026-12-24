@@ -105,6 +105,15 @@ func _stills() -> void:
 				await _sit(2.0)
 			"victory", "defeat":
 				scene.game.state.result = v
+				if v == "victory":
+					scene.stage.eye.frame(scene.director.ALTAR, true)
+					for a: Node3D in scene.actors.values():
+						if a.team == "enemy":
+							a.visible = false
+							a.alive = false
+					_place("protag_sword", Vector2i(8, 2))
+					_place("ally_lance", Vector2i(6, 3))
+					_place("ally_cleric", Vector2i(10, 2))
 				await _sit(1.2)
 		await _sit(0.9 if not v in ["phase", "title"] else 0.05)
 		await _snap(v)
@@ -209,5 +218,6 @@ func _take(take: String) -> Array:
 			return [{"kind": "ultimate", "unit": "ch01_boss", "area": [Vector2i(7, 2), Vector2i(8, 2), Vector2i(9, 2)]}, _blow("ch01_boss", "protag_sword", "steel_axe", {"amount": 21, "hp": 9}), _blow("ch01_boss", "ally_lance", "steel_axe", {"amount": 19, "hp": 10})]
 		"finale":
 			_place("protag_sword", Vector2i(8, 2))
+			scene.game.state.result = "victory"
 			return [_blow("protag_sword", "ch01_boss", "iron_sword", {"critical": true, "amount": 30, "hp": 0, "break": "shield_break", "shields": 0}), {"kind": "lost", "unit": "ch01_boss"}]
 	return []

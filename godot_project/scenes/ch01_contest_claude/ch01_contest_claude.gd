@@ -260,6 +260,8 @@ func _start(try_resume: bool) -> void:
 		hud.cinema = 0.0
 		marks.veil = 0.0
 		stage.eye.look(HOME, HOME_PPM, true)
+		if director.won():
+			stage.eye.frame(director.ALTAR, true)
 
 
 ## From the goddess and the rose window down the nave to the six at the landing stage.

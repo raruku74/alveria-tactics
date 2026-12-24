@@ -14,8 +14,8 @@ def body(p):
     sway = 0.10 * np.sin(np.clip(y, 0, 4.6) * 1.15 + 0.4) - 0.04
     X = x - sway
     ys = [-.2, 0, .5, 1.5, 2.5, 3.0, 3.4, 3.9, 4.25, 4.48, 4.66, 4.9]
-    rx = _prof(y, ys, [1.16, 1.12, .96, .78, .70, .62, .47, .56, .64, .46, .19, .16])
-    rz = _prof(y, ys, [1.02, .98, .84, .68, .60, .52, .39, .45, .38, .30, .17, .15])
+    rx = _prof(y, ys, [1.16, 1.12, .96, .78, .69, .59, .42, .47, .50, .36, .17, .15])
+    rz = _prof(y, ys, [1.02, .98, .84, .68, .60, .50, .36, .46, .36, .27, .16, .14])
     th = np.arctan2(X / rx, z / rz)
     # deep vertical folds that gather at the waist and spread to the hem
     w = fbm(np.stack([th * 1.1 + 3, y * .55, np.zeros_like(y)], -1), 2) * 2.2
@@ -33,7 +33,19 @@ def body(p):
     return d
 
 
+HS, NECK = 1.16, np.array([.02, 4.72, .0])
+
+
+def unhead(p):
+    """The head is modelled at life size and enlarged about the neck: from below it would look lost."""
+    return NECK + (p - NECK) / HS
+
+
 def head(p):
+    return head_(unhead(p)) * HS
+
+
+def head_(p):
     c = np.array([.02, 5.10, .13])
     q = (p - c) @ euler(16, -6, 0)  # bowed
     face = ellipsoid(q, (0, .045, .02), (.225, .285, .255))
@@ -49,15 +61,21 @@ def head(p):
     hang = capsule(p, (0, 5.0, -.10), (0, 3.9, -.36), .33, .52)
     hang = hang + .03 * np.sin(p[..., 0] * 17)
     hang = np.maximum(hang, p[..., 2] - .10 - .35 * np.clip(4.7 - p[..., 1], 0, 1) * 0)
-    return smin(face, smin(veil, hang, .12), .03)
+    d = smin(face, smin(veil, hang, .12), .03)
+    for s in (-1, 1):                                                         # long hair in front of the shoulders
+        wave = np.stack([p[..., 0] - s * .035 * np.sin(p[..., 1] * 9.0), p[..., 1], p[..., 2]], -1)
+        for (x0, x1, y1, r) in ((.235, .27, 3.72, .078), (.30, .37, 3.95, .070)):
+            lock = capsule(wave, (s * x0, 5.02, .17), (s * x1, y1, .50 if y1 < 3.8 else .40), r, .034)
+            d = smin(d, lock + .008 * np.sin(p[..., 1] * 34 + p[..., 0] * 20), .025)
+    return d
 
 
 def arms(p):
     d = np.full(p.shape[:-1], 9.0)
     for s in (-1, 1):
-        sh, el, ha = (s * .58, 4.22, .02), (s * .70, 3.42, .36), (s * .10, 3.16, .74)
-        a = smin(capsule(p, sh, el, .185, .165), capsule(p, el, ha, .165, .095), .08)
-        cuff = capsule(p, (s * .60, 3.34, .42), (s * .60, 2.45, .30), .19, .07)
+        sh, el, ha = (s * .43, 4.20, .02), (s * .58, 3.42, .34), (s * .10, 3.16, .74)
+        a = smin(capsule(p, sh, el, .150, .140), capsule(p, el, ha, .145, .085), .08)
+        cuff = capsule(p, (s * .52, 3.34, .42), (s * .56, 2.35, .32), .17, .06)
         cuff = np.maximum(cuff, -(p[..., 1] - 2.25)) + .022 * np.sin(p[..., 0] * 30 + p[..., 2] * 22)
         a = smin(a, cuff, .10)
         hand = capsule(p, (s * .10, 3.16, .74), (s * -.03, 3.12, .84), .085, .06)
@@ -77,7 +95,7 @@ def marble(p, n):
     up = np.clip(n[:, 1], 0, 1)
     streak = np.clip((fbm(p * np.array([7, .5, 7]) + 4, 2) - .55) * 5, 0, 1) * np.clip(1 - up, 0, 1)
     t = t * (1 - .12 * streak)[:, None]
-    q = (p - HEAD) @ euler(16, -6, 0)          # the face is painted: at this size a carved lid would be lost
+    q = (unhead(p) - HEAD) @ euler(16, -6, 0)          # the face is painted: at this size a carved lid would be lost
     x, y, front = np.abs(q[:, 0]), q[:, 1], q[:, 2] > .12
     on = front & (x < .215) & (y > -.33) & (y < .27)
     inside = (front | (q[:, 2] > -.02)) & (ellipsoid(q, (0, -.06, .30), (.262, .39, .27)) < .02) & ~on
@@ -142,8 +160,8 @@ def wing(F, mat, s, keep, chunk, M=None, scale=1.0, origin=(0, 0, 0)):
 def goddess(F, at, scale, cell=.05, chunk="goddess"):
     at = np.asarray(at, float)
     sub = Forge()
-    k = sub.sculpt("stone", figure, (-1.35, -.02, -1.15), (1.35, 5.62, 1.2), cell, marble, mossy)
-    k += sub.sculpt("stone", lambda p: head(p) - .004, (-.62, 4.62, -.62), (.66, 5.62, .52), .021, marble, mossy)
+    k = sub.sculpt("stone", figure, (-1.35, -.02, -1.15), (1.35, 5.85, 1.2), cell, marble, mossy)
+    k += sub.sculpt("stone", lambda p: head(p) - .004, (-.70, 4.52, -.66), (.74, 5.85, .60), .021, marble, mossy)
     for v, n, f, t, e in sub.parts[("stone", None)]:
         F.add("stone", v * scale + at, n, f, t, e, chunk)
     wing(F, "stone", +1, 1.0, chunk, None, scale, at)
@@ -155,8 +173,8 @@ def goddess(F, at, scale, cell=.05, chunk="goddess"):
     F.lathe("gold", at + np.array([0, 2.88, .92]) * scale, np.array([(0, .055), (.42, .05), (.44, .11), (.54, .12), (.60, .02)]) * scale, g, 8, chunk=chunk)
     a = np.linspace(0, 2 * np.pi, 41)
     for r, w in ((.86, .035), (.70, .018)):
-        F.tube("gold", at + np.stack([np.cos(a) * r, 5.18 + np.sin(a) * r, 0 * a - .42], -1) * scale, w * scale, g, 6, chunk=chunk)
+        F.tube("gold", at + np.stack([np.cos(a) * r, 5.24 + np.sin(a) * r, 0 * a - .42], -1) * scale, w * scale, g, 6, chunk=chunk)
     for i in range(16):
         b = 2 * np.pi * i / 16; o = np.array([np.cos(b), np.sin(b), 0])
-        F.tube("gold", at + (np.array([0, 5.18, -.42]) + o * np.array([[.86], [1.02 if i % 2 else 1.18]])) * scale, np.array([.03, .006]) * scale, g, 5, chunk=chunk)
+        F.tube("gold", at + (np.array([0, 5.24, -.42]) + o * np.array([[.86], [1.02 if i % 2 else 1.18]])) * scale, np.array([.03, .006]) * scale, g, 5, chunk=chunk)
     return k

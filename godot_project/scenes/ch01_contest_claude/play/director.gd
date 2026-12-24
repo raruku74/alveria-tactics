@@ -20,6 +20,8 @@ const Player := preload("res://scripts/vfx/vfx_player.gd")
 const WALK: float = 4.3                ## tiles per second
 const MELEE: Dictionary = {"sword": &"sword_slash", "lance": &"lance_thrust", "axe": &"axe_cleave"}
 const THROWN: Dictionary = {"lance": &"lance_throw", "axe": &"axe_throw", "bow": &"bow_shot"}
+## The last picture of the chapter: the whole window, the goddess, and whoever is left standing under her.
+const ALTAR: Dictionary = {"at": Vector3(9.6, 5.0, 0.5), "ppm": 24.0, "yaw": -14.0, "pitch": 6.0}
 const CLOSE_UP: float = 100.0         ## world pixels per metre at which one texel is exactly two pixels
 const NIGHT: Vector3 = Vector3(0.20, 0.25, 0.42)
 
@@ -109,6 +111,9 @@ func _settle(snapshot: Dictionary) -> void:
 	for id: String in actors:
 		var s: Dictionary = snapshot["units"][id]
 		(actors[id] as Actor).sync(s, ground, _family(s))
+		if won() and (actors[id] as Actor).team == "enemy":      # the garrison has fled
+			(actors[id] as Actor).alive = false
+			(actors[id] as Actor).visible = false
 	_blocked = (snapshot["obstacles"] as Dictionary).duplicate()
 	stage.settle(snapshot)
 
@@ -1002,16 +1007,32 @@ func _last_light(v: Actor, gen: int) -> void:
 	_flash = 0.55
 	_dark_to = 0.0
 	_close_to = 0.0
-	await _animate(1.1, gen, func(k: float) -> void: v.set_dissolve(k))
+	var routed: Array = []               # with the commander gone the rest of the garrison melts away
+	if won():
+		for o: Actor in actors.values():
+			if o != v and o.alive and o.team == "enemy":
+				routed.append(o)
+	if won() and not still:
+		stage.eye.smoothing = 1.9
+		stage.eye.frame(ALTAR)
+	await _animate(1.3, gen, func(k: float) -> void:
+		v.set_dissolve(minf(1.0, k * 1.2))
+		for i: int in range(routed.size()):
+			(routed[i] as Actor).set_dissolve(clampf(k * 1.9 - 0.08 * float(i), 0.0, 1.0)))
 	if gen != _gen:
 		return
-	v.alive = false
-	v.visible = false
+	for o: Actor in routed + [v]:
+		o.alive = false
+		o.visible = false
 	for i: int in range(3):
 		fx.petals(v.position + Vector3(0.0, 3.4, 1.0), 60, Vector3(4.0, 1.6, 3.0))
 		await _wait(0.22, gen)
 		if gen != _gen:
 			return
+
+
+func won() -> bool:
+	return game.state != null and str(game.state.result) == "victory"
 
 
 # --- Camera -------------------------------------------------------------------------------------------------
@@ -1131,11 +1152,13 @@ func _go_home(gen: int) -> void:
 	_close_to = 0.0
 	for o: Actor in actors.values():
 		o.set_thin(0.0)
+	marks.focus = {}
+	duel.emit(null, null)
+	if won():                            # stay with the goddess; a new battle finds the way home through cancel()
+		return
 	stage.eye.smoothing = 7.0
 	stage.eye.frame(_home)
 	_home = {}
-	marks.focus = {}
-	duel.emit(null, null)
 	await _wait(0.30, gen)
 
 
