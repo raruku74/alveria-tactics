@@ -1,12 +1,18 @@
 extends SceneTree
 ## Turns the raw buffers of tools/bake.py into compressed resources, so nothing in the chapter needs an import step.
 ## godot --headless --path godot_project --script res://scenes/ch01_contest_claude/tools/pack.gd -- <bake_dir>
+## With "--units <dir>" instead: packs the sheets of tools/sprites.py and tools/glyphs.py.
 
 const HOME: String = "res://scenes/ch01_contest_claude/"
 
 
 func _init() -> void:
-	var dir: String = OS.get_cmdline_user_args()[0].trim_suffix("/") + "/"
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args[0] == "--units":
+		_units(args[1].trim_suffix("/") + "/")
+		quit(0)
+		return
+	var dir: String = args[0].trim_suffix("/") + "/"
 	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "index.json"))
 	var meshes: Dictionary = {}
 	for rec: Dictionary in index["meshes"]:
@@ -48,3 +54,16 @@ func _init() -> void:
 	out.close()
 	print("[PACK] %d meshes" % meshes.size())
 	quit(0)
+
+
+func _units(dir: String) -> void:
+	var pack: Resource = Resource.new()
+	var tex: Dictionary = {}
+	for f: String in DirAccess.get_files_at(dir):
+		if f.ends_with(".png") and (f.begins_with("unit_") or f.begins_with("ui_")):
+			var img: Image = Image.load_from_file(dir + f)
+			img.convert(Image.FORMAT_RGBA8)
+			tex[f.get_basename()] = ImageTexture.create_from_image(img)
+	pack.set_meta("index", JSON.parse_string(FileAccess.get_file_as_string(dir + "units.json")))
+	pack.set_meta("tex", tex)
+	print("[PACK] units ", tex.size(), " ", ResourceSaver.save(pack, HOME + "tex/units.res", ResourceSaver.FLAG_COMPRESS))

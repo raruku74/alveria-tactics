@@ -361,6 +361,41 @@ func set_dusk(v: Vector3) -> void:
 	Kit.set_all("dusk", v)
 
 
+const CHEST: String = "prop_treasure_chest_01_hd"
+const FENCE: String = "prop_wooden_barricade_01"
+
+
+## Chest and barricade follow the rules snapshot; nothing here is remembered elsewhere.
+func settle(snapshot: Dictionary) -> void:
+	var fence: Node3D = props[FENCE][0]
+	if fence.has_meta("fall"):
+		(fence.get_meta("fall") as Tween).kill()
+		fence.remove_meta("fall")
+	fence.visible = not (snapshot["obstacles"] as Dictionary).is_empty()
+	fence.rotation.x = 0.0
+	_chest_tone((snapshot["chests"] as Dictionary).is_empty())
+
+
+func open_chest() -> void:
+	_chest_tone(true)
+
+
+func _chest_tone(open: bool) -> void:
+	for node: Node in (props[CHEST][0] as Node3D).find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		for i: int in range(mi.mesh.get_surface_count()):
+			(mi.get_surface_override_material(i) as ShaderMaterial).set_shader_parameter("tint", Color(0.42, 0.40, 0.44) if open else Color(1.0, 0.92, 0.84))
+
+
+func break_barricade() -> void:
+	var fence: Node3D = props[FENCE][0]
+	var tw: Tween = fence.create_tween()
+	fence.set_meta("fall", tw)
+	tw.tween_property(fence, "rotation:x", deg_to_rad(86.0), 0.32).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_interval(0.10)
+	tw.tween_property(fence, "visible", false, 0.0)
+
+
 func set_see_through(spots: PackedVector4Array) -> void:
 	spots.resize(4)
 	Kit.set_all("peek", spots)

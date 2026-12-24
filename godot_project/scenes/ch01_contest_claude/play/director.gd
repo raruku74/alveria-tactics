@@ -1,0 +1,1102 @@
+extends Node
+## Stages finished rule events on the board, one action after another: walking, duels without a scene change, arts,
+## spells, the commander's blow. The rules engine is already done when an event arrives; at the end every figure
+## settles on the snapshot. cancel() drops everything at once, so a rewind never replays an attack.
+
+signal idle
+signal began
+signal banner(title: String, family: String, foe: bool)
+signal duel(a: Actor, b: Actor)        ## both null: the duel is over
+signal landed(target: Actor)
+
+const Kit := preload("res://scenes/ch01_contest_claude/world/kit.gd")
+const Actor := preload("res://scenes/ch01_contest_claude/play/actor.gd")
+const Fx := preload("res://scenes/ch01_contest_claude/play/fx.gd")
+const Marks := preload("res://scenes/ch01_contest_claude/play/marks.gd")
+const Tiles := preload("res://scenes/ch01_contest_claude/play/tiles.gd")
+const Ground := preload("res://scenes/ch01_contest_claude/play/ground.gd")
+const Cutin := preload("res://scenes/ch01_contest_claude/play/cutin.gd")
+const Player := preload("res://scripts/vfx/vfx_player.gd")
+const WALK: float = 4.3                ## tiles per second
+const MELEE: Dictionary = {"sword": &"sword_slash", "lance": &"lance_thrust", "axe": &"axe_cleave"}
+const THROWN: Dictionary = {"lance": &"lance_throw", "axe": &"axe_throw", "bow": &"bow_shot"}
+const NIGHT: Vector3 = Vector3(0.20, 0.25, 0.42)
+
+var stage: Node3D
+var ground: Ground
+var actors: Dictionary = {}
+var fx: Fx
+var vfx: Player
+var marks: Marks
+var tiles: Tiles
+var cutin: Cutin
+var screen: ShaderMaterial             ## full-screen accents
+var game: RefCounted
+var heroes: Dictionary = {}            ## unit id -> BattleHero for the cut-in
+var pace: float = 1.0                  ## a tap while something plays raises this until the queue is empty
+var brisk: bool = false                ## player setting: every fight runs faster
+var still: bool = false                ## tests: no cinematic camera
+
+var _queue: Array[Dictionary] = []
+var _busy: bool = false
+var _gen: int = 0
+var _blocked: Dictionary = {}
+var _home: Dictionary = {}
+var _dark: float = 0.0
+var _dark_to: float = 0.0
+var _dark_speed: float = 6.0
+var _night: Vector3 = NIGHT
+var _shake: float = 0.0
+var _shake_t: float = 0.0
+var _va: Actor
+var _vb: Actor
+var _carry: bool = true                ## the effect moves its attacker
+var _struck: bool = false
+var _flash: float = 0.0
+var _rays: float = 0.0
+var _close: float = 0.0
+var _close_to: float = 0.0
+var _ghost: Dictionary = {}
+
+
+func setup() -> void:
+	vfx.sampled.connect(_on_sampled)
+	vfx.impact.connect(func(_id: StringName) -> void: _struck = true)
+	vfx.reset_pose.connect(_on_reset)
+
+
+func busy() -> bool:
+	return _busy
+
+
+func push(snapshot: Dictionary, events: Array) -> void:
+	_queue.append({"snapshot": snapshot, "events": events})
+	if not _busy:
+		_run()
+
+
+## Instant state change: new battle, resumed battle or turn rewind.
+func cancel(snapshot: Dictionary) -> void:
+	_gen += 1
+	_queue.clear()
+	Engine.time_scale = 1.0
+	vfx.cancel()
+	fx.clear()
+	marks.clear_pops()
+	marks.focus = {}
+	cutin.stop()
+	_ghost = {}
+	_shake = 0.0
+	stage.eye.shake = Vector2i.ZERO
+	_dark_to = 0.0
+	_close_to = 0.0
+	_flash = 0.0
+	_rays = 0.0
+	if not _home.is_empty():
+		stage.eye.frame(_home)
+		_home = {}
+	duel.emit(null, null)
+	_settle(snapshot)
+	pace = 1.0
+	if _busy:
+		_busy = false
+		idle.emit()
+
+
+func _settle(snapshot: Dictionary) -> void:
+	for id: String in actors:
+		var s: Dictionary = snapshot["units"][id]
+		(actors[id] as Actor).sync(s, ground, _family(s))
+	_blocked = (snapshot["obstacles"] as Dictionary).duplicate()
+	stage.settle(snapshot)
+
+
+func _family(s: Dictionary) -> String:
+	var slot: int = int(s["equipped"])
+	var bag: Array = s["inventory"]
+	return str(game.data.weapons.get(bag[slot]["id"], {}).get("family", "")) if slot >= 0 and slot < bag.size() else ""
+
+
+func _run() -> void:
+	_busy = true
+	began.emit()
+	var gen: int = _gen
+	while not _queue.is_empty():
+		var job: Dictionary = _queue.pop_front()
+		await _play_all(job["events"], gen)
+		if gen != _gen:
+			return
+		_settle(job["snapshot"])
+	pace = 1.0
+	_busy = false
+	idle.emit()
+
+
+func _play_all(events: Array, gen: int) -> void:
+	var i: int = 0
+	while i < events.size():
+		var e: Dictionary = events[i]
+		var kind: String = e["kind"]
+		if not kind in ["strike", "lost", "retreat", "cancel", "heal", "status", "barricade"]:
+			await _go_home(gen)
+			if gen != _gen:
+				return
+		match kind:
+			"move", "canto":
+				await _walk(actors[e["unit"]], e["to"], gen)
+			"strike":
+				await _strike(e, gen)
+			"heal":
+				await _heal(e, gen)
+			"regen":
+				var v: Actor = actors[e["unit"]]
+				await _look_at(v.position, gen)
+				_mend(v, int(e["amount"]))
+				await _wait(0.45, gen)
+			"status":
+				await _hinder(e, gen)
+			"barricade":
+				await _breach(e, gen)
+			"chest":
+				await _look_at((actors[e["unit"]] as Actor).position, gen)
+				if gen != _gen:
+					return
+				stage.open_chest()
+				var at: Vector3 = (actors[e["unit"]] as Actor).position
+				fx.motes(at + Vector3(0.0, 0.3, -0.4), Color(1.0, 0.86, 0.46), 26)
+				fx.glow(at + Vector3(0.0, 0.7, -0.3), Color(1.0, 0.80, 0.42), 1.4, 2.6, 0.1, 0.3, 0.6)
+				banner.emit(str(game.data.weapons[e["item"]]["name"]) + " を手に入れた", "", false)
+				await _wait(1.0, gen)
+			"telegraph":
+				await _announce(e, gen)
+			"ultimate":
+				var blows: Array = []
+				while i + 1 < events.size() and events[i + 1]["kind"] in ["strike", "lost", "retreat"]:
+					i += 1
+					blows.append(events[i])
+				await _ultimate(e, blows, gen)
+			"cancel":
+				var c: Actor = actors[e["unit"]]
+				c.shown_charge = false
+				fx.glass(c.chest(), 40, 1.2)
+				fx.halo(c.chest(), Color(0.55, 0.85, 1.0), 1.6, 0.5)
+				await _wait(0.35, gen)
+			"lost", "retreat":
+				await _fall(actors[e["unit"]], kind == "retreat", gen)
+			"supply", "repair":
+				fx.motes((actors[e["unit"]] as Actor).position, Color(1.0, 0.86, 0.5), 18)
+				await _wait(0.4, gen)
+		if gen != _gen:
+			return
+		i += 1
+	await _go_home(gen)
+
+
+# --- Movement -----------------------------------------------------------------------------------------------
+
+func _walk(v: Actor, to: Vector2i, gen: int) -> void:
+	if v.tile == to:
+		return
+	var closed: Dictionary = {}
+	for id: String in actors:
+		var o: Actor = actors[id]
+		if o != v and o.alive:
+			closed[o.tile] = o.team != v.team
+	for t: Vector2i in _blocked:
+		closed[t] = true
+	var unit: RefCounted = game.state.units[v.id]
+	var way: Array[Vector2i] = []
+	way.assign(game.state.grid.path(v.tile, to, unit.job.movement, 9999, closed))
+	if way.size() < 2:
+		way = [v.tile, to]
+	await _look_at(ground.stand(v.tile).lerp(ground.stand(to), 0.55), gen, way.size() > 3)
+	if gen != _gen:
+		return
+	var pts: Array[Dictionary] = ground.line(way)
+	v.play("walk")
+	var step: float = 0.0
+	for i: int in range(1, pts.size()):
+		var a: Vector3 = v.position
+		var b: Vector3 = pts[i]["at"]
+		var s0: float = v.sink
+		var s1: float = pts[i]["sink"]
+		_turn(v, b - a)
+		var climb: bool = pts[i]["climb"] or pts[i - 1]["climb"]
+		var flat: float = Vector2(b.x - a.x, b.z - a.z).length()
+		var seconds: float = maxf(a.distance_to(b), 0.05) / (WALK * (0.55 if climb else (0.80 if s1 > 0.0 else 1.0)))
+		var hop: float = absf(b.y - a.y) if not climb and flat < 0.75 and absf(b.y - a.y) > 0.25 else 0.0
+		if s1 > 0.0 and s0 == 0.0:
+			fx.splash(b, 1.1)
+		var ok: bool = await _animate(seconds, gen, func(k: float) -> void:
+			v.position = a.lerp(b, k)
+			v.lift = sin(k * PI) * hop * 0.5
+			v.sink = lerpf(s0, s1, k))
+		if not ok:
+			return
+		step += flat
+		if step > 0.42:
+			step = 0.0
+			if v.sink > 1.0:
+				stage.ripple(v.position, 0.55)
+				fx.emit(4, Vector3(v.position.x, 0.02, v.position.z), [Color(0.8, 0.98, 1.0), Color(0.45, 0.8, 0.82)], {"cone": 40.0, "speed": Vector2(0.6, 1.4), "fall": 7.0, "life": Vector2(0.2, 0.35), "solid": 0.7, "floor": 0.0})
+			elif not climb:
+				fx.dust(v.position, 2, 0.6)
+	v.lift = 0.0
+	v.tile = to
+	v.sink = ground.sink(to)
+	v.play("idle")
+	await _wait(0.05, gen)
+
+
+func _turn(v: Actor, d: Vector3) -> void:
+	var r: Vector3 = stage.eye.camera.global_basis.x
+	var across: float = d.x * r.x + d.z * r.z
+	if absf(across) > 0.05:
+		v.facing_left = across < 0.0
+
+
+func _face(a: Actor, b: Actor) -> void:
+	_turn(a, b.position - a.position)
+	_turn(b, a.position - b.position)
+
+
+# --- Duels --------------------------------------------------------------------------------------------------
+
+func _strike(e: Dictionary, gen: int) -> void:
+	var a: Actor = actors[e["unit"]]
+	var b: Actor = actors[e["target"]]
+	var family: String = str(game.data.weapons.get(e["item"], {}).get("family", "sword"))
+	var art: String = str(e.get("art", ""))
+	var hit: bool = e["hit"]
+	var critical: bool = hit and bool(e["critical"])
+	var grand: bool = art != "" or critical
+	var gap: float = Vector2(a.position.x - b.position.x, a.position.z - b.position.z).length()
+	var tone: Color = Fx.TONE.get(family, Color.WHITE)
+	_face(a, b)
+	if art != "":
+		banner.emit(str(game.data.arts[art]["name"]), family, a.team == "enemy")
+	elif critical:
+		banner.emit("必殺の一撃", family, a.team == "enemy")
+	if critical and heroes.has(a.id):
+		_go_duel(a, b, true, gen)
+		cutin.start(heroes[a.id], func() -> Array: return [marks.spot(a.chest()), marks.spot(b.chest())])
+		while gen == _gen and cutin.time_left() > 0.16:
+			Engine.time_scale = cutin.world_speed()
+			await get_tree().process_frame
+		Engine.time_scale = 1.0
+	else:
+		await _go_duel(a, b, grand, gen)
+	if gen != _gen:
+		return
+	if family in ["fire", "wind", "thunder"]:
+		await _cast(a, b, e, family, tone, grand, gen)
+	elif family == "bow" or gap > 1.6:
+		await _shoot(a, b, e, family, tone, grand, gen)
+	elif grand and hit:
+		await _vault(a, b, e, family, tone, critical, gen)
+	else:
+		await _swing(a, b, e, family, tone, gen)
+	if gen != _gen:
+		return
+	await _wait(0.16, gen)
+
+
+## The plain blow: the drawn attack, the official weapon trail, and a lunge that belongs to both.
+func _swing(a: Actor, b: Actor, e: Dictionary, family: String, tone: Color, gen: int) -> void:
+	var hit: bool = e["hit"]
+	var contact: float = a.mark("hit")
+	a.play("attack")
+	if hit:
+		await _trail(MELEE.get(family, &"sword_slash"), a, b, contact, true, gen)
+		if gen != _gen:
+			return
+		await _land(a, b, e, tone, 1.0, gen)
+	else:
+		var d: Vector3 = _flat(b.position - a.position)
+		await _animate(contact, gen, func(k: float) -> void: a.shift = d * 0.30 * smoothstep(0.62, 1.0, k))
+		if gen != _gen:
+			return
+		await _dodge(a, b, gen)
+	if gen != _gen:
+		return
+	await _recover(a, gen)
+
+
+## Arts and criticals: gather light, leave the ground, come down on the target.
+func _vault(a: Actor, b: Actor, e: Dictionary, family: String, tone: Color, critical: bool, gen: int) -> void:
+	var d: Vector3 = _flat(b.position - a.position)
+	var from: Vector3 = Vector3.ZERO
+	var near: Vector3 = (b.position - a.position) - d * 0.62
+	var contact: float = a.mark("hit")
+	var wait_at: float = maxf(0.05, contact - 0.17)
+	a.play("attack")
+	if not critical:
+		fx.circle(a.position, tone, 1.9, 0.26, 0.30, 0.28, 0.45)
+		fx.motes(a.position, tone, 26, 0.45)
+		fx.glow(a.chest(), tone, 1.6, 3.0, 0.25, 0.25, 0.35)
+		await _wait(minf(wait_at, 0.42), gen)
+		if gen != _gen:
+			return
+		if wait_at < 0.42:
+			a.speed = 0.0
+			await _wait(0.42 - wait_at, gen)
+		a.speed = 0.0
+	else:
+		a._time = wait_at
+		a.speed = 0.0
+	if gen != _gen:
+		return
+	var high: float = 0.0 if family == "lance" else (1.55 if critical else 1.25)
+	if family == "lance":       # a lancer coils back and lets go
+		await _animate(0.14, gen, func(k: float) -> void: a.shift = -d * 0.42 * (1.0 - pow(1.0 - k, 2.0)))
+		if gen != _gen:
+			return
+		from = a.shift
+	if ground.wet(a.tile):
+		fx.splash(a.position, 1.8)
+	else:
+		fx.dust(a.position, 14, 1.5)
+		fx.wave(a.position, Color(1.0, 0.94, 0.82), 0.8, 0.3, 0.7)
+	_ghost = {"who": a, "tone": tone, "t": 0.0}
+	var air: float = 0.15 if family == "lance" else (0.40 if critical else 0.46)
+	var fall: float = 0.165
+	var lag: float = maxf(0.0, air - fall)
+	if high > 0.0:
+		_track(a, 0.9)
+	var eye: Node3D = stage.eye
+	var aim: Vector3 = eye.goal()["at"]
+	var ok: bool = await _animate(lag, gen, func(k: float) -> void:
+		var t: float = k * lag / air
+		a.shift = from.lerp(near, t)
+		a.lift = _arc(t) * high
+		eye.frame({"at": aim + Vector3(0.0, a.lift * 0.42, 0.0)}))
+	if not ok:
+		return
+	a.speed = 1.0
+	a._time = maxf(a._time, contact - fall)
+	_struck = false
+	_carry = false
+	_va = a
+	_vb = b
+	vfx.play(MELEE.get(family, &"sword_slash"), a.position + near, b.position, {"strike_delay": maxf(0.0, fall - vfx.CATALOG.effects[MELEE.get(family, &"sword_slash")].windup), "seed": 5})
+	ok = await _animate(fall, gen, func(k: float) -> void:
+		var t: float = lerpf(lag / air, 1.0, k)
+		a.shift = from.lerp(near, t)
+		a.lift = _arc(t) * high
+		eye.frame({"at": aim + Vector3(0.0, a.lift * 0.42, 0.0)}))
+	if not ok:
+		return
+	a.lift = 0.0
+	_ghost = {}
+	if critical:
+		cutin.strike()
+	fx.halo(b.chest(), tone.lightened(0.3), 1.15, 0.30, 0.12)
+	fx.glass(b.chest(), 34 if critical else 20, 1.1)
+	_ground_burst(b, tone, 1.25)
+	await _land(a, b, e, tone, 1.6 if critical else 1.3, gen)
+	if gen != _gen:
+		return
+	await _wait(0.12, gen)
+	if gen != _gen:
+		return
+	a.play("idle")
+	var back: Vector3 = a.shift
+	await _animate(0.24, gen, func(k: float) -> void:
+		a.shift = back * (1.0 - k)
+		a.lift = sin(k * PI) * 0.26)
+	if gen == _gen:
+		a.shift = Vector3.ZERO
+		a.lift = 0.0
+		if ground.wet(a.tile):
+			fx.splash(a.position, 0.9)
+
+
+## Rises fast, hangs, and drops like a hammer.
+static func _arc(t: float) -> float:
+	return sin(pow(clampf(t, 0.0, 1.0), 0.72) * PI)
+
+
+func _shoot(a: Actor, b: Actor, e: Dictionary, family: String, tone: Color, grand: bool, gen: int) -> void:
+	var id: StringName = THROWN.get(family, &"bow_shot")
+	var cue: Resource = vfx.CATALOG.effects[id]
+	var release: float = a.mark("release")
+	var contact: float = release + float(cue.flight)
+	if grand:
+		fx.circle(a.position, tone, 1.7, 0.24, 0.30, 0.24, 0.4)
+		fx.motes(a.position, tone, 22, 0.4)
+		fx.glow(a.chest(), tone, 1.5, 2.8, 0.25, 0.20, 0.30)
+		_rays = 0.0
+	a.play("attack")
+	if grand:
+		var hold: float = maxf(0.05, release - 0.10)
+		await _wait(hold, gen)
+		if gen != _gen:
+			return
+		a.speed = 0.0
+		await _wait(0.26, gen)
+		if gen != _gen:
+			return
+		a.speed = 1.0
+		contact -= hold
+	if not e["hit"]:
+		await _wait(contact - 0.10, gen)
+		if gen == _gen:
+			fx.ribbon(PackedVector3Array([a.chest(), a.chest().lerp(b.chest(), 0.5) + Vector3(0, 0.22, 0), b.chest() + _flat(b.position - a.position) * 0.9]), tone, 0.05, 0.24)
+			await _dodge(a, b, gen)
+	else:
+		await _trail(id, a, b, contact, false, gen)
+		if gen != _gen:
+			return
+		if grand:
+			fx.ribbon(PackedVector3Array([a.chest(), a.chest().lerp(b.chest(), 0.5) + Vector3(0, 0.10, 0), b.chest() + _flat(b.position - a.position) * 1.2]), tone, 0.16, 0.30, false, 2.0)
+			fx.halo(b.chest(), tone.lightened(0.3), 1.0, 0.28, 0.12)
+			_ground_burst(b, tone, 0.8)
+		await _land(a, b, e, tone, 1.3 if grand else 1.0, gen)
+	if gen == _gen:
+		await _recover(a, gen)
+
+
+func _cast(a: Actor, b: Actor, e: Dictionary, family: String, tone: Color, grand: bool, gen: int) -> void:
+	var item: String = str(game.data.weapons[e["item"]]["name"])
+	banner.emit(item, family, a.team == "enemy")
+	var release: float = a.mark("release")
+	a.play("attack")
+	fx.circle(a.position, tone, 1.8, 0.34, release * 0.7, 0.30, 0.55)
+	fx.motes(a.position, tone, 24, 0.45)
+	fx.glow(a.chest() + Vector3(0.0, 0.2, 0.0), tone, 1.7, 3.2, release * 0.8, 0.05, 0.25)
+	await _wait(maxf(0.0, release - 0.12), gen)
+	if gen != _gen:
+		return
+	var foot: Vector3 = b.position
+	var size: float = 2.3 if grand else 2.0
+	fx.circle(foot, tone, size, 0.24, 0.42, 0.42, 0.75)
+	await _wait(0.12, gen)
+	if gen != _gen:
+		return
+	if not e["hit"]:
+		await _wait(0.16, gen)
+		if gen == _gen:
+			_burst(family, foot + _flat(a.position - b.position).cross(Vector3.UP) * 0.55, tone, 0.6)
+			await _dodge(a, b, gen)
+			await _recover(a, gen)
+		return
+	match family:
+		"fire":
+			fx.ribbon(PackedVector3Array([a.chest() + Vector3(0, 0.25, 0), a.chest().lerp(b.chest(), 0.5) + Vector3(0, 0.75, 0), b.chest()]), tone, 0.34, 0.26)
+		"wind":
+			for i: int in range(3):
+				fx.spiral(foot, tone, 0.62, 1.6, 1.5, TAU * float(i) / 3.0, 0.17, 0.62)
+			fx.petals(foot + Vector3(0.0, 0.4, 0.0), 22, Vector3(0.5, 0.3, 0.4))
+		"thunder":
+			fx.motes(foot, tone, 14, 0.5)
+	fx.glow(b.chest() + Vector3(0.0, 0.35, 0.0), tone, 3.4, 4.6, 0.20, 0.12, 0.70)
+	await _wait(0.20, gen)
+	if gen != _gen:
+		return
+	_burst(family, foot, tone, 1.25 if grand else 1.0)
+	if grand and cutin.active():
+		cutin.strike()
+	await _land(a, b, e, tone, 1.35 if grand else 1.1, gen)
+	if gen == _gen:
+		await _recover(a, gen)
+
+
+func _burst(family: String, foot: Vector3, tone: Color, k: float) -> void:
+	match family:
+		"fire":
+			fx.pillar(foot, tone, 0.62 * k, 2.6 * k, 0.70, 0.35, 1.1)
+			for i: int in range(9):
+				var ang: float = TAU * float(i) / 9.0
+				fx.flame(foot + Vector3(cos(ang) * 0.60, 0.0, sin(ang) * 0.48) * k, Vector2(0.42, 0.80) * k * (1.0 + 0.25 * float(i % 3)), 0.80, 0.02 * float(i))
+			fx.emit(int(54.0 * k), foot + Vector3(0.0, 0.3, 0.0), [Color(1.0, 0.92, 0.62), Color(1.0, 0.56, 0.18), Color(0.96, 0.26, 0.10)], {"spread": Vector3(0.4, 0.2, 0.3), "cone": 42.0, "speed": Vector2(1.2, 4.2), "fall": -0.8, "drag": 1.9, "life": Vector2(0.45, 1.2), "size": Vector2(1, 3)})
+		"wind":
+			for i: int in range(4):
+				var ang: float = TAU * float(i) / 4.0 + 0.5
+				var o: Vector3 = Vector3(cos(ang), 0.55, sin(ang)) * 0.95 * k
+				fx.ribbon(PackedVector3Array([foot + Vector3(0, 0.5, 0) - o, foot + Vector3(0, 0.62, 0), foot + Vector3(0, 0.5, 0) + o]), tone, 0.20, 0.26, true, 1.8)
+			fx.petals(foot + Vector3(0.0, 0.6, 0.0), 26, Vector3(0.3, 0.3, 0.3))
+			fx.emit(int(40.0 * k), foot + Vector3(0.0, 0.4, 0.0), [Color(0.92, 1.0, 0.96), Color(0.5, 1.0, 0.74)], {"spread": Vector3(0.3, 0.3, 0.3), "cone": 95.0, "speed": Vector2(2.0, 5.0), "drag": 3.0, "life": Vector2(0.25, 0.6)})
+		"thunder":
+			var top: Vector3 = foot + Vector3(-0.8, 7.5, -0.6)
+			fx.bolt(top, foot + Vector3(0.0, 0.1, 0.0), tone, 0.34 * k, 0.34, 0.42)
+			fx.bolt(top + Vector3(1.2, 0.0, 0.0), foot + Vector3(0.3, 0.1, 0.1), tone, 0.16, 0.24, 0.5)
+			for i: int in range(5):
+				var ang: float = TAU * float(i) / 5.0
+				fx.bolt(foot + Vector3(0, 0.15, 0), foot + Vector3(cos(ang) * 1.1, 0.12, sin(ang) * 0.9), tone, 0.08, 0.30, 0.10)
+			fx.sparks(foot + Vector3(0.0, 0.3, 0.0), Vector3.UP, int(40.0 * k), 1.2, tone)
+			_flash = 0.55
+	_ground_burst_at(foot, tone, 1.2 * k)
+
+
+## Runs the official weapon effect and returns at its contact frame.
+func _trail(id: StringName, a: Actor, b: Actor, contact: float, carry: bool, gen: int) -> void:
+	_va = a
+	_vb = b
+	_carry = carry
+	_struck = false
+	var windup: float = float(vfx.CATALOG.effects[id].windup)
+	if contact > windup:
+		pass
+	vfx.speed = pace
+	a.speed = pace
+	if not vfx.play(id, a.position, b.position, {"strike_delay": maxf(0.0, contact - windup), "seed": 3 + absi(hash(a.id)) % 7}):
+		await _wait(contact, gen)
+		return
+	var limit: float = contact + 1.0
+	while not _struck and gen == _gen and limit > 0.0:
+		await get_tree().process_frame
+		limit -= get_process_delta_time()
+
+
+func _on_sampled() -> void:
+	if _va == null or vfx.sequence == null:
+		return
+	if _carry:
+		_va.shift = vfx.sequence.caster_offset
+	_vb.shift = vfx.target_offset * 1.15
+
+
+func _on_reset() -> void:
+	if _va != null and _carry:
+		_va.shift = Vector3.ZERO
+	if _vb != null:
+		_vb.shift = Vector3.ZERO
+	_va = null
+	_vb = null
+
+
+## Everything that happens in the instant of the blow.
+func _land(a: Actor, b: Actor, e: Dictionary, tone: Color, heavy: float, gen: int) -> void:
+	var broken: String = str(e.get("break", ""))
+	var critical: bool = e["critical"]
+	var d: Vector3 = _flat(b.position - a.position)
+	b.set_flash(Color(1.0, 1.0, 1.0, 0.95))
+	fx.sparks(b.chest(), d + Vector3(0.0, 0.7, 0.0), int(20.0 * heavy), heavy, tone)
+	if vfx.active_id == &"" or heavy > 1.2:
+		fx.glow(b.chest() + Vector3(0.0, 0.2, 0.0) - d * 0.3, tone.lightened(0.15), 2.2 * heavy, 2.6 * heavy, 0.0, 0.05, 0.40)
+	if ground.wet(b.tile):
+		fx.splash(b.position, 0.9 * heavy)
+	marks.pop(b, str(int(e["amount"])), "gold" if critical else ("white" if b.team == "enemy" else "red"), 0.0, 0, 1.5 if critical else (1.25 if heavy > 1.2 else 1.0))
+	if critical:
+		marks.pop(b, "critical", "gold", 0.02, 1)
+	match broken:
+		"break":
+			b.shown_broken = true
+			marks.pop(b, "break", "red", 0.10, 1 if not critical else 2)
+			fx.glass(b.chest(), 24, 1.0)
+			fx.halo(b.chest(), Color(1.0, 0.50, 0.30), 1.2, 0.4)
+		"shield", "shield_break":
+			b.shown_shields = int(e["shields"])
+			fx.emit(18 if broken == "shield" else 46, b.chest() + Vector3(0.0, 0.3, 0.0), [Color(1.0, 0.88, 0.48), Color(1.0, 0.66, 0.24), Color(1.0, 1.0, 0.9)], {"cone": 95.0, "speed": Vector2(1.4, 4.4), "fall": 6.0, "life": Vector2(0.4, 0.9), "size": Vector2(2, 4), "shape": 1.0, "solid": 0.5})
+			fx.halo(b.chest(), Color(1.0, 0.80, 0.36), 1.1 if broken == "shield" else 2.4, 0.45)
+			if broken == "shield_break":
+				b.shown_broken = true
+				b.shown_charge = false
+				marks.pop(b, "shield_break", "gold", 0.10, 1 if not critical else 2)
+				_flash = maxf(_flash, 0.4)
+	if heavy > 1.2:
+		_flash = maxf(_flash, 0.42)
+		_rays = 1.0
+	_shake = maxf(_shake, (2.2 if heavy <= 1.05 else 3.4) * heavy)
+	_shake_t = 0.0
+	landed.emit(b)
+	await _freeze(0.055 if heavy <= 1.05 else (0.10 if not critical else 0.13), gen)
+	if gen != _gen:
+		return
+	var hp0: float = b.shown_hp
+	var hp1: float = float(e["hp"])
+	var own: bool = vfx.active_id != &"" and _vb == b
+	var ok: bool = await _animate(0.30, gen, func(k: float) -> void:
+		b.set_flash(Color(1.0, 0.90, 0.78, maxf(0.0, 0.85 - k * 3.2)))
+		b.shown_hp = lerpf(hp0, hp1, minf(1.0, k * 1.6))
+		if not own:
+			b.shift = d * 0.20 * heavy * sin(minf(1.0, k * 1.35) * PI))
+	if not ok:
+		return
+	b.set_flash(Color(1, 1, 1, 0))
+	if not own:
+		b.shift = Vector3.ZERO
+	b.shown_hp = hp1
+	if broken in ["break", "shield_break"] or critical:
+		await _wait(0.34, gen)
+
+
+func _dodge(a: Actor, b: Actor, gen: int) -> void:
+	var d: Vector3 = _flat(b.position - a.position)
+	var side: Vector3 = (d * 0.30 + Vector3(-d.z, 0.0, d.x) * 0.26)
+	marks.pop(b, "miss", "blue")
+	b.afterimage(Color(0.60, 0.82, 1.0), 0.32)
+	fx.dust(b.position, 6, 1.0) if not ground.wet(b.tile) else fx.splash(b.position, 0.6)
+	await _animate(0.12, gen, func(k: float) -> void:
+		b.shift = side * (1.0 - pow(1.0 - k, 3.0))
+		b.lift = sin(k * PI) * 0.10)
+	if gen != _gen:
+		return
+	b.afterimage(Color(0.60, 0.82, 1.0), 0.28)
+	await _wait(0.16, gen)
+	if gen != _gen:
+		return
+	await _animate(0.16, gen, func(k: float) -> void: b.shift = side * (1.0 - k))
+	if gen == _gen:
+		b.shift = Vector3.ZERO
+		b.lift = 0.0
+
+
+func _recover(a: Actor, gen: int) -> void:
+	var s: Vector3 = a.shift
+	if s.length() > 0.01 and _va != a:
+		await _animate(0.12, gen, func(k: float) -> void: a.shift = s * (1.0 - k))
+	else:
+		await _wait(0.12, gen)
+	if gen == _gen:
+		if _va != a:
+			a.shift = Vector3.ZERO
+		a.play("idle")
+
+
+func _ground_burst(b: Actor, tone: Color, k: float) -> void:
+	_ground_burst_at(b.position, tone, k)
+
+
+func _ground_burst_at(at: Vector3, tone: Color, k: float) -> void:
+	var t: Vector2i = Vector2i(floori(at.x), floori(at.z))
+	fx.wave(at, tone, 1.7 * k, 0.45)
+	if ground.wet(t):
+		fx.crown(at, 0.95 * k)
+	else:
+		fx.chips(at + Vector3(0.0, 0.05, 0.0), int(18.0 * k), 0.9 * k)
+		fx.dust(at, int(12.0 * k), 1.7 * k)
+
+
+# --- Support ------------------------------------------------------------------------------------------------
+
+func _heal(e: Dictionary, gen: int) -> void:
+	var a: Actor = actors[e["unit"]]
+	var b: Actor = actors[e["target"]]
+	_face(a, b)
+	banner.emit("癒しの祈り", "staff", a.team == "enemy")
+	await _go_duel(a, b, false, gen)
+	if gen != _gen:
+		return
+	var tone: Color = Fx.TONE["staff"]
+	a.play("attack")
+	fx.circle(a.position, tone, 1.6, 0.30, 0.4, 0.3, 0.4)
+	fx.motes(a.position, tone, 16, 0.4)
+	await _wait(a.mark("hit"), gen)
+	if gen != _gen:
+		return
+	fx.circle(b.position, Color(1.0, 0.92, 0.62), 2.0, 0.24, 0.5, 0.5, 0.65)
+	fx.pillar(b.position, Color(0.72, 1.0, 0.70), 0.46, 2.6, 1.0, 0.12, 0.8)
+	_mend(b, int(e["amount"]))
+	await _wait(0.80, gen)
+	if gen == _gen:
+		await _recover(a, gen)
+
+
+func _mend(v: Actor, amount: int) -> void:
+	fx.motes(v.position, Color(0.66, 1.0, 0.70), 34, 0.36)
+	fx.petals(v.position + Vector3(0.0, 1.3, 0.0), 10, Vector3(0.4, 0.2, 0.3))
+	fx.glow(v.chest() + Vector3(0.0, 0.4, 0.0), Color(0.74, 1.0, 0.66), 1.8, 3.0, 0.15, 0.35, 0.6)
+	marks.pop(v, "+%d" % amount, "green", 0.08)
+	var from: float = v.shown_hp
+	var to: float = minf(float(v.max_hp), from + float(amount))
+	var tw: Tween = create_tween()
+	tw.tween_method(func(x: float) -> void: v.shown_hp = x, from, to, 0.45)
+
+
+func _hinder(e: Dictionary, gen: int) -> void:
+	var a: Actor = actors[e["unit"]]
+	var b: Actor = actors[e["target"]]
+	_face(a, b)
+	await _go_duel(a, b, false, gen)
+	if gen != _gen:
+		return
+	a.play("attack")
+	fx.circle(a.position, Color(0.70, 0.52, 1.0), 1.6, 0.3, 0.4, 0.3)
+	await _wait(a.mark("hit"), gen)
+	if gen != _gen:
+		return
+	if bool(e["hit"]):
+		fx.circle(b.position, Color(0.70, 0.52, 1.0), 1.9, 0.2, 0.5, 0.4)
+		for i: int in range(3):
+			fx.spiral(b.position, Color(0.70, 0.52, 1.0), 0.5, 1.3, -1.4, TAU * float(i) / 3.0, 0.12, 0.6)
+	else:
+		await _dodge(a, b, gen)
+	await _wait(0.6, gen)
+	if gen == _gen:
+		await _recover(a, gen)
+
+
+func _breach(e: Dictionary, gen: int) -> void:
+	var a: Actor = actors[e["unit"]]
+	var tile: Vector2i = e["to"]
+	var at: Vector3 = ground.center(tile)
+	_turn(a, at - a.position)
+	await _look_at((a.position + at) * 0.5, gen)
+	if gen != _gen:
+		return
+	var family: String = a.family
+	var tone: Color = Fx.TONE.get(family, Color.WHITE)
+	a.play("attack")
+	var d: Vector3 = _flat(at - a.position)
+	await _animate(a.mark("hit"), gen, func(k: float) -> void: a.shift = d * 0.26 * smoothstep(0.7, 1.0, k))
+	if gen != _gen:
+		return
+	if family in ["fire", "wind", "thunder"]:
+		_burst(family, at, tone, 0.9)
+	fx.sparks(at + Vector3(0.0, 0.45, 0.2), -d + Vector3.UP, 18, 0.9, tone)
+	fx.emit(26, at + Vector3(0.0, 0.4, 0.0), [Color(0.62, 0.42, 0.26), Color(0.40, 0.26, 0.18), Color(0.80, 0.60, 0.38)], {"spread": Vector3(0.4, 0.3, 0.1), "cone": 70.0, "speed": Vector2(1.5, 3.6), "fall": 8.0, "life": Vector2(0.5, 1.0), "size": Vector2(2, 4), "solid": 1.0, "floor": at.y})
+	_shake = 2.4
+	_shake_t = 0.0
+	await _freeze(0.05, gen)
+	if gen != _gen:
+		return
+	if int(e["hp"]) <= 0:
+		stage.break_barricade()
+		_blocked.erase(tile)
+		fx.dust(at, 20, 1.8)
+	await _wait(0.45, gen)
+	if gen == _gen:
+		await _recover(a, gen)
+
+
+# --- The commander ------------------------------------------------------------------------------------------
+
+## Low camera under the rose window: he raises the axe and the light turns to blood.
+func _announce(e: Dictionary, gen: int) -> void:
+	var v: Actor = actors[e["unit"]]
+	_leave_home()
+	_dark_to = 0.62
+	_night = Vector3(0.46, 0.17, 0.20)
+	_close_to = 0.55
+	duel.emit(v, null)
+	marks.focus = {v.id: true}
+	if not still:
+		stage.eye.smoothing = 5.5
+		stage.eye.frame({"at": v.position + Vector3(0.0, 1.15, 0.0), "ppm": 58.0, "yaw": -14.0, "pitch": 13.0})
+	banner.emit("奥義予告 ─ " + str(game.data.arts["boss_cleave_smash"]["name"]), "axe", true)
+	await _wait(0.55, gen)
+	if gen != _gen:
+		return
+	v.play("attack")
+	v.speed = 0.75
+	await _wait(maxf(0.1, (v.mark("hit") - 0.32) / 0.75), gen)
+	if gen != _gen:
+		return
+	v.speed = 0.0
+	v.shown_charge = true
+	fx.circle(v.position, Color(1.0, 0.20, 0.12), 3.0, 0.4, 0.8, 0.5, 0.15)
+	fx.pillar(v.position, Color(1.0, 0.24, 0.14), 0.7, 3.4, 1.4, 0.5, 0.9)
+	fx.motes(v.position, Color(1.0, 0.30, 0.18), 60, 0.7)
+	fx.glow(v.chest() + Vector3(0.0, 0.8, 0.3), Color(1.0, 0.20, 0.10), 3.2, 6.0, 0.25, 0.6, 0.6)
+	fx.halo(v.chest(), Color(1.0, 0.30, 0.18), 2.4, 0.6)
+	_shake = 2.0
+	_shake_t = 0.0
+	await _wait(0.95, gen)
+	if gen != _gen:
+		return
+	v.play("idle")
+	for cell: Vector2i in e["area"]:
+		fx.wave(ground.center(cell), Color(1.0, 0.26, 0.14), 0.7, 0.5)
+	await _wait(0.25, gen)
+
+
+func _ultimate(e: Dictionary, blows: Array, gen: int) -> void:
+	var v: Actor = actors[e["unit"]]
+	var mid: Vector3 = Vector3.ZERO
+	for cell: Vector2i in e["area"]:
+		mid += ground.center(cell)
+	mid /= float((e["area"] as Array).size())
+	_leave_home()
+	_dark_to = 0.72
+	_night = Vector3(0.42, 0.18, 0.22)
+	_close_to = 0.6
+	duel.emit(v, null)
+	marks.focus = {}
+	_turn(v, mid - v.position)
+	banner.emit(str(game.data.arts["boss_cleave_smash"]["name"]), "axe", true)
+	if not still:
+		stage.eye.smoothing = 7.0
+		stage.eye.frame({"at": (v.position + mid) * 0.5 + Vector3(0.0, 0.7, 0.0), "ppm": 56.0, "yaw": -22.0, "pitch": 26.0})
+	v.shown_charge = false
+	v.play("attack")
+	v.speed = 0.8
+	fx.circle(v.position, Color(1.0, 0.24, 0.12), 2.6, 0.3, 0.4, 0.3, 0.1)
+	fx.motes(v.position, Color(1.0, 0.36, 0.18), 50, 0.6)
+	fx.glow(v.chest() + Vector3(0.0, 0.8, 0.3), Color(1.0, 0.24, 0.10), 2.6, 5.0, 0.3, 0.3, 0.3)
+	var hold: float = v.mark("hit") - 0.18
+	await _wait(hold / 0.8, gen)
+	if gen != _gen:
+		return
+	v.speed = 0.0
+	_ghost = {"who": v, "tone": Color(1.0, 0.36, 0.22), "t": 0.0}
+	var near: Vector3 = _flat(mid - v.position) * 0.42
+	var ok: bool = await _animate(0.52, gen, func(k: float) -> void:
+		v.lift = _arc(k) * 2.2
+		v.shift = near * k
+		if k > 0.66:
+			v.speed = 1.0)
+	if not ok:
+		return
+	_ghost = {}
+	v.lift = 0.0
+	for cell: Vector2i in e["area"]:
+		var p: Vector3 = ground.center(cell)
+		_ground_burst_at(p, Color(1.0, 0.42, 0.18), 1.2)
+		fx.pillar(p, Color(1.0, 0.44, 0.18), 0.5, 2.8, 0.7, 0.6, 1.2)
+		fx.chips(p, 16, 1.6)
+	fx.glass(mid + Vector3(0.0, 0.5, 0.0), 60, 1.5)
+	fx.wave(mid, Color(1.0, 0.70, 0.40), 3.6, 0.6, 1.8)
+	fx.glow(mid + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.46, 0.18), 5.0, 6.5, 0.0, 0.12, 0.8)
+	_flash = 0.85
+	_rays = 1.0
+	_shake = 7.0
+	_shake_t = 0.0
+	var deaths: Array = []
+	var last: Dictionary = {}
+	for s: Dictionary in blows:
+		if s["kind"] != "strike":
+			deaths.append(s)
+			continue
+		var b: Actor = actors[s["target"]]
+		if bool(s["hit"]):
+			b.set_flash(Color(1, 1, 1, 0.95))
+			marks.pop(b, str(int(s["amount"])), "red", 0.0, 0, 1.4)
+			if str(s.get("break", "")) == "break":
+				b.shown_broken = true
+				marks.pop(b, "break", "red", 0.1, 1)
+			last[b] = float(s["hp"])
+		else:
+			marks.pop(b, "miss", "blue")
+	await _freeze(0.16, gen)
+	if gen != _gen:
+		return
+	var before: Dictionary = {}
+	for b: Actor in last:
+		before[b] = b.shown_hp
+	ok = await _animate(0.5, gen, func(k: float) -> void:
+		for b: Actor in last:
+			b.set_flash(Color(1.0, 0.85, 0.72, maxf(0.0, 0.9 - k * 2.4)))
+			b.shown_hp = lerpf(before[b], last[b], minf(1.0, k * 1.6))
+			b.shift = _flat(b.position - v.position) * 0.34 * sin(minf(1.0, k * 1.3) * PI))
+	if not ok:
+		return
+	for b: Actor in last:
+		b.shift = Vector3.ZERO
+		b.set_flash(Color(1, 1, 1, 0))
+	await _wait(0.35, gen)
+	if gen != _gen:
+		return
+	var back: Vector3 = v.shift
+	v.play("idle")
+	await _animate(0.26, gen, func(k: float) -> void:
+		v.shift = back * (1.0 - k)
+		v.lift = sin(k * PI) * 0.3)
+	if gen != _gen:
+		return
+	v.lift = 0.0
+	v.shift = Vector3.ZERO
+	for s: Dictionary in deaths:
+		await _fall(actors[s["unit"]], s["kind"] == "retreat", gen)
+		if gen != _gen:
+			return
+
+
+func _fall(v: Actor, retreat: bool, gen: int) -> void:
+	var tone: Color = Color(0.62, 0.84, 1.0) if v.team == "player" else Color(1.0, 0.60, 0.36)
+	if v.is_boss:
+		await _last_light(v, gen)
+		return
+	fx.motes(v.position, tone, 34, 0.3)
+	fx.glow(v.chest(), tone, 1.6, 2.6, 0.1, 0.2, 0.5)
+	if ground.wet(v.tile):
+		stage.ripple(v.position, 1.2)
+	var ok: bool = await _animate(0.62, gen, func(k: float) -> void:
+		v.set_dissolve(k)
+		v.set_flash(Color(tone, 0.55 * sin(minf(1.0, k * 2.0) * PI))))
+	if ok:
+		fx.glass(v.chest(), 14, 0.7) if not retreat else fx.petals(v.chest(), 14, Vector3(0.2, 0.3, 0.2))
+		v.alive = false
+		v.visible = false
+
+
+## The commander falls: time slows under the window, he breaks into its colours, and the evening light floods in.
+func _last_light(v: Actor, gen: int) -> void:
+	_leave_home()
+	duel.emit(v, null)
+	marks.focus = {}
+	_dark_to = 0.55
+	_night = NIGHT
+	_close_to = 0.4
+	if not still:
+		stage.eye.smoothing = 4.0
+		stage.eye.frame({"at": v.position + Vector3(0.0, 2.1, -0.4), "ppm": 40.0, "yaw": -13.0, "pitch": 9.0})
+	for i: int in range(4):
+		fx.halo(v.chest(), [Color(1.0, 0.5, 0.3), Color(0.5, 0.7, 1.0), Color(0.6, 1.0, 0.7), Color(1.0, 0.86, 0.5)][i], 1.0 + 0.5 * float(i), 0.5)
+		fx.glass(v.chest(), 18, 1.0)
+		v.set_flash(Color(1, 1, 1, 0.8))
+		_shake = 2.6
+		_shake_t = 0.0
+		await _wait(0.10, gen)
+		if gen != _gen:
+			return
+		v.set_flash(Color(1, 1, 1, 0.0))
+		await _wait(0.20, gen)
+		if gen != _gen:
+			return
+	fx.pillar(v.position, Color(1.0, 0.90, 0.66), 0.9, 7.0, 2.2, 0.2, 1.2)
+	fx.circle(v.position, Color(1.0, 0.86, 0.56), 4.2, 0.6, 1.4, 0.8, 1.0)
+	fx.glow(v.chest() + Vector3(0.0, 1.6, 0.4), Color(1.0, 0.84, 0.58), 3.2, 9.0, 0.3, 1.2, 1.4)
+	fx.glass(v.chest() + Vector3(0.0, 0.4, 0.0), 110, 1.7)
+	_flash = 0.9
+	_dark_to = 0.0
+	_close_to = 0.0
+	await _animate(1.1, gen, func(k: float) -> void: v.set_dissolve(k))
+	if gen != _gen:
+		return
+	v.alive = false
+	v.visible = false
+	for i: int in range(3):
+		fx.petals(v.position + Vector3(0.0, 3.4, 1.0), 60, Vector3(4.0, 1.6, 3.0))
+		await _wait(0.30, gen)
+		if gen != _gen:
+			return
+
+
+# --- Camera -------------------------------------------------------------------------------------------------
+
+## The free part of the screen decides whether the camera has to move at all.
+func _look_at(world: Vector3, gen: int, always: bool = false) -> void:
+	if not _home.is_empty():
+		return
+	var at: Vector2 = marks.spot(world)
+	var room: Rect2 = Rect2(Vector2.ZERO, marks.size).grow_individual(-marks.size.x * 0.24, -marks.size.y * 0.24, -marks.size.x * 0.24, -marks.size.y * 0.32)
+	if room.has_point(at) and not always:
+		return
+	stage.eye.smoothing = 7.0
+	stage.eye.look(world)
+	if not room.has_point(at):
+		await _wait(0.26, gen)
+
+
+func _leave_home() -> void:
+	if _home.is_empty():
+		_home = stage.eye.goal()
+
+
+## Push in on the two, turn a little so that they stand side by side, let the room fall into the dark.
+func _go_duel(a: Actor, b: Actor, grand: bool, gen: int) -> void:
+	var first: bool = marks.focus.is_empty()
+	_leave_home()
+	_night = NIGHT
+	_dark_to = 0.66 if grand else 0.42
+	_close_to = 0.62 if grand else 0.34
+	marks.focus = {a.id: true, b.id: true}
+	duel.emit(a, b)
+	if still:
+		return
+	var d: Vector3 = b.position - a.position
+	var gap: float = Vector2(d.x, d.z).length()
+	var line: float = absf(d.z) / maxf(0.01, absf(d.x) + absf(d.z))
+	var slant: float = signf(d.x * d.z)
+	var yaw: float = lerpf(-20.0, -42.0, line)
+	if absf(d.x) > 0.3 and absf(d.z) > 0.3:
+		yaw = -44.0 if slant < 0.0 else -12.0
+	var ppm: float = clampf(250.0 / maxf(gap + 1.6, 2.6), 40.0, 66.0)
+	stage.eye.smoothing = 8.5 if first else 10.0
+	stage.eye.frame({"at": (a.position + b.position) * 0.5 + Vector3(0.0, 0.52, 0.0), "ppm": ppm * (1.0 if grand else 0.94), "yaw": yaw, "pitch": 29.0 if grand else 31.0})
+	_face_on(a, b, yaw)
+	if first:
+		await _wait(0.36 if not grand else 0.42, gen)
+	else:
+		await _wait(0.06, gen)
+
+
+func _face_on(a: Actor, b: Actor, yaw: float) -> void:
+	var r: Vector3 = Vector3(cos(deg_to_rad(yaw)), 0.0, -sin(deg_to_rad(yaw)))
+	var across: float = (b.position - a.position).dot(r)
+	if absf(across) > 0.02:
+		a.facing_left = across < 0.0
+		b.facing_left = across > 0.0
+
+
+func _track(_a: Actor, _k: float) -> void:
+	pass
+
+
+func _go_home(gen: int) -> void:
+	if _home.is_empty():
+		return
+	_dark_to = 0.0
+	_close_to = 0.0
+	stage.eye.smoothing = 7.0
+	stage.eye.frame(_home)
+	_home = {}
+	marks.focus = {}
+	duel.emit(null, null)
+	await _wait(0.30, gen)
+
+
+# --- Clock --------------------------------------------------------------------------------------------------
+
+static func _flat(v: Vector3) -> Vector3:
+	var f: Vector3 = Vector3(v.x, 0.0, v.z)
+	return f.normalized() if f.length_squared() > 1e-6 else Vector3.RIGHT
+
+
+func _freeze(seconds: float, gen: int) -> void:
+	Engine.time_scale = 0.03
+	await get_tree().create_timer(seconds / pace, true, false, true).timeout
+	if gen == _gen:
+		Engine.time_scale = 1.0
+
+
+func _wait(seconds: float, gen: int) -> void:
+	var t: float = 0.0
+	while t < seconds and gen == _gen:
+		await get_tree().process_frame
+		t += get_process_delta_time() * _rate()
+
+
+func _animate(seconds: float, gen: int, step: Callable) -> bool:
+	var t: float = 0.0
+	while t < seconds:
+		await get_tree().process_frame
+		if gen != _gen:
+			return false
+		t += get_process_delta_time() * _rate()
+		step.call(clampf(t / seconds, 0.0, 1.0))
+	return true
+
+
+func _rate() -> float:
+	return pace * (1.35 if brisk else 1.0)
+
+
+func _process(delta: float) -> void:
+	var real: float = minf(delta / maxf(Engine.time_scale, 0.03), 0.05)
+	if absf(_dark - _dark_to) > 0.002:
+		_dark = lerpf(_dark, _dark_to, 1.0 - exp(-_dark_speed * real))
+		if absf(_dark - _dark_to) <= 0.002:
+			_dark = _dark_to
+		stage.set_dusk(Vector3.ONE.lerp(_night, _dark))
+	if _shake > 0.05:
+		_shake_t += real
+		var amp: float = _shake * exp(-_shake_t * 9.0)
+		stage.eye.shake = Vector2i(roundi(sin(_shake_t * 71.0) * amp), roundi(cos(_shake_t * 93.0) * amp))
+		if amp < 0.4:
+			_shake = 0.0
+			stage.eye.shake = Vector2i.ZERO
+		stage.eye.refresh()
+	_flash = maxf(0.0, _flash - real * 5.0)
+	_rays = maxf(0.0, _rays - real * 3.4)
+	_close = lerpf(_close, _close_to, 1.0 - exp(-7.0 * real))
+	screen.set_shader_parameter("flash", Color(1.0, 0.97, 0.90, _flash))
+	screen.set_shader_parameter("rays", _rays)
+	screen.set_shader_parameter("seed", floorf(_rays * 9.0))
+	screen.set_shader_parameter("close_in", _close)
+	if not _ghost.is_empty():
+		_ghost["t"] += delta
+		if _ghost["t"] > 0.045:
+			_ghost["t"] = 0.0
+			(_ghost["who"] as Actor).afterimage(_ghost["tone"], 0.26)
