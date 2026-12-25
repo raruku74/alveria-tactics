@@ -87,7 +87,7 @@ func close() -> void:
 
 
 func _face(b: Bust, who: Dictionary, right: bool) -> void:
-	var h: float = 640.0
+	var h: float = 584.0                          # hair stays below the terrain plates
 	if who["figure"].is_empty():
 		b.region = Rect2(0.0, 0.0, 1.0, 0.72)
 		b.size = Vector2(h * 683.0 / (1024.0 * 0.72), h)
