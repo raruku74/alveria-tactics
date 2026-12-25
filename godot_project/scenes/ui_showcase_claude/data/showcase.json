@@ -1,0 +1,970 @@
+{
+ "_note": "画面を満たすための見本。能力値・兵種・スキル名・台詞・地名は正式な設定ではない。初期6人の能力値と武器だけは data/units_ch01.json と weapons.json から読む。",
+ "deploy_max": 10,
+ "deployed": [
+  "elias",
+  "celia",
+  "bern",
+  "lutz",
+  "alma",
+  "therese"
+ ],
+ "heroes": {
+  "elias": {
+   "unit": "protag_sword",
+   "weapon": "iron_sword",
+   "accessory": "speed_ring",
+   "skills": [
+    "率先垂範",
+    "ロードの心得",
+    "近衛連携"
+   ]
+  },
+  "celia": {
+   "unit": "ally_lance",
+   "weapon": "iron_lance",
+   "accessory": "buckler",
+   "skills": [
+    "まっすぐな槍",
+    "ソルジャーの心得",
+    "隣接守備"
+   ]
+  },
+  "bern": {
+   "unit": "ally_armor_axe",
+   "weapon": "iron_axe",
+   "accessory": "iron_guard",
+   "skills": [
+    "鉄壁",
+    "アーマーの心得"
+   ]
+  },
+  "lutz": {
+   "unit": "ally_archer",
+   "weapon": "iron_bow",
+   "accessory": "speed_ring",
+   "skills": [
+    "鷹の目",
+    "アーチャーの心得"
+   ]
+  },
+  "alma": {
+   "unit": "ally_mage",
+   "weapon": "fire_tome",
+   "accessory": "ward_shield",
+   "skills": [
+    "書架の記憶",
+    "魔道士の心得",
+    "集中"
+   ]
+  },
+  "therese": {
+   "unit": "ally_cleric",
+   "weapon": "heal_staff",
+   "accessory": "renewal_ring",
+   "skills": [
+    "白百合の祈り",
+    "シスターの心得"
+   ]
+  }
+ },
+ "people": {
+  "finn": {
+   "job": "盗賊",
+   "stats": {
+    "hp": 23,
+    "str": 8,
+    "mag": 2,
+    "skl": 11,
+    "spd": 16,
+    "lck": 8,
+    "def": 4,
+    "res": 4,
+    "mov": 6
+   },
+   "kit": [
+    "iron_sword",
+    "shuriken"
+   ],
+   "accessory": "speed_ring",
+   "skills": [
+    "固有スキル",
+    "盗賊の心得",
+    "鍵開け",
+    "身かわし"
+   ]
+  },
+  "lieselotte": {
+   "job": "ペガサスナイト",
+   "stats": {
+    "hp": 24,
+    "str": 7,
+    "mag": 6,
+    "skl": 11,
+    "spd": 13,
+    "lck": 9,
+    "def": 5,
+    "res": 8,
+    "mov": 7
+   },
+   "kit": [
+    "iron_lance",
+    "javelin"
+   ],
+   "accessory": "sky_guard",
+   "skills": [
+    "固有スキル",
+    "ペガサスナイトの心得",
+    "一撃離脱",
+    "風読み"
+   ]
+  },
+  "milka": {
+   "job": "格闘士",
+   "stats": {
+    "hp": 30,
+    "str": 11,
+    "mag": 0,
+    "skl": 11,
+    "spd": 13,
+    "lck": 5,
+    "def": 8,
+    "res": 3,
+    "mov": 5
+   },
+   "kit": [
+    "gauntlets"
+   ],
+   "accessory": "speed_ring",
+   "skills": [
+    "固有スキル",
+    "格闘士の心得",
+    "間合い",
+    "気迫"
+   ]
+  },
+  "vittorio": {
+   "job": "城塞弩兵",
+   "stats": {
+    "hp": 30,
+    "str": 13,
+    "mag": 0,
+    "skl": 8,
+    "spd": 7,
+    "lck": 5,
+    "def": 10,
+    "res": 4,
+    "mov": 4
+   },
+   "kit": [
+    "piercing_crossbow",
+    "iron_bow"
+   ],
+   "accessory": "iron_guard",
+   "skills": [
+    "固有スキル",
+    "城塞弩兵の心得",
+    "据え撃ち",
+    "高所慣れ"
+   ]
+  },
+  "arnaud": {
+   "job": "ソシアルナイト",
+   "stats": {
+    "hp": 28,
+    "str": 8,
+    "mag": 2,
+    "skl": 10,
+    "spd": 10,
+    "lck": 8,
+    "def": 8,
+    "res": 2,
+    "mov": 7
+   },
+   "kit": [
+    "iron_lance",
+    "iron_sword",
+    "javelin"
+   ],
+   "accessory": "buckler",
+   "skills": [
+    "固有スキル",
+    "ソシアルナイトの心得",
+    "突撃",
+    "先導"
+   ]
+  },
+  "viola": {
+   "job": "ダークマージ",
+   "stats": {
+    "hp": 24,
+    "str": 2,
+    "mag": 11,
+    "skl": 11,
+    "spd": 9,
+    "lck": 3,
+    "def": 5,
+    "res": 9,
+    "mov": 5
+   },
+   "kit": [
+    "dark_tome"
+   ],
+   "accessory": "ward_shield",
+   "skills": [
+    "固有スキル",
+    "ダークマージの心得",
+    "呪縛",
+    "静観"
+   ]
+  },
+  "namira": {
+   "job": "シスター",
+   "stats": {
+    "hp": 20,
+    "str": 3,
+    "mag": 10,
+    "skl": 8,
+    "spd": 11,
+    "lck": 10,
+    "def": 2,
+    "res": 12,
+    "mov": 5
+   },
+   "kit": [
+    "heal_staff",
+    "light_tome"
+   ],
+   "accessory": "renewal_ring",
+   "skills": [
+    "固有スキル",
+    "シスターの心得",
+    "薬草学",
+    "祈り"
+   ]
+  },
+  "oswin": {
+   "job": "ソルジャー",
+   "stats": {
+    "hp": 31,
+    "str": 10,
+    "mag": 2,
+    "skl": 11,
+    "spd": 9,
+    "lck": 7,
+    "def": 10,
+    "res": 3,
+    "mov": 5
+   },
+   "kit": [
+    "steel_lance",
+    "javelin"
+   ],
+   "accessory": "buckler",
+   "skills": [
+    "固有スキル",
+    "ソルジャーの心得",
+    "橋守り",
+    "不屈"
+   ]
+  },
+  "chikage": {
+   "job": "忍び",
+   "stats": {
+    "hp": 25,
+    "str": 8,
+    "mag": 3,
+    "skl": 14,
+    "spd": 15,
+    "lck": 5,
+    "def": 6,
+    "res": 6,
+    "mov": 6
+   },
+   "kit": [
+    "shuriken",
+    "iron_sword"
+   ],
+   "accessory": "speed_ring",
+   "skills": [
+    "固有スキル",
+    "忍びの心得",
+    "影走り",
+    "急所狙い"
+   ]
+  },
+  "silas": {
+   "job": "僧侶",
+   "stats": {
+    "hp": 22,
+    "str": 4,
+    "mag": 10,
+    "skl": 9,
+    "spd": 9,
+    "lck": 9,
+    "def": 3,
+    "res": 13,
+    "mov": 5
+   },
+   "kit": [
+    "physic_staff",
+    "light_tome"
+   ],
+   "accessory": "renewal_ring",
+   "skills": [
+    "固有スキル",
+    "僧侶の心得",
+    "森の声",
+    "祈り"
+   ]
+  },
+  "irena": {
+   "job": "傭兵",
+   "stats": {
+    "hp": 29,
+    "str": 9,
+    "mag": 2,
+    "skl": 12,
+    "spd": 11,
+    "lck": 7,
+    "def": 7,
+    "res": 3,
+    "mov": 5
+   },
+   "kit": [
+    "brave_sword",
+    "iron_sword"
+   ],
+   "accessory": "buckler",
+   "skills": [
+    "固有スキル",
+    "傭兵の心得",
+    "連戦",
+    "間合い"
+   ]
+  },
+  "laila": {
+   "job": "踊り子",
+   "stats": {
+    "hp": 22,
+    "str": 5,
+    "mag": 3,
+    "skl": 10,
+    "spd": 13,
+    "lck": 10,
+    "def": 4,
+    "res": 6,
+    "mov": 5
+   },
+   "kit": [
+    "training_sword"
+   ],
+   "accessory": "miracle_ring",
+   "skills": [
+    "固有スキル",
+    "踊り子の心得",
+    "鼓舞",
+    "身かわし"
+   ]
+  },
+  "cassian": {
+   "job": "大盾兵",
+   "stats": {
+    "hp": 33,
+    "str": 12,
+    "mag": 0,
+    "skl": 7,
+    "spd": 6,
+    "lck": 5,
+    "def": 14,
+    "res": 5,
+    "mov": 4
+   },
+   "kit": [
+    "iron_lance"
+   ],
+   "accessory": "iron_guard",
+   "skills": [
+    "固有スキル",
+    "大盾兵の心得",
+    "大盾",
+    "不屈"
+   ]
+  },
+  "marta": {
+   "job": "海賊",
+   "stats": {
+    "hp": 31,
+    "str": 11,
+    "mag": 1,
+    "skl": 8,
+    "spd": 10,
+    "lck": 7,
+    "def": 6,
+    "res": 1,
+    "mov": 5
+   },
+   "kit": [
+    "steel_axe",
+    "hand_axe"
+   ],
+   "accessory": "buckler",
+   "skills": [
+    "固有スキル",
+    "海賊の心得",
+    "水辺慣れ",
+    "気迫"
+   ]
+  },
+  "else": {
+   "job": "アーチャー",
+   "stats": {
+    "hp": 26,
+    "str": 9,
+    "mag": 0,
+    "skl": 14,
+    "spd": 11,
+    "lck": 5,
+    "def": 7,
+    "res": 4,
+    "mov": 5
+   },
+   "kit": [
+    "iron_bow",
+    "longbow"
+   ],
+   "accessory": "speed_ring",
+   "skills": [
+    "固有スキル",
+    "アーチャーの心得",
+    "雪道慣れ",
+    "狙い澄まし"
+   ]
+  },
+  "leonhard": {
+   "job": "剣士",
+   "stats": {
+    "hp": 26,
+    "str": 10,
+    "mag": 3,
+    "skl": 12,
+    "spd": 15,
+    "lck": 7,
+    "def": 5,
+    "res": 6,
+    "mov": 5
+   },
+   "kit": [
+    "armorslayer",
+    "iron_sword"
+   ],
+   "accessory": "miracle_ring",
+   "skills": [
+    "固有スキル",
+    "剣士の心得",
+    "剣の誇り",
+    "見切り"
+   ]
+  },
+  "einar": {
+   "job": "工兵",
+   "stats": {
+    "hp": 29,
+    "str": 9,
+    "mag": 2,
+    "skl": 11,
+    "spd": 7,
+    "lck": 9,
+    "def": 8,
+    "res": 2,
+    "mov": 5
+   },
+   "kit": [
+    "iron_axe",
+    "hand_axe"
+   ],
+   "accessory": "buckler",
+   "skills": [
+    "固有スキル",
+    "工兵の心得",
+    "野戦修理",
+    "測量"
+   ]
+  },
+  "ganzorig": {
+   "job": "軽騎兵",
+   "stats": {
+    "hp": 27,
+    "str": 9,
+    "mag": 1,
+    "skl": 13,
+    "spd": 13,
+    "lck": 6,
+    "def": 7,
+    "res": 4,
+    "mov": 8
+   },
+   "kit": [
+    "iron_bow",
+    "iron_sword"
+   ],
+   "accessory": "steed_guard",
+   "skills": [
+    "固有スキル",
+    "軽騎兵の心得",
+    "草原の風",
+    "騎射"
+   ]
+  },
+  "rosalinde": {
+   "job": "僧侶",
+   "stats": {
+    "hp": 22,
+    "str": 4,
+    "mag": 10,
+    "skl": 9,
+    "spd": 9,
+    "lck": 9,
+    "def": 3,
+    "res": 13,
+    "mov": 5
+   },
+   "kit": [
+    "heal_staff",
+    "physic_staff",
+    "freeze_staff"
+   ],
+   "accessory": "renewal_ring",
+   "skills": [
+    "固有スキル",
+    "僧侶の心得",
+    "薬草学",
+    "年の功"
+   ]
+  },
+  "satsuki": {
+   "job": "薙刀武者",
+   "stats": {
+    "hp": 26,
+    "str": 8,
+    "mag": 4,
+    "skl": 12,
+    "spd": 11,
+    "lck": 9,
+    "def": 7,
+    "res": 5,
+    "mov": 5
+   },
+   "kit": [
+    "naginata"
+   ],
+   "accessory": "buckler",
+   "skills": [
+    "固有スキル",
+    "薙刀武者の心得",
+    "花の構え",
+    "間合い"
+   ]
+  },
+  "farid": {
+   "job": "傭兵",
+   "stats": {
+    "hp": 30,
+    "str": 10,
+    "mag": 0,
+    "skl": 13,
+    "spd": 12,
+    "lck": 5,
+    "def": 8,
+    "res": 4,
+    "mov": 5
+   },
+   "kit": [
+    "iron_sword",
+    "armorslayer"
+   ],
+   "accessory": "speed_ring",
+   "skills": [
+    "固有スキル",
+    "傭兵の心得",
+    "砂漠慣れ",
+    "商談"
+   ]
+  },
+  "octavia": {
+   "job": "魔道士",
+   "stats": {
+    "hp": 21,
+    "str": 3,
+    "mag": 12,
+    "skl": 10,
+    "spd": 12,
+    "lck": 6,
+    "def": 2,
+    "res": 10,
+    "mov": 5
+   },
+   "kit": [
+    "thunder_tome",
+    "wind_tome"
+   ],
+   "accessory": "ward_shield",
+   "skills": [
+    "固有スキル",
+    "魔道士の心得",
+    "研究熱心",
+    "集中"
+   ]
+  },
+  "miriam": {
+   "job": "魔道士",
+   "stats": {
+    "hp": 22,
+    "str": 1,
+    "mag": 13,
+    "skl": 11,
+    "spd": 10,
+    "lck": 7,
+    "def": 3,
+    "res": 8,
+    "mov": 5
+   },
+   "kit": [
+    "fire_tome",
+    "light_tome"
+   ],
+   "accessory": "ward_shield",
+   "skills": [
+    "固有スキル",
+    "魔道士の心得",
+    "星読み",
+    "集中"
+   ]
+  },
+  "rocco": {
+   "job": "戦士",
+   "stats": {
+    "hp": 34,
+    "str": 13,
+    "mag": 0,
+    "skl": 10,
+    "spd": 9,
+    "lck": 5,
+    "def": 8,
+    "res": 2,
+    "mov": 5
+   },
+   "kit": [
+    "iron_axe",
+    "hand_axe"
+   ],
+   "accessory": "buckler",
+   "skills": [
+    "固有スキル",
+    "戦士の心得",
+    "力自慢",
+    "綱さばき"
+   ]
+  },
+  "sakunosuke": {
+   "job": "侍",
+   "stats": {
+    "hp": 26,
+    "str": 11,
+    "mag": 2,
+    "skl": 12,
+    "spd": 14,
+    "lck": 6,
+    "def": 5,
+    "res": 5,
+    "mov": 5
+   },
+   "kit": [
+    "katana"
+   ],
+   "accessory": "miracle_ring",
+   "skills": [
+    "固有スキル",
+    "侍の心得",
+    "居合",
+    "見切り"
+   ]
+  },
+  "saran": {
+   "job": "軽騎兵",
+   "stats": {
+    "hp": 26,
+    "str": 8,
+    "mag": 3,
+    "skl": 12,
+    "spd": 12,
+    "lck": 8,
+    "def": 6,
+    "res": 3,
+    "mov": 8
+   },
+   "kit": [
+    "yumi",
+    "iron_sword"
+   ],
+   "accessory": "steed_guard",
+   "skills": [
+    "固有スキル",
+    "軽騎兵の心得",
+    "草原の風",
+    "騎射"
+   ]
+  }
+ },
+ "talks": [
+  {
+   "place": "水聖堂　西の回廊",
+   "left": "celia",
+   "right": "elias",
+   "lines": [
+    [
+     "celia",
+     "serious",
+     "default",
+     "見張りの交代が済みました。\n今のところ、祭壇側に動きはありません。"
+    ],
+    [
+     "elias",
+     "default",
+     "serious",
+     "ありがとう、セリア。\n水かさはどうだった？"
+    ],
+    [
+     "celia",
+     "worried",
+     "serious",
+     "昼より上がっています。\n浅瀬を渡るなら、日が沈みきる前がよさそうです。"
+    ],
+    [
+     "elias",
+     "serious",
+     "worried",
+     "なら、正面の参道は囮にしよう。\n本隊は石棺づたいに東の高台へ回る。"
+    ],
+    [
+     "celia",
+     "serious",
+     "serious",
+     "……先頭は、私に行かせてください。\n足場の悪い場所には慣れています。"
+    ],
+    [
+     "elias",
+     "smile",
+     "serious",
+     "頼りにしてる。\nただし、無茶だけはしないこと。"
+    ],
+    [
+     "celia",
+     "blush",
+     "smile",
+     "そ、それは隊長のほうこそ、です。"
+    ]
+   ]
+  },
+  {
+   "place": "桟橋の野営",
+   "left": "lutz",
+   "right": "bern",
+   "lines": [
+    [
+     "bern",
+     "laugh",
+     "default",
+     "はっはっは！　矢が一本も減っとらんじゃないか。\n今日は楽をしたな、ルッツ。"
+    ],
+    [
+     "lutz",
+     "flustered",
+     "laugh",
+     "減らさずに済ませたんですよ。\nこれでも、当てる的は選んでるんです。"
+    ],
+    [
+     "bern",
+     "serious",
+     "default",
+     "ほう。なら次は、弩を構えたやつから頼む。\n重い鎧に、あれはよく刺さる。"
+    ],
+    [
+     "lutz",
+     "serious",
+     "serious",
+     "了解です。\n高い所さえもらえれば、先に黙らせます。"
+    ],
+    [
+     "bern",
+     "default",
+     "smile",
+     "その目があるうちは、わしも前だけ見ておれるわ。"
+    ]
+   ]
+  },
+  {
+   "place": "水聖堂　書架の間",
+   "left": "therese",
+   "right": "alma",
+   "lines": [
+    [
+     "alma",
+     "excited",
+     "default",
+     "見てください、この頁！\n薔薇窓の配置図です。まだ残っていたなんて。"
+    ],
+    [
+     "therese",
+     "default",
+     "excited",
+     "ふふ。濡れないように、布で包みましょうね。"
+    ],
+    [
+     "alma",
+     "serious",
+     "default",
+     "……夕日の差す向きまで記されています。\n昔の人は、光で時刻を知ったのかも。"
+    ],
+    [
+     "therese",
+     "blush",
+     "smile",
+     "すてきですね。\nでも、続きは手当てが済んでからですよ？"
+    ]
+   ]
+  }
+ ],
+ "chart": {
+  "number": "第一章",
+  "title": "落日の水聖堂",
+  "focus": [
+   0.455,
+   0.475
+  ],
+  "zoom": 1.86,
+  "places": [
+   {
+    "at": [
+     0.418,
+     0.3
+    ],
+    "name": "宿営地",
+    "kind": "camp",
+    "side": -1
+   },
+   {
+    "at": [
+     0.362,
+     0.478
+    ],
+    "name": "川べりの渡し場",
+    "kind": "stop",
+    "side": -1
+   },
+   {
+    "at": [
+     0.474,
+     0.602
+    ],
+    "name": "水聖堂",
+    "kind": "goal",
+    "side": 1
+   }
+  ],
+  "routes": [
+   {
+    "team": "ally",
+    "leg": 0,
+    "path": [
+     [
+      0.418,
+      0.3
+     ],
+     [
+      0.432,
+      0.345
+     ],
+     [
+      0.424,
+      0.398
+     ],
+     [
+      0.385,
+      0.436
+     ],
+     [
+      0.362,
+      0.478
+     ]
+    ]
+   },
+   {
+    "team": "ally",
+    "leg": 1,
+    "path": [
+     [
+      0.362,
+      0.478
+     ],
+     [
+      0.372,
+      0.523
+     ],
+     [
+      0.408,
+      0.549
+     ],
+     [
+      0.44,
+      0.565
+     ],
+     [
+      0.462,
+      0.59
+     ]
+    ]
+   },
+   {
+    "team": "foe",
+    "leg": 2,
+    "path": [
+     [
+      0.64,
+      0.42
+     ],
+     [
+      0.61,
+      0.47
+     ],
+     [
+      0.56,
+      0.505
+     ],
+     [
+      0.52,
+      0.545
+     ],
+     [
+      0.492,
+      0.588
+     ]
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "leg": 0,
+    "text": "宿営地を発った一行は、川に沿って南へ下る。\n夕暮れまでに渡し場へ着かねばならない。"
+   },
+   {
+    "leg": 1,
+    "text": "渡し場の先は、増水した湖。\n半ば沈んだ水聖堂へ、小舟で近づく。"
+   },
+   {
+    "leg": 2,
+    "text": "だが、祭壇にはすでに帝国の旗が立っていた。\n日没まで、あとわずか――。"
+   }
+  ]
+ }
+}
