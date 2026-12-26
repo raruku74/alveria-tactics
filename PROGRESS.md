@@ -73,6 +73,15 @@ Last Updated: `2026-12-23`
   - GTX 960, 1920x1061, uncapped, all 17 units and danger area shown: 8.3-9.4 ms (106-121 fps, p99 12.1 ms), Low-Spec 3.5-3.7 ms (270-289 fps, p99 5.7 ms)
   - Screenshots: `docs/screenshots/ch01_battle/`. Known limits: **not yet run on the Galaxy S26 Ultra**; no sound; the panel on the right shows the new HP before the animation ends; units on neighbouring tiles overlap in the closest formations
 
+- [x] **真・第1章 縦貫統合デモ (`godot_project/scenes/ch01_playable_hd2d/`, `2026-12-27`, awaiting Director review)** — guide: [README](godot_project/scenes/ch01_playable_hd2d/README.md)
+  - One playable loop: old map → talk → camp (32 roster, weapon choice carried into battle) → native HD-2D battle (forecast, action order, danger range, 3 rewinds, auto-suspend) → victory/defeat → camp. Gear menu: 1080p/900p/720p, 60/120 fps, light mode, pace, music/SE volume
+  - Official animations for all 6 heroes and 9 imperial classes, Sound Pack v3 (scene-local manager, `loop_offset`), official fonts. Android-safe path used on phones and with `--mobile-test`; no depth/screen texture anywhere. `scripts/core/`, `data/`, `tests/`, older scenes and `project.godot` untouched
+  - Launch: `Godot_v4.8-stable_win64.exe --path godot_project res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn`
+  - Verified on PC: `run_tests.gd` 47 cases / 1,989 checks / 0 failures; full runs with real mouse + touch events to victory at 1920×1080 and 1872×864 (`--mobile-test`), 0 errors, 0 wrong tiles; defeat, rewind and resume after closing
+  - GTX 960, 1920×1080, no VSync, battle: normal 82.1 fps (p99 13.72 ms, max 15.13), light 108.4 fps (max 20.53), `--mobile-test` 900p 118.3 fps (max 20.06), both 137.8 fps (max 18.44)
+  - Not verified: real Galaxy S26 Ultra (picture, speed, heat, sound delay); loudness and loop seams by ear. Level-up sound is wired but the rules have no XP yet. Audio, fonts and most portraits/sprites it reads are still untracked in Git
+  - Screenshots: `docs/screenshots/ch01_playable_hd2d/`
+
 ### Next Up (Phase 0 Remaining)
 - [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra
 - [ ] Connect GitHub Private repo remote (`origin`) and push `main`

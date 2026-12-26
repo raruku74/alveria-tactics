@@ -1,0 +1,301 @@
+{
+ "map": "res://scenes/ch01_playable_hd2d/field/data/map_drowned_cathedral.json",
+ "seed": 63127,
+ "version": 1,
+ "balance": "provisional",
+ "rewards": {
+  "choir_reward": "armorslayer"
+ },
+ "squads": {
+  "squad_a": "参道の前衛",
+  "squad_b": "階の守備隊",
+  "high_west": "足場の見張り",
+  "high_east": "回廊の見張り",
+  "boss_guard": "近衛隊"
+ },
+ "units": {
+  "protag_sword": {
+   "gender": "M",
+   "stats": {
+    "hp": 30,
+    "str": 10,
+    "mag": 2,
+    "skl": 12,
+    "spd": 14,
+    "lck": 9,
+    "def": 7,
+    "res": 5,
+    "mov": 5
+   },
+   "ranks": {
+    "sword": "C"
+   },
+   "arts": [
+    "heavy_slash"
+   ]
+  },
+  "ally_lance": {
+   "gender": "F",
+   "stats": {
+    "hp": 29,
+    "str": 10,
+    "mag": 1,
+    "skl": 11,
+    "spd": 12,
+    "lck": 7,
+    "def": 8,
+    "res": 4,
+    "mov": 5
+   },
+   "ranks": {
+    "lance": "C"
+   },
+   "extra_items": [
+    "javelin"
+   ],
+   "arts": [
+    "thrust"
+   ]
+  },
+  "ally_armor_axe": {
+   "gender": "M",
+   "stats": {
+    "hp": 35,
+    "str": 12,
+    "mag": 0,
+    "skl": 9,
+    "spd": 7,
+    "lck": 5,
+    "def": 14,
+    "res": 2,
+    "mov": 4
+   },
+   "ranks": {
+    "axe": "C"
+   },
+   "extra_items": [
+    "hand_axe"
+   ],
+   "arts": [
+    "smash"
+   ]
+  },
+  "ally_archer": {
+   "gender": "M",
+   "stats": {
+    "hp": 26,
+    "str": 10,
+    "mag": 1,
+    "skl": 13,
+    "spd": 12,
+    "lck": 6,
+    "def": 6,
+    "res": 4,
+    "mov": 5
+   },
+   "ranks": {
+    "bow": "D"
+   },
+   "arts": [
+    "aim"
+   ]
+  },
+  "ally_mage": {
+   "gender": "F",
+   "stats": {
+    "hp": 23,
+    "str": 3,
+    "mag": 10,
+    "skl": 11,
+    "spd": 11,
+    "lck": 7,
+    "def": 3,
+    "res": 8,
+    "mov": 5
+   },
+   "ranks": {
+    "fire": "D",
+    "wind": "D",
+    "thunder": "D"
+   },
+   "extra_items": [
+    "wind_tome",
+    "thunder_tome"
+   ]
+  },
+  "ally_cleric": {
+   "gender": "F",
+   "stats": {
+    "hp": 24,
+    "str": 3,
+    "mag": 9,
+    "skl": 9,
+    "spd": 10,
+    "lck": 10,
+    "def": 4,
+    "res": 10,
+    "mov": 5
+   },
+   "ranks": {
+    "staff": "D"
+   }
+  },
+  "e_a1_axe": {
+   "stats": {
+    "hp": 25,
+    "str": 9,
+    "mag": 0,
+    "skl": 7,
+    "spd": 10,
+    "lck": 2,
+    "def": 5,
+    "res": 1,
+    "mov": 4
+   }
+  },
+  "e_a2_sword": {
+   "stats": {
+    "hp": 22,
+    "str": 7,
+    "mag": 0,
+    "skl": 10,
+    "spd": 13,
+    "lck": 4,
+    "def": 4,
+    "res": 3,
+    "mov": 4
+   }
+  },
+  "e_a3_lance": {
+   "stats": {
+    "hp": 26,
+    "str": 9,
+    "mag": 1,
+    "skl": 9,
+    "spd": 11,
+    "lck": 4,
+    "def": 7,
+    "res": 3,
+    "mov": 4
+   }
+  },
+  "e_b1_armor": {
+   "stats": {
+    "hp": 31,
+    "str": 11,
+    "mag": 0,
+    "skl": 8,
+    "spd": 6,
+    "lck": 3,
+    "def": 13,
+    "res": 2,
+    "mov": 3
+   }
+  },
+  "e_b2_sword": {
+   "stats": {
+    "hp": 25,
+    "str": 9,
+    "mag": 0,
+    "skl": 10,
+    "spd": 13,
+    "lck": 4,
+    "def": 6,
+    "res": 3,
+    "mov": 4
+   }
+  },
+  "e_b3_axe": {
+   "stats": {
+    "hp": 27,
+    "str": 10,
+    "mag": 0,
+    "skl": 9,
+    "spd": 11,
+    "lck": 3,
+    "def": 6,
+    "res": 2,
+    "mov": 4
+   }
+  },
+  "e_h1_archer": {
+   "stats": {
+    "hp": 23,
+    "str": 9,
+    "mag": 1,
+    "skl": 11,
+    "spd": 11,
+    "lck": 4,
+    "def": 5,
+    "res": 3,
+    "mov": 4
+   },
+   "leash": 0
+  },
+  "e_h2_mage": {
+   "stats": {
+    "hp": 22,
+    "str": 2,
+    "mag": 9,
+    "skl": 10,
+    "spd": 10,
+    "lck": 4,
+    "def": 3,
+    "res": 7,
+    "mov": 4
+   },
+   "leash": 0
+  },
+  "e_g1_lance": {
+   "stats": {
+    "hp": 29,
+    "str": 11,
+    "mag": 1,
+    "skl": 10,
+    "spd": 12,
+    "lck": 4,
+    "def": 8,
+    "res": 4,
+    "mov": 4
+   },
+   "leash": 1,
+   "arts": [
+    "thrust"
+   ],
+   "art_uses": {
+    "thrust": 2
+   }
+  },
+  "e_g2_cleric": {
+   "stats": {
+    "hp": 22,
+    "str": 2,
+    "mag": 6,
+    "skl": 8,
+    "spd": 9,
+    "lck": 3,
+    "def": 4,
+    "res": 8,
+    "mov": 4
+   },
+   "leash": 2
+  },
+  "ch01_boss": {
+   "stats": {
+    "hp": 42,
+    "str": 12,
+    "mag": 2,
+    "skl": 11,
+    "spd": 11,
+    "lck": 5,
+    "def": 10,
+    "res": 5,
+    "mov": 4
+   },
+   "leash": 0,
+   "art_uses": {
+    "boss_cleave_smash": 3
+   }
+  }
+ }
+}
