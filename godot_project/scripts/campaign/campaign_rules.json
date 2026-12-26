@@ -1,0 +1,24 @@
+{
+	"level_cap": 50,
+	"exp_per_level": 100,
+	"last_promotion_level": {"2": 20},
+	"floor_margin": 2,
+	"cap_modifier_min": -2,
+	"cap_modifier_max": 3,
+	"tier_rank_caps": {"0": "B", "1": "B", "2": "A", "3": "S"},
+	"rank_thresholds": {"E": 0, "D": 20, "C": 60, "B": 130, "A": 250, "S": 430},
+	"exclusive_families": [["light", "dark"]],
+	"aptitude_percent": 115,
+	"action_points": {"hit": 2, "counter": 2, "follow_up": 1, "miss": 1, "kill": 1, "art": 1, "staff": 3},
+	"free_slots": 3,
+	"max_items": 5,
+	"limited_stock": 1,
+	"repair_cost": 5000,
+	"support_radius": 3,
+	"support": {
+		"C": {"points": 30, "adjacent": {"hit": 5}, "range": {"hit": 2}},
+		"B": {"points": 70, "adjacent": {"hit": 7, "avoid": 5}, "range": {"hit": 4, "avoid": 2}},
+		"A": {"points": 120, "adjacent": {"hit": 10, "avoid": 7}, "range": {"hit": 5, "avoid": 4}},
+		"S": {"points": 180, "adjacent": {"hit": 10, "avoid": 10, "crit": 5}, "range": {"hit": 5, "avoid": 5, "crit": 2}}
+	}
+}
