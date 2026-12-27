@@ -91,6 +91,15 @@ Last Updated: `2026-12-23`
   - 未確認：Galaxy S26 Ultra 実機。成長率・経験値・所持金・報酬・品揃えは仮の数値。スキル効果と転職後のドット絵は未対応
   - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 23〜31
 
+- [x] **第1章 縦貫デモの UX 仕上げ：ユニット詳細・新商店・成長方式の移設 (`godot_project/scenes/ch01_playable_hd2d/`, `2026-12-27`, 監督の試遊待ち)** — guide: [README](godot_project/scenes/ch01_playable_hd2d/README.md)
+  - 戦闘：情報帯か「詳細」（I / X）で敵味方のユニット詳細シート。前後切り替え、味方の成長率タブ、敵将の盾と予告技
+  - 商店：お届け先（6人＋輸送隊）、種類の絞り込み、縦スクロール一覧、装備後の比較。仲間へ直接購入し、満杯・道具・離脱時は事前に案内して輸送隊へ送る
+  - 成長方式：拠点メニューから外し、新しい記録の古地図で選択。成長率は部隊編成と詳細シートで確認
+  - Launch: `Godot_v4.8-stable_win64.exe --path godot_project res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn`
+  - 検証：回帰 47/1,989 と 20/1,648、実入力の通し 1920×1080（17,591）と 1872×864 `--mobile-test`（17,567）、敗北・中断再開・記録消去と固定成長を両サイズ、すべて失敗0・エラー0。平均 81.4 fps / 115.7 fps、16.7ms超 0（GTX 960）
+  - 未確認：Galaxy S26 Ultra 実機（スマホの結果は PC での模擬）。今回の変更を入れた APK は未作成
+  - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 32〜44
+
 ### Next Up (Phase 0 Remaining)
 - [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra
 - [ ] Connect GitHub Private repo remote (`origin`) and push `main`

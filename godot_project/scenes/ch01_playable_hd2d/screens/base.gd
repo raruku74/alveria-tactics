@@ -10,11 +10,13 @@ const Safe := preload("res://scenes/ch01_playable_hd2d/kit/safe.gd")
 const Cast := preload("res://scenes/ch01_playable_hd2d/kit/cast.gd")
 const Bust := preload("res://scenes/ch01_playable_hd2d/kit/bust.gd")
 const Depot := preload("res://scenes/ch01_playable_hd2d/screens/depot.gd")
+const Shop := preload("res://scenes/ch01_playable_hd2d/screens/shop.gd")
+const Dossier := preload("res://scenes/ch01_playable_hd2d/screens/unit_sheet.gd")
 const PLACE: Texture2D = preload("res://scenes/ch01_playable_hd2d/art/camp.res")
 const DATA: String = "res://data/"
 const COLS: int = 4
 const PITCH: float = 113.0
-const MENU: Array = [["roster", "部隊編成", "helm"], ["gear", "装備", "sword"], ["skill", "スキル", "star"], ["shop", "商店", "bag"], ["convoy", "輸送隊", "boot"], ["class", "転職", "crown"], ["talk", "支援会話", "talk"], ["growth", "成長方式", "up"], ["chart", "戦況図", "map"], ["battle", "出撃", "flag"]]
+const MENU: Array = [["roster", "部隊編成", "helm"], ["gear", "装備", "sword"], ["skill", "スキル", "star"], ["shop", "商店", "bag"], ["convoy", "輸送隊", "boot"], ["class", "転職", "crown"], ["talk", "支援会話", "talk"], ["chart", "戦況図", "map"], ["battle", "出撃", "flag"]]
 const STATS: Array = [["str", "力"], ["mag", "魔力"], ["skl", "技"], ["spd", "速さ"], ["lck", "幸運"], ["def", "守備"], ["res", "魔防"], ["mov", "移動"]]
 
 var link: RefCounted                     ## kit/link.gd: the six as the campaign knows them
@@ -24,7 +26,10 @@ var chosen: String = "elias"
 var mode: String = "roster"
 var row: int = -1
 var deployed: Array = []
-var depot: Depot = Depot.new()          ## shop, convoy, classes, growth
+var depot: Depot = Depot.new()          ## convoy and classes
+var shop: Shop = Shop.new()             ## has the whole width: the wall of faces steps aside
+var rates: bool = false                 ## the overview shows how the person grows
+var grow: Tap
 var menu: Dictionary = {}
 var cells: Dictionary = {}
 var rows: Array[Tap] = []
@@ -69,7 +74,7 @@ func _ready() -> void:
 	bust.set_rim(Color(1.0, 0.66, 0.38, 0.55), Vector2(-1.0, -0.6))
 	add_child(_front)
 	for m: Array in MENU:
-		var b: Tap = Tap.make(Tap.Look.MENU if m[0] != "battle" else Tap.Look.GOLD, m[1], m[2], 38 if m[0] in ["roster", "battle"] else 28)
+		var b: Tap = Tap.make(Tap.Look.MENU if m[0] != "battle" else Tap.Look.GOLD, m[1], m[2], 38 if m[0] in ["roster", "chart", "battle"] else 28)
 		b.pressed.connect(press.bind(m[0]))
 		add_child(b)
 		menu[m[0]] = b
@@ -97,12 +102,20 @@ func _ready() -> void:
 	wield.pressed.connect(take_up)
 	store = Tap.make(Tap.Look.PLAIN, "預ける", "bag", 28)
 	store.pressed.connect(put_away)
-	for b: Tap in [face_prev, face_next, deploy, wield, store]:
+	grow = Tap.make(Tap.Look.PLAIN, "成長率を見る", "up", 32)
+	grow.name = "Rates"
+	grow.voice = "ui_cursor_move"
+	grow.pressed.connect(func() -> void: show_rates(not rates))
+	for b: Tap in [face_prev, face_next, deploy, wield, store, grow]:
 		add_child(b)
 	depot.base = self
 	depot.link = link
 	depot.changed.connect(refresh)
 	add_child(depot)
+	shop.base = self
+	shop.link = link
+	shop.changed.connect(refresh)
+	add_child(shop)
 	resized.connect(_seat)
 	choose(chosen)
 	press("roster")
@@ -135,19 +148,19 @@ func stage() -> Rect2:
 
 func _seat() -> void:
 	var p: Rect2 = pillar()
-	var y: float = 266.0
+	var y: float = 278.0
 	var side: int = 0
 	for m: Array in MENU:
 		var b: Tap = menu[m[0]]
-		if m[0] in ["roster", "battle"]:
+		if m[0] in ["roster", "chart", "battle"]:
 			b.place(Rect2(p.position.x + 6.0, y, p.size.x - 12.0, 116.0))
 			b.inset = Vector4(0, 6, 0, 6)
-			y += 122.0
+			y += 126.0
 		else:                                    # the rest stand in pairs
 			b.place(Rect2(p.position.x + 2.0 + 146.0 * float(side), y, 142.0, 122.0))
 			b.inset = Vector4(0, 4, 0, 4)
 			side = 1 - side
-			y += 126.0 if side == 0 else 0.0
+			y += 129.0 if side == 0 else 0.0
 	var g: Vector2 = grid_at()
 	for i: int in range(Cast.ids.size()):
 		cells[Cast.ids[i]].place(Rect2(g + Vector2(i % COLS, floorf(float(i) / COLS)) * PITCH, Vector2(112, 112)))
@@ -163,6 +176,9 @@ func _seat() -> void:
 	var from: float = grid_at().x + PITCH * COLS + 22.0
 	depot.position = Vector2(from, r.position.y)
 	depot.size = Vector2(r.end.x - from, r.size.y)
+	shop.position = Vector2(pillar().end.x + 24.0, 0.0)
+	shop.size = Vector2(r.end.x - shop.position.x, size.y)
+	grow.place(Rect2(r.position.x + 14.0, r.end.y - 124.0, r.size.x - 28.0, 114.0))
 	_seat_rows()
 	_seat_bust()
 	_front.queue_redraw()
@@ -172,11 +188,11 @@ func _seat() -> void:
 func _seat_rows() -> void:
 	var r: Rect2 = panel()
 	for i: int in range(6):
-		rows[i].visible = not at_depot() and (mode != "roster" or i < 2)
+		rows[i].visible = not at_depot() and (mode != "roster" or i < 2 and not rates)
 		match mode:
 			"roster":
 				if i < 2:
-					rows[i].place(Rect2(r.position.x + 14.0, r.position.y + 440.0 + 164.0 * float(i), r.size.x - 28.0, 158.0))
+					rows[i].place(Rect2(r.position.x + 14.0, r.position.y + 432.0 + 156.0 * float(i), r.size.x - 28.0, 150.0))
 			"gear":
 				rows[i].place(Rect2(r.position.x + 14.0, r.position.y + 198.0 + 118.0 * float(i), r.size.x - 28.0, 114.0))
 			"skill":
@@ -214,9 +230,14 @@ func press(what: String) -> void:
 	row = -1
 	for k: String in menu:
 		menu[k].set_lit(k == mode)
-	depot.visible = at_depot()
+	depot.visible = mode in ["convoy", "class"]
+	shop.visible = mode == "shop"
 	bust.visible = not at_depot()
-	if at_depot():
+	for c: Tap in cells.values():
+		c.visible = mode != "shop"
+	if shop.visible:
+		shop.open()
+	elif at_depot():
 		depot.show_mode(mode)
 	_note_keys()
 	_seat_rows()
@@ -224,7 +245,14 @@ func press(what: String) -> void:
 
 
 func at_depot() -> bool:
-	return mode in ["shop", "convoy", "class", "growth"]
+	return mode in ["shop", "convoy", "class"]
+
+
+func show_rates(on: bool) -> void:
+	rates = on
+	_note_keys()
+	_seat_rows()
+	_front.queue_redraw()
 
 
 ## Something has changed hands, or a battle has left its marks.
@@ -232,6 +260,7 @@ func refresh() -> void:
 	_records.clear()
 	_note_keys()
 	depot.refresh()
+	shop.refresh()
 	for b: Tap in rows + cells.values():
 		b.queue_redraw()
 	_front.queue_redraw()
@@ -252,6 +281,8 @@ func choose(id: String) -> void:
 	depot.page = 0
 	depot.forget()
 	depot.refresh()
+	if shop.visible:
+		shop.aim(id)
 	for b: Tap in rows:
 		b.queue_redraw()
 	_front.queue_redraw()
@@ -276,6 +307,9 @@ func _note_keys() -> void:
 	wield.visible = hands
 	store.visible = hands
 	deploy.visible = not hands and not at_depot()
+	grow.visible = mode == "roster" and p != null
+	grow.set_words("能力に戻る" if rates else "成長率を見る")
+	grow.symbol = "back" if rates else "up"
 	if hands:
 		wield.enable(row >= 0 and row < p.bag.size() and row != link.in_hand(chosen) and link.usable(chosen, p.bag[row]["id"]))
 		store.enable(row >= 0 and (row < p.bag.size() or row == 5 and not p.accessory.is_empty()))
@@ -324,6 +358,8 @@ func put_away() -> void:
 
 func key(e: InputEventKey) -> bool:
 	var i: int = Cast.ids.find(chosen)
+	if mode == "shop" and shop.key(e):
+		return true
 	match e.keycode:
 		KEY_LEFT: i -= 1
 		KEY_RIGHT: i += 1
@@ -342,7 +378,7 @@ func key(e: InputEventKey) -> bool:
 				take_up()
 			return true
 		KEY_Q, KEY_E:
-			var tabs: Array = ["roster", "gear", "skill", "shop", "convoy", "class", "growth"]
+			var tabs: Array = ["roster", "gear", "skill", "shop", "convoy", "class"]
 			press(tabs[posmod(tabs.find(mode) + (1 if e.keycode == KEY_E else -1), tabs.size())])
 			return true
 		KEY_ESCAPE, KEY_BACKSPACE:
@@ -445,6 +481,9 @@ func _paint_back() -> void:
 	Ink.say(c, Ink.bold, Rect2(p.position.x + 20.0, 164.0, p.size.x - 40.0, 40.0), "出撃 %d / %d" % [deployed.filter(ready_for_battle).size(), int(sheet["deploy_max"])], 30, Ink.ALLY, 0.5)
 	Ink.say(c, Ink.serif, Rect2(p.position.x + 20.0, 200.0, p.size.x - 40.0, 44.0), Ink.money(link.camp.shop.gold) + " G", 34, Ink.GOLD_HI, 0.5)
 	Ink.rule(c, Vector2(p.position.x + 26.0, 254.0), p.size.x - 52.0, Ink.GOLD)
+	if mode == "shop":
+		c.draw_rect(Rect2(p.end.x, 0.0, size.x - p.end.x, size.y), Color(Ink.NIGHT, 0.45))
+		return
 	# the wall behind the faces
 	var g: Rect2 = Rect2(grid_at() - Vector2(10, 10), Vector2(PITCH * COLS + 19.0, PITCH * ceilf(float(Cast.ids.size()) / COLS) + 19.0))
 	c.draw_rect(g, Color(Ink.NIGHT, 0.66))
@@ -504,7 +543,9 @@ func _paint_front() -> void:
 			Ink.icon(c, Ink.family_icon(f), Rect2(x, r.position.y + 138.0, 34.0, 34.0), Ink.family_tone(f))
 			Ink.say(c, Ink.bold, Rect2(x + 40.0, r.position.y + 134.0, 40.0, 42.0), who["ranks"][f], 32, Ink.PALE)
 			x += 88.0 if (who["ranks"] as Dictionary).size() < 4 else 72.0
-	if mode == "roster":
+	if mode == "roster" and rates and link.person(chosen) != null:
+		Dossier.paint_rates(c, Rect2(r.position.x + 24.0, r.position.y + 202.0, r.size.x - 48.0, r.size.y - 336.0), link.person(chosen), link.camp.growth.mode)
+	elif mode == "roster":
 		_overview(c, r, who)
 	# expression
 	if face_prev.visible:
@@ -538,13 +579,13 @@ func _overview(c: Control, r: Rect2, who: Dictionary) -> void:
 		Ink.say(c, Ink.bold, Rect2(at.x + 8.0, at.y + 8.0, 60.0, 58.0), STATS[i][1], 28, Ink.MUTED)
 		Ink.say(c, Ink.serif, Rect2(at.x + 68.0, at.y + 4.0, col - 76.0, 64.0), str(v), 46, Ink.GOLD_HI if v >= 12 else Ink.PALE, 1.0, 6)
 	# arts and weapon in hand
-	var y2: float = r.position.y + 772.0
+	var y2: float = r.position.y + 744.0
 	Ink.rule(c, Vector2(x, y2), w, Color(Ink.GOLD, 0.6))
-	Ink.say(c, Ink.bold, Rect2(x, y2 + 14.0, 90.0, 46.0), "戦技", 28, Ink.MUTED)
+	Ink.say(c, Ink.bold, Rect2(x, y2 + 6.0, 90.0, 46.0), "戦技", 28, Ink.MUTED)
 	var names: PackedStringArray = PackedStringArray()
 	for a: String in who["arts"]:
 		names.append("%s（耐久 %d）" % [_arts[a]["name"], int(_arts[a]["cost"])])
-	Ink.say(c, Ink.serif, Rect2(x + 92.0, y2 + 14.0, w - 92.0, 46.0), "　".join(names) if not names.is_empty() else "なし", 32, Ink.PALE if not names.is_empty() else Ink.MUTED)
+	Ink.say(c, Ink.serif, Rect2(x + 92.0, y2 + 6.0, w - 92.0, 46.0), "　".join(names) if not names.is_empty() else "なし", 32, Ink.PALE if not names.is_empty() else Ink.MUTED)
 
 
 func slot_box(b: Tap, r: Rect2, on: bool) -> void:
@@ -572,7 +613,7 @@ func _paint_shelf(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 	var n: int = 6 if i == 0 else 5
 	var step: float = (r.size.x - 24.0) / float(n)
 	for k: int in range(n):
-		var p: Vector2 = Vector2(r.position.x + 12.0 + step * (float(k) + 0.5), r.position.y + 100.0)
+		var p: Vector2 = Vector2(r.position.x + 12.0 + step * (float(k) + 0.5), r.position.y + 94.0)
 		if i == 0 and k == 5:
 			b.draw_rect(Rect2(p.x - step * 0.5, p.y - 34.0, 1.5, 68.0), Color(Ink.GOLD, 0.5))
 			if who["accessory"] != "":

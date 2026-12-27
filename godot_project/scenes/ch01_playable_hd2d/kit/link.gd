@@ -19,6 +19,9 @@ const Fighter := preload("res://scripts/core/battle_unit.gd")
 const PLAN: String = "res://scenes/ch01_playable_hd2d/data/campaign.json"
 const CHAPTER: String = "res://scenes/ch01_playable_hd2d/field/data/chapter.json"
 const FILE: String = "user://ch01_playable_hd2d_campaign.json"
+const CONVOY: String = "convoy"
+const TRAITS: Dictionary = {"flier": "飛行", "cavalry": "騎馬", "armor": "重装", "monster": "魔物"}
+const STAT_WORDS: Dictionary = {"hp": "HP", "str": "力", "mag": "魔力", "skl": "技", "spd": "速さ", "lck": "幸運", "def": "守備", "res": "魔防", "mov": "移動", "hit": "命中", "avoid": "回避", "crit": "必殺", "might": "威力"}
 const PARTY: Dictionary = {"protag_sword": "elias", "ally_lance": "celia", "ally_armor_axe": "bern", "ally_archer": "lutz", "ally_mage": "alma", "ally_cleric": "therese"}
 
 var path: String = FILE
@@ -388,15 +391,69 @@ func take(id: String, index: int) -> String:
 	return ""
 
 
-func buy(id: String) -> String:
+## Why a purchase cannot be made now, or "".
+func refusal(id: String) -> String:
 	if int(camp.shop.stock.get(id, 0)) == 0:
 		return "売り切れです。次の章で入荷します"
 	if camp.shop.gold < int(catalog.gear[id]["price"]):
 		return "軍資金が足りません"
-	if not id in plan["wares"] or not camp.shop.buy(id):
-		return "買えません"
+	return "" if id in plan["wares"] else "買えません"
+
+
+## Why a purchase meant for somebody has to go to the convoy: tool, away, trinket (place taken), full, or "" when it
+## goes straight into their hands.
+func detour(who: String, id: String) -> String:
+	var p: Person = person(who)
+	if p == null or not p.available():
+		return "away"
+	if catalog.items.has(id):
+		return "tool"
+	if catalog.accessories.has(id):
+		return "" if p.accessory.is_empty() else "trinket"
+	return "" if p.bag.size() < int(catalog.rules["max_items"]) else "full"
+
+
+## Buys for a person, or for the convoy (CONVOY). The engine always delivers to the convoy, at its end; from there the
+## thing goes on at once. Returns {no: reason or "", to: where it lies now}.
+func buy_for(who: String, id: String) -> Dictionary:
+	var no: String = refusal(id)
+	if no == "" and not camp.shop.buy(id):
+		no = "買えません"
+	if no != "":
+		return {"no": no, "to": ""}
+	var there: bool = who != CONVOY and detour(who, id) == "" and camp.inventory.withdraw(person(who), camp.inventory.convoy.size() - 1)
 	save()
-	return ""
+	return {"no": "", "to": who if there else CONVOY}
+
+
+## What lies in a bag (the accessory last, index -1) or in the convoy.
+func belongings(id: String, where: String) -> Array:
+	var out: Array = []
+	var p: Person = person(id)
+	var from: Array = camp.inventory.convoy if where == "convoy" else (p.bag if p != null else [])
+	for i: int in range(from.size()):
+		out.append({"where": where, "index": i, "id": from[i]["id"], "uses": int(from[i]["uses"]), "item": from[i]})
+	if where == "bag" and p != null and not p.accessory.is_empty():
+		out.append({"where": "bag", "index": -1, "id": p.accessory["id"], "uses": 0, "item": p.accessory})
+	return out
+
+
+## The numbers of a person with a weapon and an accessory, by the rules of scripts/core/combat_math.gd on level ground
+## with nobody near. `item` {} = bare hands.
+func figures(id: String, item: Dictionary, trinket: String) -> Dictionary:
+	var own: Dictionary = person(id).stats()
+	var d: Dictionary = catalog.weapons.get(item.get("id", ""), {})
+	var worn: Dictionary = catalog.accessories.get(trinket, {})
+	var s: Dictionary = {}
+	for k: String in ["str", "mag", "skl", "spd", "lck", "def", "res", "hit", "avoid", "crit"]:
+		s[k] = int(own.get(k, 0)) + int(d.get("bonus", {}).get(k, 0)) + int(worn.get("bonus", {}).get(k, 0))
+	var speed: int = s["spd"] - maxi(0, int(d.get("weight", 0)) + int(worn.get("weight", 0)) - floori(s["str"] / 5.0))
+	var out: Dictionary = {"speed": speed, "avoid": speed * 2 + s["lck"] + s["avoid"], "def": s["def"], "res": s["res"]}
+	if not d.is_empty():
+		out["attack"] = s["mag" if d["kind"] in ["magic", "heal"] else "str"] + camp.inventory.might(item)
+		out["hit"] = int(d["hit"]) + s["skl"] * 2 + floori(s["lck"] / 2.0) + s["hit"]
+		out["crit"] = 0 if d.get("no_crit", false) else int(d["crit"]) + floori(s["skl"] / 2.0) + s["crit"]
+	return out
 
 
 ## Sells and mends belongings where they are: the engine works on the convoy, so the thing goes there and back.
@@ -475,6 +532,43 @@ static func word(family: String) -> String:
 	return WORDS.get(family, family)
 
 
+static func reach(d: Dictionary) -> String:
+	return str(int(d["min"])) if int(d["min"]) == int(d["max"]) else "%d–%d" % [int(d["min"]), int(d["max"])]
+
+
+static func bonus_words(bonus: Dictionary, way: int = 1) -> String:
+	var out: PackedStringArray = PackedStringArray()
+	for k: String in bonus:
+		out.append("%s%+d" % [STAT_WORDS.get(k, k), int(bonus[k]) * way])
+	return "・".join(out)
+
+
+## What a thing does besides its numbers, one short phrase each.
+static func traits_of(d: Dictionary) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	if not (d.get("effective", []) as Array).is_empty():
+		out.append("特効 " + "・".join((d["effective"] as Array).map(func(t: String) -> String: return TRAITS.get(t, t))))
+	if d.has("bonus"):
+		out.append(bonus_words(d["bonus"]))
+	if d.get("no_follow", false):
+		out.append("追撃不可")
+	if d.get("no_crit", false):
+		out.append("必殺不可")
+	if d.has("debuff"):
+		out.append("相手の" + bonus_words(d["debuff"], -1))
+	if d.get("burns_barricade", false):
+		out.append("柵を焼く")
+	if d.has("regen"):
+		out.append("毎ターンHP+%d" % int(d["regen"]))
+	if d.has("miracle"):
+		out.append("致命傷を一度耐える")
+	if d.has("guard"):
+		out.append("%s特効を防ぐ" % TRAITS.get(d["guard"], d["guard"]))
+	if d.has("description") and out.is_empty():
+		out.append(d["description"])
+	return out
+
+
 func promote(id: String, target: String) -> String:
 	if not camp.change_class(id, target):
 		return "条件を満たしていません"
@@ -482,8 +576,13 @@ func promote(id: String, target: String) -> String:
 	return ""
 
 
+## The way of growing is chosen for a new game: as long as nobody has learned anything and no chapter is won.
+func untouched() -> bool:
+	return camp.cleared.is_empty() and camp.units.values().all(func(p: Person) -> bool: return p.level == 1 and p.exp == 0)
+
+
 func set_mode(mode: String) -> void:
-	if mode in camp.growth.MODES:
+	if mode in camp.growth.MODES and untouched():
 		camp.growth.mode = mode
 		save()
 

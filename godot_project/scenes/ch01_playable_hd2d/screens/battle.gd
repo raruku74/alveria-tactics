@@ -16,12 +16,12 @@ const Forecast := preload("res://scenes/ch01_playable_hd2d/screens/battle_foreca
 const Past := preload("res://scenes/ch01_playable_hd2d/screens/battle_past.gd")
 const Growth := preload("res://scenes/ch01_playable_hd2d/screens/battle_growth.gd")
 const Options := preload("res://scenes/ch01_playable_hd2d/kit/options.gd")
+const Dossier := preload("res://scenes/ch01_playable_hd2d/screens/unit_sheet.gd")
 const Band := preload("res://scenes/ch01_playable_hd2d/screens/battle_band.gd")
 const Camp := preload("res://scenes/ch01_playable_hd2d/screens/base.gd")
 const Bank := preload("res://scenes/ch01_playable_hd2d/field/play/bank.gd")
 const Battle := preload("res://scripts/core/battle.gd")
 const Unit := preload("res://scripts/core/battle_unit.gd")
-const Math := preload("res://scripts/core/combat_math.gd")
 const Actions := preload("res://scripts/core/battle_actions.gd")
 const FIELD: String = "res://scenes/ch01_playable_hd2d/field/field.tscn"
 const PARTY: Dictionary = {"protag_sword": "elias", "ally_lance": "celia", "ally_armor_axe": "bern", "ally_archer": "lutz", "ally_mage": "alma", "ally_cleric": "therese"}
@@ -47,6 +47,8 @@ var forecast: Forecast = Forecast.new()
 var band: Band = Band.new()
 var growth: Growth = Growth.new()
 var past: Past = Past.new()             ## lies in the dialog while time is being turned back
+var dossier: Dossier = Dossier.new()    ## everything about one fighter
+var detail: Tap                        ## the whole status strip, with a plain key at its end
 var danger: Tap
 var rewind: Tap
 var finish: Tap
@@ -54,7 +56,7 @@ var cancel: Tap
 var supply: Tap                        ## the convoy, next to the protagonist
 var resume_key: Tap                    ## the enemy phase waits after a resume or a turn back in time
 var order_key: Tap                     ## the order of action; a tap goes on to the next one who can act
-var dialog: String = ""                ## "", rewind, end, supply, result
+var dialog: String = ""                ## "", rewind, end, supply, unit, result
 var choice: int = -1
 var _page: int = 0
 var active: bool = false
@@ -124,6 +126,12 @@ func _ready() -> void:
 	_plates.draw.connect(_paint)
 	add_child(feet)
 	add_child(_plates)
+	detail = Tap.make(Tap.Look.BARE)
+	detail.name = "Detail"
+	detail.voice = "ui_menu_open"
+	detail.painter = _paint_detail
+	detail.pressed.connect(func() -> void: order("inspect"))
+	add_child(detail)
 	danger = _key("危険範囲", "danger", "danger")
 	rewind = _key("時戻し", "hourglass", "rewind")
 	rewind.pips_max = 3
@@ -159,6 +167,10 @@ func _ready() -> void:
 	past.visible = false
 	past.chosen.connect(_moment)
 	_shield.add_child(past)
+	dossier.ui = self
+	dossier.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dossier.closed.connect(_close_dialog)
+	add_child(dossier)
 	resized.connect(_seat)
 	mouse_exited.connect(func() -> void: scene._hover_pos = Vector2(-1, -1))
 	_seat()
@@ -183,6 +195,7 @@ func _seat() -> void:
 	var from: float = corner_width(false) - 20.0
 	order_key.place(Rect2(from, s.position.y, size.x - corner_width(true) + 20.0 - from, 116.0))
 	order_key.queue_redraw()
+	detail.place(strip_rect())
 	_sig = ""
 
 
@@ -339,6 +352,13 @@ func order(key: String) -> void:
 				_page = 0
 				_open_dialog("supply")
 			return
+		"inspect":
+			var who: Unit = inspected()
+			if who != null:
+				_close_dialog()
+				dialog = "unit"
+				dossier.show_unit(who)
+			return
 		"confirm":
 			if not sel.pending.is_empty():
 				sel.confirm()
@@ -363,6 +383,12 @@ func order(key: String) -> void:
 	if not scene.director.busy():
 		scene._refresh()
 	_sig = ""
+
+
+## Whom the sheet would show: the opponent of a forecast, else whoever the strip speaks of.
+func inspected() -> Unit:
+	var plan: Dictionary = scene.selection.pending
+	return scene.game.state.units[plan["other"]] if plan.has("other") else _strip_unit
 
 
 func can_supply() -> bool:
@@ -470,6 +496,7 @@ func dialog_box() -> Rect2:
 func _close_dialog() -> void:
 	dialog = ""
 	past.visible = false
+	dossier.hide_unit()
 	_shield.visible = false
 	for b: Tap in _dialog_taps:
 		b.queue_free()
@@ -686,6 +713,8 @@ func key(e: InputEventKey) -> bool:
 		if e.keycode in [KEY_ENTER, KEY_SPACE, KEY_KP_ENTER, KEY_ESCAPE, KEY_BACKSPACE]:
 			growth.tap()
 		return true
+	if dossier.visible:
+		return dossier.key(e)
 	match e.keycode:
 		KEY_ENTER, KEY_SPACE, KEY_KP_ENTER:
 			if scene.director.busy():
@@ -698,8 +727,12 @@ func key(e: InputEventKey) -> bool:
 			order("next_unit")
 		KEY_Z:
 			order("weapon_prev")
-		KEY_X:
-			order("weapon_next")
+		KEY_I:
+			if dialog == "":
+				order("inspect")
+		KEY_X:                                   # with a forecast open it changes the weapon
+			if dialog == "":
+				order("inspect" if forecast.model.is_empty() else "weapon_next")
 		KEY_C:
 			order("danger")
 		KEY_R:
@@ -734,12 +767,15 @@ func _process(delta: float) -> void:
 			Sound.se("ui_cursor_move")
 	var sel: RefCounted = scene.selection
 	var plan: Dictionary = sel.pending
-	var sig: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [sel.unit.id if sel.unit != null else "", plan.get("kind", ""), plan.get("to", ""), plan.get("target", ""), sel.slot, sel.art, scene.hud.hover_tile, scene.game.history.size(), scene.game.rewinds, sel.show_danger, busy(), scene.game.state.turn, dialog, scene.hud.paused, Cast.thumbs.size()]
+	var sig: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [sel.unit.id if sel.unit != null else "", plan.get("kind", ""), plan.get("to", ""), plan.get("target", ""), sel.slot, sel.art, scene.hud.hover_tile, scene.game.history.size(), scene.game.rewinds, sel.show_danger, busy(), scene.game.state.turn, dialog, scene.hud.paused, Cast.thumbs.size(), detail.is_hovered()]
 	if sig != _sig:
 		_sig = sig
 		_refresh()
 	var strip: bool = _strip_unit != null and forecast.model.is_empty() and not busy()
-	_strip_k = move_toward(_strip_k, 1.0 if strip else 0.0, delta * 7.0)
+	var shown: float = move_toward(_strip_k, 1.0 if strip else 0.0, delta * 7.0)
+	if shown != _strip_k:
+		_strip_k = shown
+		detail.queue_redraw()
 	var duel: bool = scene.hud._duel_on and scene.hud.duel_b != null
 	if duel:
 		_duel = [scene.hud.duel_a, scene.hud.duel_b]
@@ -808,7 +844,9 @@ func _refresh() -> void:
 	# who stands under the pointer, or whoever is chosen
 	var tile: Vector2i = scene.hud.hover_tile
 	var under: Unit = scene.game.state.unit_at(tile) if tile != NONE else null
-	_strip_unit = sel.unit if sel.unit != null else under
+	var kept: Unit = _strip_unit if detail.visible and detail.is_hovered() and _strip_unit != null and _strip_unit.alive() else null
+	_strip_unit = sel.unit if sel.unit != null else (under if under != null else kept)      # the pointer may go from a figure to its strip
+	detail.visible = _strip_unit != null and not fight and not quiet
 	feet.chosen = sel.unit.id if sel.unit != null else ""
 	feet.noted = {}
 	for u: Unit in [sel.unit, under]:
@@ -1078,6 +1116,17 @@ func _paint_opening(c: Control) -> void:
 	Ink.say(c, Ink.bold, Rect2(0.0, y + 124.0, size.x, 50.0), "勝利条件　" + str(scene.game.data.map.objectives.victory.summary), 32, Color(Ink.GOLD_HI, k), 0.5, 6)
 
 
+## The key at the end of the strip; the finger may press anywhere on the strip.
+func _paint_detail(b: Tap, r: Rect2, _a: float) -> void:
+	var k: float = Ink.ease_out(_strip_k)
+	if k <= 0.0:
+		return
+	var box: Rect2 = Rect2(r.end.x - 164.0, r.position.y + 14.0 + (1.0 - k) * 60.0, 150.0, r.size.y - 28.0)
+	Ink.plate(b, box, k, 12.0, Color("3d63ae"), Color("16264f"), Ink.GOLD_HI)
+	Ink.icon(b, "helm", Rect2(box.get_center().x - 23.0, box.position.y + 12.0, 46.0, 46.0), Color(Ink.PALE, k))
+	Ink.say(b, Ink.bold, Rect2(box.position.x + 6.0, box.end.y - 48.0, box.size.x - 12.0, 40.0), "詳細", 30, Color(Ink.PALE, k), 0.5)
+
+
 ## The status strip along the lower edge: who, with what, how alive, how strong.
 func _strip(c: Control, u: Unit, k: float) -> void:
 	var r: Rect2 = strip_rect()
@@ -1116,14 +1165,15 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 	# strengths
 	var sx: float = hx + 276.0
 	c.draw_rect(Rect2(sx - 14.0, y + 20.0, 1.5, 102.0), Color(Ink.GOLD, 0.4 * k))
-	var magic: bool = item.get("kind", "") in ["magic", "heal"]
-	var fast: int = Math.speed(u, item)
+	var f: Dictionary = Dossier.figures(scene.game.state, u)
 	var ground: Dictionary = scene.game.state.grid.tile(u.pos)
+	var heal: bool = f["kind"] == "heal"
 	var rows: Array = [
-		[["攻撃", u.stat("mag" if magic else "str", item) + int(item.get("might", 0))], ["命中", int(item.get("hit", 0)) + u.stat("skl", item) * 2 + floori(u.stat("lck", item) / 2.0)], ["守備", u.stat("def", item) + int(ground.def_bonus)]],
-		[["速さ", fast], ["回避", fast * 2 + u.stat("lck", item) + int(ground.avoid_bonus)], ["魔防", u.stat("res", item)]],
+		[["回復" if heal else "攻撃", f.get("attack", "－")], ["命中", "－" if heal else f.get("hit", "－")], ["守備", u.stat("def", item, f["near"]) + int(ground.def_bonus)]],
+		[["攻速", f["speed"]], ["回避", f["avoid"]], ["魔防", u.stat("res", item, f["near"])]],
 	]
-	var room: float = r.end.x - 20.0 - sx
+	var inner: float = r.end.x - 176.0         # the rest is the key to the full sheet
+	var room: float = inner - 8.0 - sx
 	var col: float = minf(180.0, (room - 4.0) / 3.0)
 	for j: int in range(2):
 		for i: int in range(3):
@@ -1132,11 +1182,11 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 			Ink.say(c, Ink.serif, Rect2(at.x + 64.0, at.y, col - 74.0, 54.0), str(rows[j][i][1]), 42, Color(Ink.PALE, k), 0.0, 6)
 	# belongings, when there is room
 	var bx: float = sx + col * 3.0 + 10.0
-	if r.end.x - bx > 190.0:
+	if inner - bx > 190.0:
 		c.draw_rect(Rect2(bx - 8.0, y + 20.0, 1.5, 102.0), Color(Ink.GOLD, 0.4 * k))
 		for i: int in range(5):
 			var p: Vector2 = Vector2(bx + 34.0 + float(i) * 58.0, y + 44.0)
-			if p.x + 26.0 > r.end.x - 12.0:
+			if p.x + 26.0 > inner - 6.0:
 				break
 			if i < u.inventory.size():
 				var d: Dictionary = scene.game.data.weapons[u.inventory[i].id]
@@ -1152,7 +1202,7 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 			note = scene.game.data.rules.ai_titles.get(u.ai, "")
 		elif u.acted:
 			note = "行動済み"
-		Ink.say(c, Ink.bold, Rect2(bx + 8.0, y + 82.0, r.end.x - bx - 24.0, 42.0), note, 28, Color(Ink.GOLD_HI, k))
+		Ink.say(c, Ink.bold, Rect2(bx + 8.0, y + 82.0, inner - bx - 16.0, 42.0), note, 28, Color(Ink.GOLD_HI, k))
 
 
 ## While blows are traded: only the two names and lives, in the lower corners.

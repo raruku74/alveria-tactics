@@ -13,6 +13,8 @@ const Sound := preload("res://scenes/ch01_playable_hd2d/kit/sound.gd")
 const Options := preload("res://scenes/ch01_playable_hd2d/kit/options.gd")
 const Link := preload("res://scenes/ch01_playable_hd2d/kit/link.gd")
 const Unit := preload("res://scripts/core/battle_unit.gd")
+const Dossier := preload("res://scenes/ch01_playable_hd2d/screens/unit_sheet.gd")
+const Rules := preload("res://scripts/core/combat_math.gd")
 
 var app: Node
 var ui: Control                       ## the battle screen
@@ -27,6 +29,7 @@ var tunes: Array[String] = []
 var levels: int = 0                   ## new levels the rules have given
 var sheets: int = 0                   ## sheets measured
 var moments: Dictionary = {}          ## entries of the history -> [battle, campaign] as they stood before it
+var _promise: Dictionary = {}         ## what the shop said Elias would become with the killing edge
 var stage_marks: Dictionary = {}      ## which kinds of staging the run has really played
 
 
@@ -235,6 +238,7 @@ func _all_of_it() -> void:
 	await _hit(app.chart.skip_key, "skip")
 	await _sit(2.0)
 	await _measure_screen("old map, end")
+	await _growing()
 	_ok(Sound.tune() == "bgm_oldmap_narration", "the old map has its tune")
 	await _hit(app.chart.march, "onward")
 	if not await _arrive("talk"):
@@ -274,6 +278,9 @@ func _all_of_it() -> void:
 		if await _arrive("chart"):
 			await _hit(app.chart.skip_key, "skip")
 			await _sit(1.0)
+			_ok(not app.chart.modes["fixed"].visible and not app.link.untouched(), "after a victory the way of growing is settled")
+			app.link.set_mode("fixed")
+			_ok(app.link.camp.growth.mode == "random", "and cannot be changed any more")
 			await _hit(app.chart.march, "back to the camp")
 			await _arrive("base")
 	print("[RUN] %.0f s, mouse %d, touch %d, keys %d, tiles asked %d, misunderstood %d" % [float(Time.get_ticks_msec() - began) / 1000.0, by_mouse, by_touch, by_key, tiles_asked, tiles_wrong])
@@ -393,37 +400,161 @@ func _do(what: String) -> void:
 	await _hit(app.base.depot.act, what)
 
 
+## The way of growing: only on the old map of a new record.
+func _growing() -> void:
+	var c: Control = app.chart
+	var link: RefCounted = app.link
+	_ok(link.camp.growth.mode == "random" and c.modes["random"].lit, "a new record grows at random")
+	await _hit(c.modes["fixed"], "fixed growth")
+	_ok(link.camp.growth.mode == "fixed" and _reads(link), "fixed growth is chosen and kept")
+	await _measure_screen("old map, fixed growth")
+	await _picture("01_growth_fixed")
+	await _hit(c.modes["random"], "random growth")
+	_ok(link.camp.growth.mode == "random" and _reads(link), "and random growth again")
+
+
+## Finds a line of the shop with finger and mouse: drags the list until it can be seen, then taps it.
+func _ware(id: String) -> bool:
+	var h: Control = app.base.shop
+	var n: int = h.seek(id)
+	if not _ok(n >= 0, "%s is in the list" % id):
+		return false
+	var roll: Control = h.roll
+	for i: int in range(20):
+		await _until(roll.settled, 3.0)
+		var y: float = h.ROW * (float(n) + 0.5) - roll.at
+		if y > 10.0 and y < roll.size.y - 10.0:
+			_touch = not _touch
+			await _press(roll.global_position + Vector2(roll.room() * 0.4, y))
+			return _ok(h.pick == n, "%s is chosen (%d, not %d)" % [id, n, h.pick])
+		_touch = not _touch
+		var by: float = clampf(roll.size.y * 0.5 - y, -440.0, 440.0)
+		await _drag(roll.global_position + Vector2(roll.room() * 0.4, roll.size.y * 0.5 - by * 0.5), Vector2(0.0, by))
+	return _ok(false, "%s is found by rolling" % id)
+
+
+func _order(what: String) -> void:
+	_ok(not app.base.shop.act.disabled, what + " is offered")
+	await _hit(app.base.shop.act, what)
+
+
+## The list under finger, mouse, wheel, bar and keys.
+func _rolling() -> void:
+	var h: Control = app.base.shop
+	var roll: Control = h.roll
+	var mid: Vector2 = roll.global_position + Vector2(roll.room() * 0.4, roll.size.y * 0.75)
+	for finger: bool in [true, false]:
+		_touch = finger
+		var was: int = h.pick
+		await _drag(mid, Vector2(0.0, -300.0))
+		_ok(roll.at > 200.0 and h.pick == was, "a %s drag rolls the list and chooses nothing" % ("touch" if finger else "mouse"))
+		await _until(roll.settled, 3.0)
+		_ok(roll.settled() and is_zero_approx(fmod(roll.at, h.ROW)) or is_equal_approx(roll.at, roll.limit()), "it comes to rest on whole rows")
+		await _drag(mid - Vector2(0.0, 320.0), Vector2(0.0, 600.0))
+		await _until(func() -> bool: return roll.settled() and roll.at == 0.0, 3.0)
+		_ok(roll.at == 0.0, "and back to the top")
+	_motion(mid, Vector2.ZERO, false)
+	_mouse(mid, true, MOUSE_BUTTON_WHEEL_DOWN)
+	_mouse(mid, false, MOUSE_BUTTON_WHEEL_DOWN)
+	await _until(roll.settled, 3.0)
+	_ok(is_equal_approx(roll.at, h.ROW), "the wheel rolls one row (%.0f)" % roll.at)
+	for finger: bool in [true, false]:
+		_touch = finger
+		var x: float = roll.global_position.x + roll.size.x - 20.0
+		await _drag(Vector2(x, roll.global_position.y + 40.0), Vector2(0.0, roll.size.y - 50.0))
+		await _until(roll.settled, 3.0)
+		_ok(is_equal_approx(roll.at, roll.limit()), "the bar goes to the end (%.0f of %.0f)" % [roll.at, roll.limit()])
+		await _press(Vector2(x, roll.global_position.y + 6.0))
+		await _until(roll.settled, 3.0)
+		_ok(roll.at == 0.0, "a tap on the bar goes to the beginning")
+	var at: int = h.pick
+	await _key(KEY_DOWN)
+	_ok(h.pick == at + 1, "the arrow keys choose")
+	await _key(KEY_UP)
+	await _key(KEY_X)
+	_ok(h.kind == "sword", "X turns to the next kind")
+	await _key(KEY_Z)
+	await _key(KEY_RIGHT)
+	_ok(h.to == "celia" and app.base.chosen == "celia", "the arrows turn to the next person")
+	await _key(KEY_LEFT)
+
+
 func _trade() -> void:
 	var b: Control = app.base
 	var d: Control = b.depot
+	var h: Control = b.shop
 	var link: RefCounted = app.link
 	var gold: int = link.camp.shop.gold
-	var store: Array = link.camp.inventory.convoy
-	await _hit(b.cells["elias"], "elias")
+	_ok(not b.menu.has("growth") and b.menu["chart"].size == b.menu["roster"].size, "the menu is without growth, the map is as wide as the roster")
+	await _hit(b.menu["roster"], "roster")
+	for id: String in ["alma", "elias"]:
+		await _hit(b.cells[id], id)
+		await _hit(b.grow, "growth rates")
+		_ok(b.rates, "%s's growth rates are shown" % id)
+		await _measure_screen("camp, growth rates of " + id)
+		await _picture("04_rates_" + id)
+		await _hit(b.grow, "back to the strengths")
+	await _hit(b.cells["bern"], "bern")
 	await _hit(b.menu["shop"], "shop")
+	_ok(h.to == "bern", "whoever was chosen in the camp is served")
+	_ok(b.cells.values().all(func(c: Control) -> bool: return not c.visible), "the wall of faces has stepped aside")
+	await _hit(h.faces["elias"], "elias")
+	_ok(h.to == "elias" and b.chosen == "elias", "a face changes the person")
 	await _measure_screen("shop, buying")
-	await _line("ware", "killer_sword")
+	await _rolling()
+	var seen: Dictionary = {}
+	for k: Array in h.KINDS:
+		await _hit(h.kinds[k[0]], k[1])
+		var right: bool = not h.lines.is_empty()
+		for l: Dictionary in h.lines:
+			var family: String = link.definition(l["id"]).get("family", "")
+			right = right and (k[0] == "all" or family in k[2] or k[0] == "other" and family == "")
+			if k[0] != "all":
+				seen[l["id"]] = true
+		_ok(right, "%s: only what belongs there (%d)" % [k[1], h.lines.size()])
+		await _measure_screen("shop, kind " + k[1])
+	_ok(seen.size() == (link.plan["wares"] as Array).size(), "every ware has its kind (%d)" % seen.size())
+	await _hit(h.kinds["all"], "all")
+	await _ware("iron_lance")
+	_ok(not h._suits("iron_lance"), "a lance is marked as not for Elias")
+	await _measure_screen("shop, not for him")
+	await _ware("killer_sword")
+	var two: Array = h.compare("killer_sword")
+	_promise = two[1]
+	_ok(two[1]["attack"] > two[0]["attack"] and two[1]["crit"] > two[0]["crit"], "the killing edge is compared: %s" % [two])
+	_ok(h.warning() == "", "and goes to Elias directly")
+	await _measure_screen("shop, compared")
 	await _picture("04_shop")
-	await _do("buy")
-	_ok(link.camp.shop.gold == gold - 1300 and store.size() == 1 and int(link.camp.shop.stock["killer_sword"]) == 0, "the killing edge is bought and was the last")
+	await _order("buy")
+	var elias: RefCounted = link.person("elias")
+	_ok(link.camp.shop.gold == gold - 1300 and elias.bag.size() == 2 and elias.bag[1]["id"] == "killer_sword" and link.camp.inventory.convoy.is_empty() and int(link.camp.shop.stock["killer_sword"]) == 0, "it is bought, lies in his bag and was the last")
+	_ok(h.good and h.word == "必殺の剣を購入し、エリアスに渡しました", "said so: " + h.word)
 	await _measure_screen("shop, bought")
-	await _do("buy")
-	_ok(link.camp.shop.gold == gold - 1300 and store.size() == 1 and not d.good, "sold out: nothing changes")
-	await _measure_screen("shop, sold out")
-	for i: int in range(d.pages()):
-		await _hit(d.next, "next page")
-		await _measure_screen("shop, page %d" % d.page)
-	await _line("ware", "iron_sword")
-	await _do("buy")
-	await _line("ware", "speed_ring")
-	await _do("buy")
-	_ok(d.good == (gold - 1780 >= 3000), "the ring is only sold for enough money")
+	_ok(h.act.disabled and h.hindrance().begins_with("売り切れです"), "sold out: %s" % h.hindrance())
+	await _special()
+	h = b.shop
+	await _ware("iron_sword")
+	await _hit(h.faces["convoy"], "convoy")
+	_ok(h.to == "convoy" and h.warning() == "", "the convoy is chosen")
+	await _measure_screen("shop, for the convoy")
+	await _picture("04_shop_convoy")
 	gold = link.camp.shop.gold
-	await _hit(d.tabs["sell"], "sell")
-	await _measure_screen("shop, selling")
-	await _line("convoy", "iron_sword")
-	await _do("sell")
-	_ok(link.camp.shop.gold == gold + 240 and d.seek("convoy", "iron_sword") < 0, "an unused sword brings half its price")
+	await _order("buy")
+	_ok(link.camp.inventory.convoy.size() == 1 and link.camp.shop.gold == gold - 480 and h.word == "鉄の剣を購入し、輸送隊へ送りました", "bought straight into the convoy: " + h.word)
+	gold = link.camp.shop.gold
+	await _hit(h.tabs["sell"], "sell")
+	await _measure_screen("shop, selling from the convoy")
+	await _ware("iron_sword")
+	await _order("sell")
+	_ok(link.camp.shop.gold == gold + 240 and link.camp.inventory.convoy.is_empty(), "an unused sword brings half its price")
+	_ok(h.pick == -1 and h.act.disabled, "a second press sells nothing")
+	await _hit(h.faces["celia"], "celia")
+	await _measure_screen("shop, selling from a bag")
+	await _picture("04_shop_sell")
+	await _hit(b.menu["convoy"], "convoy")
+	await _hit(b.cells["elias"], "elias")
+	await _line("bag", "killer_sword")
+	await _do("give")
 	gold = link.camp.shop.gold
 	await _hit(b.menu["convoy"], "convoy")
 	await _line("convoy", "killer_sword")
@@ -448,23 +579,6 @@ func _trade() -> void:
 	_ok(b.mode == "convoy", "an empty place leads to the convoy")
 	await _line("convoy", "iron_lance")
 	await _do("take")
-	# a broken regalia, laid there for the test and taken away again
-	var had: String = link.camp.serialize()
-	store = link.camp.inventory.convoy
-	store.append({"id": "regalia", "uses": 0})
-	await _hit(b.menu["shop"], "shop")
-	await _hit(d.tabs["mend"], "mend")
-	await _line("convoy", "regalia")
-	await _measure_screen("shop, mending")
-	gold = link.camp.shop.gold
-	await _do("mend")
-	_ok(int(store[-1]["uses"]) == 0 and link.camp.shop.gold == gold and not d.good, "mending is refused without the money")
-	link.camp.shop.credit(5000)
-	await _do("mend")
-	_ok(int(store[-1]["uses"]) == int(link.definition("regalia")["uses"]) and link.camp.shop.gold == gold, "a broken regalia is mended")
-	link.camp.restore(had)
-	link.save()
-	b.refresh()
 	await _hit(b.cells["elias"], "elias")
 	await _hit(b.menu["class"], "class")
 	await _line("class", "master_lord")
@@ -475,19 +589,96 @@ func _trade() -> void:
 		await _hit(b.cells[id], id)
 		await _hit(d.cells[0], id + "'s way")
 		await _measure_screen("change of class, " + id)
-	await _hit(b.menu["growth"], "growth")
-	await _hit(d.cells[2], "fixed")
-	await _measure_screen("growth")
-	await _do("fixed growth")
-	_ok(link.camp.growth.mode == "fixed", "growth is fixed")
-	await _hit(d.cells[0], "random")
-	await _do("random growth")
-	_ok(link.camp.growth.mode == "random", "growth is random")
+	await _hit(b.menu["roster"], "roster")
 	await _hit(b.cells[app.Cast.ids[10]], "somebody who has not joined")
-	for m: String in ["growth", "class", "convoy", "shop", "gear"]:
+	for m: String in ["class", "convoy", "shop", "gear"]:
 		await _hit(b.menu[m], m)
 		await _measure_screen("a stranger, " + m)
+		if m == "shop":
+			_ok(b.shop.to == "convoy", "for a stranger the shop delivers to the convoy")
 	_ok(_reads(link), "the camp's file reads back exactly")
+
+
+## Everything that needs more money, full bags or losses: played on the real screen, then the camp is put back.
+func _special() -> void:
+	var b: Control = app.base
+	var h: Control = b.shop
+	var link: RefCounted = app.link
+	var had: String = link.camp.serialize()
+	link.camp.shop.credit(20000)
+	var bern: RefCounted = link.person("bern")
+	while bern.bag.size() < 5:
+		bern.bag.append({"id": "iron_axe", "uses": 30})
+	await _hit(h.faces["bern"], "bern")
+	await _hit(h.kinds["axe"], "axes")
+	await _ware("steel_axe")
+	_ok(h.warning() == "ベルンの所持品がいっぱいのため輸送隊へ送ります", "a full bag is told before: " + h.warning())
+	await _measure_screen("shop, bag full")
+	await _picture("04_shop_full")
+	await _order("buy")
+	_ok(bern.bag.size() == 5 and link.camp.inventory.convoy.size() == 1 and h.word == "鋼の斧を購入し、輸送隊へ送りました", "and after: " + h.word)
+	await _hit(h.kinds["other"], "others")
+	await _ware("speed_ring")
+	_ok(h.warning() == "" and h.compare("speed_ring")[1]["speed"] > h.compare("speed_ring")[0]["speed"], "a full bag has still a place for a ring")
+	await _order("buy")
+	_ok(bern.accessory.get("id", "") == "speed_ring" and h.word == "速さの指輪を購入し、ベルンに渡しました", "the ring is worn at once: " + h.word)
+	var next: String = ""
+	var tool: String = ""
+	for l: Dictionary in h.lines:
+		if link.catalog.accessories.has(l["id"]) and l["id"] != "speed_ring":
+			next = l["id"]
+		elif link.catalog.items.has(l["id"]):
+			tool = l["id"]
+	await _ware(next)
+	_ok(h.warning() == "ベルンの装身具枠がいっぱいのため輸送隊へ送ります", "a second one is told before: " + h.warning())
+	await _measure_screen("shop, ring place full")
+	await _order("buy")
+	_ok(bern.accessory["id"] == "speed_ring" and link.camp.inventory.convoy.size() == 2 and h.word.ends_with("輸送隊へ送りました"), "and goes to the convoy")
+	await _ware(tool)
+	_ok(h.warning() == "道具のため輸送隊へ送ります", "a tool is told before: " + h.warning())
+	await _measure_screen("shop, tool")
+	await _order("buy")
+	_ok(link.camp.inventory.convoy[-1]["id"] == tool and h.word.ends_with("輸送隊へ送りました"), "and goes to the convoy")
+	link.camp.inventory.fall(link.person("lutz"))
+	await _hit(h.faces["lutz"], "lutz")
+	await _hit(h.kinds["sword"], "swords")
+	await _ware("iron_sword")
+	_ok(h.warning() == "ルッツは戦線を離れているため輸送隊へ送ります", "an absent one is told before: " + h.warning())
+	await _measure_screen("shop, absent")
+	var bag: int = link.person("lutz").bag.size()
+	await _order("buy")
+	_ok(link.person("lutz").bag.size() == bag and link.camp.inventory.convoy[-1]["id"] == "iron_sword", "and gets nothing")
+	# selling and mending out of a bag
+	await _hit(h.tabs["sell"], "sell")
+	await _hit(h.faces["bern"], "bern")
+	var gold: int = link.camp.shop.gold
+	await _ware("speed_ring")
+	await _order("sell")
+	_ok(bern.accessory.is_empty() and link.camp.shop.gold == gold + 1500, "the ring is sold off the finger")
+	bern.bag.resize(1)
+	bern.bag.append({"id": "regalia", "uses": 0})
+	link.camp.inventory.convoy.append({"id": "regalia", "uses": 0})
+	link.camp.shop.gold = 5000
+	for who: String in ["bern", "convoy"]:
+		await _hit(h.tabs["mend"], "mend")
+		await _hit(h.faces[who], who)
+		await _ware("regalia")
+		await _measure_screen("shop, mending for " + who)
+		if who == "bern":
+			await _picture("04_shop_mend")
+			await _order("mend")
+			_ok(int(bern.bag[1]["uses"]) == int(link.definition("regalia")["uses"]) and link.camp.shop.gold == 0, "a broken regalia is mended in the bag")
+			_ok(h.act.disabled and h.hindrance() == "壊れていません", "what is whole is not mended again")
+		else:
+			_ok(h.act.disabled and h.hindrance() == "軍資金が足りません", "without money nothing is mended")
+	await _hit(h.tabs["buy"], "buy")
+	await _ware("iron_sword")
+	_ok(h.act.disabled and h.hindrance() == "軍資金が足りません", "without money nothing is sold")
+	await _measure_screen("shop, no money")
+	link.camp.restore(had)
+	link.save()
+	b.refresh()
+	await _hit(h.faces["elias"], "elias")
 
 
 ## Another link, fed from the file alone, holds the very same camp.
@@ -550,8 +741,10 @@ func _board_keys() -> void:
 	_ok(scene.selection.unit != null, "the timeline goes to the next one")
 	await _sit(0.6)
 	await _measure_screen("battle, chosen")
+	await _sheets()
 	await _hit(ui.cancel, "back")
 	_ok(scene.selection.unit == null, "back takes it back")
+	await _foe_sheet()
 	await _key(KEY_TAB)
 	_ok(scene.selection.unit != null, "Tab selects")
 	await _key(KEY_ESCAPE)
@@ -561,6 +754,108 @@ func _board_keys() -> void:
 	await _measure_screen("battle, end", ui._shield)
 	await _dialog("dialog_close")
 	_ok(ui.dialog == "" and scene.game.state.phase == "player", "and can be refused")
+
+
+## The sheet of a fighter: opened and closed in every way, leafed through the whole field, checked against the rules.
+func _sheets() -> void:
+	var s: Control = ui.dossier
+	var who: Unit = scene.selection.unit
+	var before: Array = [scene.game.state.snapshot(), scene.game.history.size()]
+	await _hit(ui.detail, "status strip")
+	_ok(s.visible and s.unit == who and ui.dialog == "unit", "a tap on the strip opens the sheet of %s" % who.id)
+	await _press(s.close_key.get_global_rect().get_center())
+	_ok(not s.visible and scene.selection.unit == who, "the key closes it and the choice stays")
+	await _key(KEY_I)
+	_ok(s.visible, "I opens it")
+	await _key(KEY_I)
+	_ok(not s.visible, "I closes it")
+	await _key(KEY_X)
+	_ok(s.visible, "X opens it")
+	await _key(KEY_X)
+	_ok(not s.visible, "X closes it")
+	for finger: bool in [true, false]:
+		await _key(KEY_I)
+		_touch = finger
+		await _press(Vector2(s.box().end.x + 40.0, s.box().end.y - 300.0))
+		_ok(not s.visible and scene.selection.unit == who, "a %s beside the sheet closes it" % ("tap" if finger else "click"))
+	await _hit(ui.detail, "status strip")
+	await _press(s.box().get_center())
+	_ok(s.visible, "a tap inside leaves it open")
+	var all: Array = scene.game.state.living("player") + scene.game.state.living("enemy")
+	var met: Dictionary = {}
+	for i: int in range(all.size()):
+		var u: Unit = s.unit
+		met[u.id] = true
+		await _measure_screen("sheet of " + u.id, s)
+		_check_numbers(u)
+		if u.team == "player":
+			await _hit(s.tabs["rates"], "growth rates")
+			_ok(s.rates and not s.roll.visible, "%s's growth rates are shown" % u.id)
+			await _measure_screen("growth rates of " + u.id, s)
+			if u.id == "protag_sword":
+				await _picture("05_sheet_rates")
+			await _hit(s.tabs["now"], "strengths")
+		else:
+			_ok(not s.tabs["rates"].visible, "a foe has no page of growth")
+		if u.id in ["protag_sword", "ally_mage", scene.game.state.boss_id]:
+			await _picture("05_sheet_" + u.id)
+		if s.roll.limit() > 1.0:
+			_touch = true
+			await _drag(s.roll.get_global_rect().get_center(), Vector2(0.0, -200.0))
+			_ok(s.roll.at > 50.0, "a long list rolls")
+			await _measure_screen("sheet of %s, rolled" % u.id, s)
+		if u.id == "protag_sword":
+			var f: Dictionary = Dossier.figures(scene.game.state, u)
+			_ok(f["attack"] == _promise["attack"] and f["hit"] == _promise["hit"] and f["crit"] == _promise["crit"] and f["speed"] == _promise["speed"], "the battle keeps what the shop promised %s %s" % [f, _promise])
+		if i % 3 == 2:
+			await _key(KEY_RIGHT)
+		else:
+			await _hit(s.next, "next")
+	_ok(met.size() == all.size() and s.unit == who, "leafing meets all %d and comes round" % met.size())
+	await _hit(s.prev, "previous")
+	_ok(s.unit == all[posmod(all.find(who) - 1, all.size())], "and goes back")
+	await _key(KEY_ESCAPE)
+	_ok(not s.visible and ui.dialog == "" and scene.selection.unit == who, "Escape closes only the sheet")
+	_ok(scene.game.state.snapshot() == before[0] and scene.game.history.size() == before[1], "reading has changed nothing")
+
+
+## Against scripts/core/combat_math.gd, which knows nothing of the sheet.
+func _check_numbers(u: Unit) -> void:
+	var state: RefCounted = scene.game.state
+	var f: Dictionary = Dossier.figures(state, u)
+	var item: Dictionary = u.weapon()
+	for v: Unit in state.living("enemy" if u.team == "player" else "player"):
+		var g: Dictionary = Dossier.figures(state, v)
+		if not Rules.offensive(item):
+			break
+		var p: Dictionary = Rules.profile(state, u, v, u.pos, v.pos, item, v.weapon())
+		var edge: int = int(p["advantage"])
+		var hit: int = f["hit"] + edge * int(state.data.rules.triangle_hit) + int(p["height_hit"]) - g["avoid"]
+		var good: bool = f["speed"] == p["speed"] and g["avoid"] == p["avoid"] and clampi(hit, 0, 100) == p["hit"] and maxi(0, f["crit"] - v.stat("lck", v.weapon(), g["near"])) == p["crit"]
+		if not p["effective"]:
+			good = good and f["attack"] + edge * int(state.data.rules.triangle_might) == p["attack"]
+		_ok(good, "the numbers of %s against %s are those of the rules" % [u.id, v.id])
+
+
+## A foe is tapped on the board, the strip speaks of them, the sheet opens.
+func _foe_sheet() -> void:
+	var foes: Array = scene.game.state.living("enemy")
+	foes.sort_custom(func(a: Unit, b: Unit) -> bool: return a.pos.y > b.pos.y)
+	for finger: bool in [false, true]:
+		var foe: Unit = foes[int(finger)]
+		_touch = finger
+		await _tap_tile(foe.pos)
+		_ok(ui._strip_unit == foe, "the strip speaks of %s" % foe.id)
+		_touch = not finger                      # _hit turns it back: the pointer that chose the foe goes on
+		await _hit(ui.detail, "status strip")
+		_ok(ui.dossier.visible and ui.dossier.unit == foe, "the sheet of %s opens" % foe.id)
+		await _picture("05_sheet_foe_%d" % int(finger))
+		await _hit(ui.dossier.close_key, "close")
+		_ok(ui.dialog == "" and not ui.dossier.visible, "and closes")
+		if scene.selection.unit != null:
+			await _key(KEY_ESCAPE)
+	scene.stage.eye.look(scene.HOME, scene.HOME_PPM, true)
+	await _frames(3)
 
 
 func _fight() -> void:
@@ -679,6 +974,10 @@ func _obey(o: Dictionary, n: int, measured: Dictionary) -> bool:
 			await _sit(0.6)
 			await _measure_screen("forecast, " + str(plan["kind"]))
 			await _picture("06_forecast_" + str(plan["kind"]))
+			await _key(KEY_I)
+			_ok(ui.dossier.visible and ui.dossier.unit.id == str(plan["other"]), "with a forecast open, I shows the other one")
+			await _key(KEY_ESCAPE)
+			_ok(not ui.dossier.visible and sel.pending.get("target", NONE) == o["target"], "and the forecast is still there")
 		var seen: int = _events.size()
 		await _hit(ui.forecast.go, "attack")
 		if plan["kind"] == "attack":
@@ -778,8 +1077,8 @@ func _to_battle() -> void:
 	await _arrive("base")
 	if args["run"] == "leave":
 		await _hit(app.base.menu["shop"], "shop")
-		await _line("ware", "iron_sword")
-		await _do("buy")
+		await _ware("iron_sword")
+		await _order("buy")
 	await _hit(app.base.menu["battle"], "march")
 	await _arrive("battle")
 	await _press(ui.size * 0.5)
@@ -840,7 +1139,7 @@ func _leave() -> void:
 
 func _return() -> void:
 	print("[RETURN] state %d  war %d  camp %d" % [hash(var_to_str(scene.game.state.snapshot())), hash(app.link.war.serialize()), hash(app.link.camp.serialize())])
-	_ok(app.link.camp.shop.gold == 5000 - 480 and app.link.camp.inventory.convoy.size() == 1, "the camp's purchase has survived closing the game")
+	_ok(app.link.camp.shop.gold == 5000 - 480 and app.link.person("elias").bag.size() == 2, "the camp's purchase has survived closing the game")
 	_ok(app.chart.can_resume, "the battle that was left is offered")
 	await _hit(app.chart.skip_key, "skip")
 	await _sit(1.5)
@@ -879,9 +1178,10 @@ func _renew() -> void:
 	app.show_screen("base")
 	await _arrive("base")
 	await _hit(app.base.menu["shop"], "shop")
-	await _line("ware", "iron_sword")
-	await _do("buy")
-	_ok(link.camp.shop.gold == 4520, "a purchase")
+	await _ware("iron_sword")
+	await _hit(app.base.shop.faces["convoy"], "convoy")
+	await _order("buy")
+	_ok(link.camp.shop.gold == 4520 and link.camp.inventory.convoy.size() == 1, "a purchase")
 	await _hit(app.settings.gear, "gear")
 	await _sit(0.3)
 	await _measure_screen("settings in the camp", app.settings.sheet)
@@ -892,3 +1192,20 @@ func _renew() -> void:
 	await _sit(0.5)
 	_ok(link.camp.shop.gold == 5000 and link.camp.inventory.convoy.is_empty() and link.camp.cleared.is_empty() and _reads(link), "the record starts over")
 	_ok(not ui.resumable(), "no battle waits any more")
+	if not await _arrive("chart"):
+		return
+	_ok(not app.chart.from_camp, "a new record begins with the old map")
+	await _hit(app.chart.skip_key, "skip")
+	await _sit(1.0)
+	await _measure_screen("old map, new record")
+	await _hit(app.chart.modes["fixed"], "fixed growth")
+	await _hit(app.chart.march, "onward")
+	await _arrive("talk")
+	await _hit(app.talk.skip_key, "skip")
+	await _hit(app.talk.leave, "to the camp")
+	await _arrive("base")
+	await _hit(app.base.grow, "growth rates")
+	await _measure_screen("camp, fixed growth")
+	await _hit(app.base.menu["battle"], "march")
+	await _arrive("battle")
+	_ok(link.war.growth.mode == "fixed" and link.camp.growth.mode == "fixed", "the battle grows as it was chosen")

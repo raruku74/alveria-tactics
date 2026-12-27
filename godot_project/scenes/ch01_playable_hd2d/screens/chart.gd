@@ -22,6 +22,8 @@ var again: Tap
 var march: Tap
 var resume_key: Tap
 var can_resume: bool = false             ## a suspended battle waits
+var link: RefCounted                     ## the campaign: a new record chooses here how its people grow
+var modes: Dictionary = {}               ## "random" / "fixed" -> Tap
 var from_camp: bool = false              ## opened from the camp as a map, not as the opening of the chapter
 var _map: TextureRect = TextureRect.new()
 var _ink: Control = Control.new()
@@ -65,6 +67,13 @@ func _ready() -> void:
 	resume_key.pressed.connect(func() -> void: go.emit("resume"))
 	for b: Tap in [skip_key, again, march, resume_key]:
 		add_child(b)
+	for m: Array in [["random", "ランダム"], ["fixed", "固定"]]:
+		var b: Tap = Tap.make(Tap.Look.TAB, m[1], "", 32)
+		b.name = "Growth_" + m[0]
+		b.visible = false
+		b.pressed.connect(func() -> void: link.set_mode(m[0]))
+		add_child(b)
+		modes[m[0]] = b
 	resized.connect(_seat)
 	_seat()
 
@@ -89,6 +98,8 @@ func _seat() -> void:
 	march.place(Rect2(s.end.x - 400.0, s.end.y - 150.0, 370.0, 124.0))
 	again.place(Rect2(s.end.x - 400.0, s.end.y - 284.0, 370.0, 120.0))
 	resume_key.place(Rect2(s.end.x - 400.0, s.end.y - 418.0, 370.0, 120.0))
+	modes["random"].place(Rect2(s.end.x - 400.0, s.end.y - 470.0, 186.0, 114.0))
+	modes["fixed"].place(Rect2(s.end.x - 214.0, s.end.y - 470.0, 184.0, 114.0))
 	_fold()
 
 
@@ -128,6 +139,11 @@ func finish() -> void:
 
 func done() -> bool:
 	return step >= (plan["steps"] as Array).size()
+
+
+## How people grow is settled when a record begins, and never again.
+func choosing() -> bool:
+	return done() and not from_camp and not can_resume and link.untouched()
 
 
 func words() -> String:
@@ -222,6 +238,9 @@ func _process(delta: float) -> void:
 	again.visible = done()
 	march.visible = done()
 	resume_key.visible = can_resume and not from_camp
+	for m: String in modes:
+		modes[m].visible = choosing()
+		modes[m].set_lit(link.camp.growth.mode == m)
 	var v: Rect2 = view()
 	_mat.set_shader_parameter("view", Vector4(v.position.x, v.position.y, v.size.x, v.size.y))
 	_mat.set_shader_parameter("screen", size)
@@ -267,6 +286,16 @@ func _paint() -> void:
 		_title()
 	if step >= 0:
 		_tell(on)
+	if choosing():
+		_paint_growth()
+
+
+func _paint_growth() -> void:
+	var s: Rect2 = Safe.rect(self)
+	var r: Rect2 = Rect2(s.end.x - 414.0, s.end.y - 530.0, 398.0, 226.0)
+	Ink.plate(_ink, r, 1.0, 14.0, Ink.NAVY2, Ink.NIGHT, Ink.GOLD, 0.94)
+	Ink.say(_ink, Ink.serif, Rect2(r.position.x + 20.0, r.position.y + 8.0, r.size.x - 40.0, 48.0), "成長方式", 34, Ink.GOLD_HI, 0.5)
+	Ink.say(_ink, Ink.bold, Rect2(r.position.x + 14.0, r.end.y - 50.0, r.size.x - 28.0, 42.0), {"random": "成長率の確率で伸びる", "fixed": "成長率どおり着実に伸びる"}[link.camp.growth.mode], 28, Ink.MUTED, 0.5)
 
 
 func _route(path: PackedVector2Array, k: float, ally: bool, a: float, pointed: bool) -> void:

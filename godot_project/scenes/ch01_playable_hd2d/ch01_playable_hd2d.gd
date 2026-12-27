@@ -31,6 +31,7 @@ var _fade: ColorRect = ColorRect.new()
 var _wait: Label = Label.new()
 var _fade_k: float = 1.0
 var _next: String = ""
+var _anew: bool = false                      ## the record has just been cleared: the old map opens as at the first start
 var _won: bool = false                       ## the chapter has been finished in this sitting
 
 
@@ -84,6 +85,7 @@ func _build(asked: Dictionary) -> void:
 	talk.talks = sheet["talks"]
 	chart = ChartScreen.new()
 	chart.plan = sheet["chart"]
+	chart.link = link
 	screens = {"battle": battle, "base": base, "talk": talk, "chart": chart}
 	if not asked.is_empty():
 		battle.slot = "user://ch01_playable_hd2d_check_%s.bin" % mark
@@ -127,8 +129,10 @@ func _renew() -> void:
 	_won = false
 	battle.forget()
 	chart.can_resume = false
+	base.press("roster")
 	base.refresh()
-	Sound.bgm("bgm_sortie_prep")
+	_anew = true
+	show_screen("chart")
 
 
 func _exit_tree() -> void:
@@ -158,7 +162,8 @@ func _switch(where: String) -> void:
 	current = "battle" if where in ["march", "resume"] else where
 	match where:
 		"chart":
-			chart.from_camp = from == "base"
+			chart.from_camp = from == "base" and not _anew
+			_anew = false
 			Sound.bgm("bgm_oldmap_narration")
 		"talk":
 			talk.story = from == "chart"
@@ -167,10 +172,10 @@ func _switch(where: String) -> void:
 			Sound.bgm("bgm_talk_somber" if talk.story or talk.index == 0 else "bgm_talk_daily")
 		"base":
 			Sound.bgm("bgm_camp" if _won else "bgm_sortie_prep")
+	chart.can_resume = battle.resumable()
 	screens[current].open()
 	settings.in_battle = current == "battle"
 	settings.in_camp = current == "base"
-	chart.can_resume = battle.resumable()
 	match where:
 		"march":
 			battle.begin()
