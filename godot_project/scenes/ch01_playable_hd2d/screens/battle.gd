@@ -13,6 +13,9 @@ const Safe := preload("res://scenes/ch01_playable_hd2d/kit/safe.gd")
 const Cast := preload("res://scenes/ch01_playable_hd2d/kit/cast.gd")
 const Feet := preload("res://scenes/ch01_playable_hd2d/screens/battle_feet.gd")
 const Forecast := preload("res://scenes/ch01_playable_hd2d/screens/battle_forecast.gd")
+const Past := preload("res://scenes/ch01_playable_hd2d/screens/battle_past.gd")
+const Growth := preload("res://scenes/ch01_playable_hd2d/screens/battle_growth.gd")
+const Options := preload("res://scenes/ch01_playable_hd2d/kit/options.gd")
 const Band := preload("res://scenes/ch01_playable_hd2d/screens/battle_band.gd")
 const Camp := preload("res://scenes/ch01_playable_hd2d/screens/base.gd")
 const Bank := preload("res://scenes/ch01_playable_hd2d/field/play/bank.gd")
@@ -25,7 +28,7 @@ const PARTY: Dictionary = {"protag_sword": "elias", "ally_lance": "celia", "ally
 const LOOKS_LEFT: Array = ["elias", "bern", "alma"]          ## which way the official picture is turned
 const NONE: Vector2i = Vector2i(-1, -1)
 const DRAG: float = 26.0
-const KIND: Dictionary = {"attack": "攻撃", "wait": "移動", "heal": "回復", "status": "妨害", "end": "ターン終了", "supply": "輸送隊", "barricade": "破壊", "telegraph": "奥義予告", "ultimate": "奥義"}
+const PAUSE: float = 0.7                ## a breath between the last order and the turn that ends by itself
 
 ## Positions the camera crew sets up: [name, {unit: tile}, who acts, whom]
 const CASES: Array = [
@@ -36,11 +39,14 @@ const CASES: Array = [
 	["仲間を回復", {"protag_sword": Vector2i(8, 11)}, "ally_cleric", "protag_sword"],
 ]
 
+var link: RefCounted                   ## kit/link.gd: the campaign behind the battle
 var scene: Node3D
 var slot: String = ""                  ## another place for the suspended battle (checks)
 var feet: Feet = Feet.new()
 var forecast: Forecast = Forecast.new()
 var band: Band = Band.new()
+var growth: Growth = Growth.new()
+var past: Past = Past.new()             ## lies in the dialog while time is being turned back
 var danger: Tap
 var rewind: Tap
 var finish: Tap
@@ -76,6 +82,8 @@ var _banner: Dictionary = {}
 var _queue: Array = []                 ## the order of action: [unit, state] with state now, next, wait, done
 var _queue_key: String = ""
 var _result_t: float = 0.0
+var _armed: bool = false               ## an order of ours was the last thing that happened
+var _still_t: float = 0.0              ## how long everybody has been done with nothing else going on
 var _heard_tile: Vector2i = NONE
 
 
@@ -84,6 +92,9 @@ func dock(host: Node) -> void:
 	scene = (load(FIELD) as PackedScene).instantiate()
 	if slot != "":
 		scene.suspend_path = slot
+	scene.link = link
+	link.grew.connect(growth.push)
+	scene.turned.connect(_on_turned)
 	scene.play_opening = false             # nothing plays while the field is only being built
 	host.add_child(scene)
 	scene.play_opening = true
@@ -106,7 +117,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	for c: Control in [feet, _plates, forecast, band]:
+	for c: Control in [feet, _plates, forecast, band, growth]:
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_plates.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plates.name = "Plates"
@@ -136,12 +147,18 @@ func _ready() -> void:
 	add_child(forecast)
 	forecast.command.connect(order)
 	add_child(band)
+	add_child(growth)
 	_shield.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shield.name = "Dialog"
 	_shield.visible = false
 	_shield.draw.connect(_paint_dialog)
 	_shield.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_shield)
+	past.ui = self
+	past.name = "Past"
+	past.visible = false
+	past.chosen.connect(_moment)
+	_shield.add_child(past)
 	resized.connect(_seat)
 	mouse_exited.connect(func() -> void: scene._hover_pos = Vector2(-1, -1))
 	_seat()
@@ -234,6 +251,8 @@ func show_case(i: int) -> void:
 
 func _restart() -> void:
 	_close_dialog()
+	growth.clear()
+	_disarm()
 	scene._start(false)
 	scene.hud._phase = {}
 	_phase_seen = {}
@@ -242,20 +261,22 @@ func _restart() -> void:
 	_sig = ""
 
 
-## From the camp: the chapter from its first turn. `hands` = person -> slot of the weapon chosen in the camp.
-func begin(hands: Dictionary = {}) -> void:
+## From the camp: the chapter from its first turn, with everybody as the camp has prepared them. `again`: the same
+## battle once more, as if the last one had never been fought.
+func begin(again: bool = false) -> void:
+	link.again = again
 	_restart()
-	for id: String in PARTY:
-		var slot: int = int(hands.get(PARTY[id], -1))
-		var u: Unit = scene.game.state.units[id]
-		if slot >= 0 and slot < u.inventory.size() and not u.weapon(slot).is_empty():
-			u.equipped = slot
-	if scene.auto_suspend:
-		scene.Suspend.save(scene.game, scene.suspend_path)
 	scene.director.cancel(scene.game.state.snapshot())
 	_tune()
 	if not scene.opening:
 		band.play(true, scene.game.state.turn)
+
+
+## The slot is emptied: nothing waits any more.
+func forget() -> void:
+	scene.play_opening = false
+	_restart()
+	scene.play_opening = true
 
 
 ## Back into the battle that was left: exactly as it stood, with a word about it.
@@ -285,7 +306,7 @@ func _tune() -> void:
 # --- Orders -------------------------------------------------------------------------------------------------
 
 func busy() -> bool:
-	return scene.director.busy() or scene.opening or band.running() or (scene.game.state.phase != "player" and not scene.hud.paused)
+	return scene.director.busy() or growth.blocking() or scene.opening or band.running() or (scene.game.state.phase != "player" and not scene.hud.paused)
 
 
 func pick(t: Vector2i) -> void:
@@ -326,7 +347,6 @@ func order(key: String) -> void:
 		"danger":
 			sel.toggle_danger()
 		"rewind":
-			_page = 0
 			_open_dialog("rewind")
 			return
 		"finish":
@@ -388,22 +408,30 @@ func _open_dialog(what: String) -> void:
 	var box: Rect2 = dialog_box()
 	var y: float = box.end.y - 134.0
 	match what:
-		"rewind", "supply":
-			var past: bool = what == "rewind"
-			var many: int = scene.game.history.size() if past else scene.game.state.convoy.size()
+		"rewind":
+			past.visible = true
+			past.position = box.position + Vector2(36.0, 156.0)
+			past.size = Vector2(box.size.x - 72.0, Past.ROW * 6.0)
+			past.show_past(scene.game.history)
+			_dialog_key(Tap.make(Tap.Look.PLAIN, "閉じる", "cross", 34), "dialog_close", Rect2(box.position.x + 40.0, y, 300.0, 112.0))
+			var turn_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "ここまで戻す", "hourglass", 40), "accept", Rect2(box.position.x + 380.0, y, box.size.x - 420.0, 112.0))
+			turn_.voice = "-"
+			turn_.enable(false)
+		"supply":
+			var many: int = scene.game.state.convoy.size()
 			_page = clampi(_page, 0, maxi(0, ceili(float(many) / 4.0) - 1))
 			if many > 4:                         # newest four first; the arrows leaf through the rest
 				for side: int in range(2):
 					var leaf: Tap = _dialog_key(Tap.make(Tap.Look.ARROW, "", ["prev", "next"][side]), ["newer", "older"][side], Rect2(box.position.x + 34.0 if side == 0 else box.end.x - 146.0, box.position.y + 30.0, 112.0, 112.0))
 					leaf.enable(_page > 0 if side == 0 else (_page + 1) * 4 < many)
 			for i: int in range(mini(4, many - _page * 4)):
-				var n: int = many - 1 - i - _page * 4 if past else i + _page * 4
+				var n: int = i + _page * 4
 				var b: Tap = _dialog_key(Tap.make(Tap.Look.PLAIN), "row/%d" % n, Rect2(box.position.x + 40.0, box.position.y + 156.0 + 122.0 * float(i), box.size.x - 80.0, 114.0))
-				b.painter = _paint_row.bind(n) if past else _paint_supply.bind(n)
+				b.painter = _paint_supply.bind(n)
 				b.voice = "ui_cursor_move"
 			_dialog_key(Tap.make(Tap.Look.PLAIN, "閉じる", "cross", 34), "dialog_close", Rect2(box.position.x + 40.0, y, 260.0, 112.0))
-			var go_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "この時点へ戻す" if past else "受け取る", "hourglass" if past else "bag", 38), "accept", Rect2(box.position.x + 320.0, y, box.size.x - 360.0, 112.0))
-			go_.voice = "-" if past else "ui_item_get"
+			var go_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "受け取る", "bag", 38), "accept", Rect2(box.position.x + 320.0, y, box.size.x - 360.0, 112.0))
+			go_.voice = "ui_item_get"
 			go_.enable(false)
 		"end":
 			_dialog_key(Tap.make(Tap.Look.PLAIN, "まだ続ける", "back", 34), "dialog_close", Rect2(box.position.x + 40.0, y, 300.0, 112.0))
@@ -433,12 +461,15 @@ func _dialog_key(b: Tap, key: String, r: Rect2) -> Tap:
 
 
 func dialog_box() -> Rect2:
-	var s: Vector2 = Vector2(980.0, 800.0) if dialog in ["rewind", "supply"] else Vector2(860.0, 420.0)
+	if dialog == "rewind":
+		return Rect2((size - Vector2(1320.0, 1000.0)) * 0.5, Vector2(1320.0, 1000.0))
+	var s: Vector2 = Vector2(980.0, 800.0) if dialog == "supply" else Vector2(860.0, 420.0)
 	return Rect2((size - s) * 0.5 + Vector2(0.0, 26.0), s)
 
 
 func _close_dialog() -> void:
 	dialog = ""
+	past.visible = false
 	_shield.visible = false
 	for b: Tap in _dialog_taps:
 		b.queue_free()
@@ -447,21 +478,22 @@ func _close_dialog() -> void:
 
 
 func _dialog_order(key: String) -> void:
-	if key.begins_with("row/"):
+	if key.begins_with("row/") and dialog == "rewind":
+		past.choose(int(key.get_slice("/", 1)))
+	elif key.begins_with("row/"):
 		choice = int(key.get_slice("/", 1))
 		for b: Tap in _dialog_taps:
 			b.set_lit(b.name == "Key_row_%d" % choice)
 			if b.name == "Key_accept":
-				b.enable(dialog == "supply" or scene.game.rewinds > 0)
+				b.enable(true)
 	elif key in ["newer", "older"]:
 		_page += 1 if key == "older" else -1
 		_open_dialog(dialog)
 	elif key == "undo":
-		_page = 0
 		_open_dialog("rewind")
 	elif key == "retry":
 		_close_dialog()
-		begin()
+		begin(true)
 	elif key == "camp":
 		go.emit("base")
 	elif key == "accept" or key == "confirm":
@@ -470,6 +502,7 @@ func _dialog_order(key: String) -> void:
 				if choice >= 0 and scene.game.rewinds > 0:
 					var n: int = choice
 					_close_dialog()
+					growth.clear()
 					if scene.game.rewind(n):
 						scene.selection.reset()
 						scene.hud.paused = scene.game.state.phase == "enemy"
@@ -483,8 +516,7 @@ func _dialog_order(key: String) -> void:
 						scene._refresh()
 			"end":
 				_close_dialog()
-				scene.hud.mode = "end"
-				scene._accept()
+				_end_turn()
 			"supply":
 				var take: int = choice
 				_close_dialog()
@@ -496,6 +528,69 @@ func _dialog_order(key: String) -> void:
 				scene._refresh()
 	elif key == "back" and dialog != "result":
 		_close_dialog()
+
+
+## A tap in the scroll names a moment; only the golden key below goes there.
+func _moment(n: int) -> void:
+	choice = n
+	for b: Tap in _dialog_taps:
+		if b.name == "Key_accept":
+			b.enable(scene.game.rewinds > 0)
+	_shield.queue_redraw()
+
+
+## One line of the scroll, as somebody would tell it.
+func told(h: Dictionary) -> String:
+	if h["unit"] == "":
+		return "敵軍ターン開始前" if h["phase"] == "player" else "自軍ターン開始前"
+	var other: String = scene.game.state.units[h["other"]].title if h["other"] != "" else ""
+	var deed: String = ""
+	match h["kind"]:
+		"attack": deed = other + "へ攻撃"
+		"heal": deed = other + "を回復"
+		"status": deed = other + "を妨害"
+		"wait", "move": deed = "待機"
+		"supply": deed = "輸送隊から受け取る"
+		"repair": deed = "武器を修理"
+		"barricade": deed = "障害物を攻撃"
+		"telegraph": deed = "奥義の構え"
+		"ultimate": deed = "奥義を放つ"
+		"cancel": deed = "奥義を中断"
+		_: deed = "行動"
+	return "%s：%s" % [scene.game.state.units[h["unit"]].title, deed]
+
+
+# --- The turn that ends by itself -----------------------------------------------------------------------------
+
+func _on_turned(events: Array) -> void:
+	_still_t = 0.0
+	_armed = not events.is_empty() and scene.game.state.phase == "player" and not scene.game.history.is_empty() and scene.game.history[-1]["phase"] == "player"
+
+
+func _disarm() -> void:
+	_armed = false
+	_still_t = 0.0
+
+
+func all_done() -> bool:
+	return scene.game.state.phase == "player" and scene.game.state.result == "" and scene.game.state.remaining() == 0
+
+
+## Only right after an order of ours, never after a turn back or a resume, never while something is open, chosen or held.
+func _watch_end(delta: float) -> void:
+	if not Options.auto_end or not _armed or not all_done() or dialog != "" or busy() or scene.hud.paused or scene.selection.unit != null or not _down.is_empty():
+		_still_t = 0.0
+		return
+	_still_t += minf(delta, 0.1)
+	if _still_t >= PAUSE:
+		_end_turn()
+
+
+func _end_turn() -> void:
+	_disarm()
+	scene.hud.mode = "end"
+	scene._accept()
+	_sig = ""
 
 
 # --- Pointers -----------------------------------------------------------------------------------------------
@@ -587,6 +682,10 @@ func _notification(what: int) -> void:
 
 
 func key(e: InputEventKey) -> bool:
+	if growth.open_sheet():
+		if e.keycode in [KEY_ENTER, KEY_SPACE, KEY_KP_ENTER, KEY_ESCAPE, KEY_BACKSPACE]:
+			growth.tap()
+		return true
 	match e.keycode:
 		KEY_ENTER, KEY_SPACE, KEY_KP_ENTER:
 			if scene.director.busy():
@@ -620,6 +719,10 @@ func _process(delta: float) -> void:
 	_clock += delta
 	modulate.a = scene.hud.modulate.a          # a cut-in owns the whole picture
 	feet.veil = scene.marks.veil
+	if growth.waiting() and not scene.director.busy():
+		growth.begin()
+	scene.hold = growth.blocking()
+	_watch_end(delta)
 	_watch_phase()
 	if not _banner.is_empty():
 		_banner["t"] += minf(delta / maxf(Engine.time_scale, 0.03), 0.05)
@@ -648,7 +751,7 @@ func _process(delta: float) -> void:
 	_plates.queue_redraw()
 	if _shield.visible:
 		_shield.queue_redraw()
-	if scene.game.state.result != "" and not scene.director.busy():
+	if scene.game.state.result != "" and not scene.director.busy() and not growth.blocking():
 		if dialog == "":
 			if _result_t <= 0.0:
 				Sound.bgm("bgm_victory" if scene.game.state.result == "victory" else "bgm_gameover", 0.3)
@@ -697,7 +800,7 @@ func _refresh() -> void:
 	danger.set_lit(sel.show_danger)
 	rewind.pips = scene.game.rewinds
 	rewind.enable(not scene.game.history.is_empty() and scene.game.rewinds > 0)
-	finish.look = Tap.Look.GOLD if waiting else Tap.Look.PLAIN
+	finish.look = Tap.Look.GOLD if waiting or all_done() else Tap.Look.PLAIN
 	finish.set_words("待機" if waiting else "終了")
 	finish.symbol = "check" if waiting else "moon"
 	rewind.queue_redraw()
@@ -812,6 +915,8 @@ func _paint() -> void:
 	if _duel_k > 0.0 and not _duel.is_empty():
 		_fighters(c, s, Ink.ease_out(_duel_k))
 	var word: String = scene.hud.notice if scene.hud.notice != "" else sel.hint
+	if _still_t > 0.0:
+		word = "全員行動済み　敵の番へ進みます"
 	if word != "" and not fight and not busy():
 		var wide: float = Ink.wide(Ink.bold, word, 32) + 160.0
 		Ink.band(c, Rect2(size.x * 0.5 - wide * 0.5, s.position.y + 134.0, wide, 58.0), [[0.0, Color(Ink.NIGHT, 0.0)], [0.2, Color(Ink.NIGHT, 0.86)], [0.8, Color(Ink.NIGHT, 0.86)], [1.0, Color(Ink.NIGHT, 0.0)]])
@@ -892,13 +997,7 @@ func _paint_order(b: Tap, r: Rect2, _a: float) -> void:
 		var chosen: bool = scene.selection.unit == u
 		var box: Rect2 = Rect2(x + 2.0, y + (6.0 if chosen else 0.0), step - 4.0, step - 4.0)
 		var p: PackedVector2Array = Ink.cut(box, 9.0)
-		var fill: Color = Ink.ALLY_FILL if own else Ink.FOE_FILL
-		Ink.blend(b, p, Color(fill.lightened(0.10), a), Color(fill.darkened(0.55), a))
-		if own:
-			_portrait(b, p, box, PARTY[u.id], a)
-		else:
-			var clip: Dictionary = Bank.clips(scene.actors[u.id].who)["idle"]
-			b.draw_texture_rect_region(clip["tex"], box.grow(-3.0), Rect2(float(clip["w"]) * 0.5 - 14.0, 5.0, 28.0, 28.0), Color(1, 1, 1, a))
+		face_tile(b, box, u.id, a, false)
 		if state == "done":
 			b.draw_colored_polygon(p, Color(Ink.NIGHT, 0.62 * a))
 		var line: Color = Ink.GOLD_HI if chosen or state == "now" else (Ink.GOLD_LO if state == "done" else Ink.GOLD)
@@ -909,6 +1008,21 @@ func _paint_order(b: Tap, r: Rect2, _a: float) -> void:
 		if u.id == scene.game.state.boss_id:
 			Ink.icon(b, "crown", Rect2(box.position + Vector2(-2.0, -3.0), Vector2(22, 22)), Color(Ink.GOLD_HI, a))
 		x += step
+
+
+## A square with somebody's face: the portrait of ours, the drawn figure of theirs.
+func face_tile(b: CanvasItem, box: Rect2, id: String, a: float, line: bool = true) -> void:
+	var own: bool = PARTY.has(id)
+	var p: PackedVector2Array = Ink.cut(box, 9.0)
+	var fill: Color = Ink.ALLY_FILL if own else Ink.FOE_FILL
+	Ink.blend(b, p, Color(fill.lightened(0.10), a), Color(fill.darkened(0.55), a))
+	if own:
+		_portrait(b, p, box, PARTY[id], a)
+	else:
+		var clip: Dictionary = Bank.clips(scene.actors[id].who)["idle"]
+		b.draw_texture_rect_region(clip["tex"], box.grow(-3.0), Rect2(float(clip["w"]) * 0.5 - 14.0, 5.0, 28.0, 28.0), Color(1, 1, 1, a))
+	if line:
+		Ink.outline(b, p, Color(Ink.GOLD, a), 2.0)
 
 
 func _breaks(i: int) -> bool:
@@ -978,6 +1092,8 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 	var wc: float = float(clip["w"])
 	c.draw_texture_rect_region(clip["tex"], Rect2(r.position.x, tag.position.y - 22.0, 88.0, 84.0), Rect2(wc * 0.5 - 14.0, 4.0, 29.3, 28.0), Color(1, 1, 1, k))
 	Ink.say(c, Ink.serif, Rect2(r.position.x + 98.0, tag.position.y, 250.0, 62.0), u.title, 40, Color(Ink.PALE, k), 0.0, 6)
+	if own:
+		Ink.say(c, Ink.serif, Rect2(r.position.x + 352.0, tag.position.y, 112.0, 62.0), "Lv %d" % link.war.units[PARTY[u.id]].level, 34, Color(Ink.GOLD_HI, k), 0.0, 6)
 	Ink.plate(c, r, k, 14.0)
 	var x: float = r.position.x + 24.0
 	var y: float = r.position.y
@@ -1067,15 +1183,27 @@ func _paint_dialog() -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, size), Color(Ink.NIGHT, 0.62))
 	var r: Rect2 = dialog_box()
 	Ink.plate(c, r, 1.0, 22.0, Ink.NAVY2, Ink.NIGHT, Ink.GOLD, 0.97)
-	if dialog == "end" or (scene.game.history.size() if dialog == "rewind" else scene.game.state.convoy.size()) <= 4:
+	if dialog == "end" or dialog == "supply" and scene.game.state.convoy.size() <= 4:
 		Ink.scroll(c, r.position + Vector2(14, 14), 118.0, 0, Color(Ink.GOLD, 0.55))
 		Ink.scroll(c, Vector2(r.end.x - 14.0, r.position.y + 14.0), 118.0, 1, Color(Ink.GOLD, 0.55))
 	var title: Rect2 = Rect2(r.position.x + 130.0, r.position.y + 22.0, r.size.x - 260.0, 66.0)
 	var line: Rect2 = Rect2(r.position.x + 150.0, r.position.y + 100.0, r.size.x - 300.0, 44.0)
 	match dialog:
 		"rewind":
-			Ink.say(c, Ink.serif, title, "時を戻す", 48, Ink.GOLD_HI, 0.5, 6)
-			Ink.say(c, Ink.bold, line, "戻したい行動を選んでください　残り %d 回" % scene.game.rewinds, 30, Ink.MUTED, 0.5)
+			Ink.say(c, Ink.serif, Rect2(r.position.x + 44.0, r.position.y + 18.0, 560.0, 74.0), "時戻し履歴", 52, Ink.GOLD_HI, 0.0, 6)
+			var most: int = int(scene.game.data.map.objectives.rewind_uses)
+			Ink.say(c, Ink.serif, Rect2(r.end.x - 344.0, r.position.y + 18.0, 300.0, 74.0), "残り %d/%d 回" % [scene.game.rewinds, most], 46, Ink.PALE if scene.game.rewinds > 0 else Ink.FOE, 1.0, 6)
+			for i: int in range(most):
+				Ink.gem(c, Vector2(r.end.x - 380.0 - 44.0 * float(most - 1 - i), r.position.y + 55.0), 17.0, Ink.ALLY if i < scene.game.rewinds else Color("28304a"), Ink.GOLD, 2.0)
+			var ask: String = "戻したい場面を選んでください（上ほど新しい行動です）"
+			if scene.game.rewinds <= 0:
+				ask = "この章の時戻しは使い切りました"
+			elif scene.game.history.is_empty():
+				ask = "まだ行動していません"
+			elif choice >= 0:
+				var h: Dictionary = scene.game.history[choice]
+				ask = "T%d　%s%s へ戻ります" % [h["turn"], told(h), "" if h["unit"] == "" else "　の直前"]
+			Ink.say(c, Ink.bold, Rect2(r.position.x + 44.0, r.position.y + 98.0, r.size.x - 88.0, 48.0), ask, 32, Ink.GOLD_HI if choice >= 0 else Ink.MUTED)
 		"end":
 			var idle: int = scene.game.state.living("player").filter(func(u: Unit) -> bool: return scene.game.state.ready(u)).size()
 			Ink.say(c, Ink.serif, title, "ターン終了", 48, Ink.GOLD_HI, 0.5, 6)
@@ -1099,8 +1227,8 @@ func _paint_victory(c: Control) -> void:
 	var b: float = smoothstep(1.0, 1.6, t)
 	Ink.rule(c, Vector2(m - 230.0 * b, 584.0), 460.0 * b, Color(Ink.GOLD, b))
 	var st: RefCounted = scene.game.state
-	var rows: Array = [["決着", "第 %d ターン" % st.turn], ["生還", "%d / %d 人" % [st.living("player").size(), PARTY.size()]], ["時戻し", "残り %d 回" % scene.game.rewinds]]
-	for i: int in range(3):
+	var rows: Array = [["決着", "第 %d ターン" % st.turn], ["生還", "%d / %d 人" % [st.living("player").size(), PARTY.size()]], ["時戻し", "残り %d 回" % scene.game.rewinds], ["報酬", "%s G" % Ink.money(link.spoils) if link.spoils > 0 else "受取済み"]]
+	for i: int in range(4):
 		var y: float = 612.0 + 66.0 * float(i)
 		Ink.say(c, Ink.serif, Rect2(m - 230.0, y, 180.0, 60.0), rows[i][0], 38, Color(Ink.GOLD, b), 0.0, 6)
 		Ink.say(c, Ink.serif, Rect2(m - 60.0, y, 290.0, 60.0), rows[i][1], 42, Color(Ink.PALE, b), 1.0, 6)
@@ -1128,17 +1256,3 @@ func _paint_supply(b: Tap, r: Rect2, a: float, n: int) -> void:
 	Ink.medal(b, at, 34.0, Ink.family_icon(weapon["family"]), Ink.family_tone(weapon["family"]), a)
 	Ink.say(b, Ink.serif, Rect2(r.position.x + 104.0, r.position.y, 480.0, r.size.y), weapon["name"], 38, Color(Ink.PALE, a))
 	Ink.say(b, Ink.bold, Rect2(r.end.x - 260.0, r.position.y, 236.0, r.size.y), "残り %d 回" % int(item.get("uses", 0)), 32, Color(Ink.MUTED, a), 1.0)
-
-
-func _paint_row(b: Tap, r: Rect2, a: float, n: int) -> void:
-	if n >= scene.game.history.size():
-		return
-	var h: Dictionary = scene.game.history[n]
-	var ours: bool = h["phase"] == "player"
-	Ink.gem(b, r.position + Vector2(44.0, r.size.y * 0.5), 25.0, Color(Ink.ALLY_FILL if ours else Ink.FOE_FILL, a))
-	Ink.say(b, Ink.serif, Rect2(r.position.x + 24.0, r.position.y, 40.0, r.size.y), str(h["turn"]), 32, Color(Ink.PALE, a), 0.5)
-	var who: String = scene.game.state.units[h["unit"]].title if h["unit"] != "" else ("自軍" if ours else "敵軍")
-	Ink.say(b, Ink.serif, Rect2(r.position.x + 92.0, r.position.y, 250.0, r.size.y), who, 36, Color(Ink.PALE, a))
-	Ink.say(b, Ink.bold, Rect2(r.position.x + 352.0, r.position.y, 190.0, r.size.y), KIND.get(h["kind"], h["kind"]), 32, Color(Ink.GOLD_HI, a))
-	if h["other"] != "":
-		Ink.say(b, Ink.serif, Rect2(r.position.x + 548.0, r.position.y, r.size.x - 570.0, r.size.y), "→ " + scene.game.state.units[h["other"]].title, 34, Color(Ink.PALE, a))

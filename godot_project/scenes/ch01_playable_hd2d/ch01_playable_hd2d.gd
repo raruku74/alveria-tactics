@@ -10,12 +10,14 @@ const BattleScreen := preload("res://scenes/ch01_playable_hd2d/screens/battle.gd
 const BaseScreen := preload("res://scenes/ch01_playable_hd2d/screens/base.gd")
 const TalkScreen := preload("res://scenes/ch01_playable_hd2d/screens/talk.gd")
 const ChartScreen := preload("res://scenes/ch01_playable_hd2d/screens/chart.gd")
+const Link := preload("res://scenes/ch01_playable_hd2d/kit/link.gd")
 const Settings := preload("res://scenes/ch01_playable_hd2d/screens/settings.gd")
 const Crew := preload("res://scenes/ch01_playable_hd2d/dev/crew.gd")
 const Battle := preload("res://scripts/core/battle.gd")
 const SHEET: String = "res://scenes/ch01_playable_hd2d/data/chapter_screens.json"
 const CHAPTER: String = "res://scenes/ch01_playable_hd2d/field/data/chapter.json"
 
+var link: Link = Link.new()              ## the campaign: people, money, belongings
 var battle: BattleScreen
 var base: BaseScreen
 var talk: TalkScreen
@@ -66,7 +68,14 @@ func _ready() -> void:
 func _build(asked: Dictionary) -> void:
 	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SHEET))
 	battle = BattleScreen.new()
+	var mark: String = str(asked.get("slot", OS.get_process_id()))
+	if asked.is_empty():
+		link.open(sheet)
+	else:
+		link.open(sheet, "user://ch01_playable_hd2d_check_%s_campaign.json" % mark, int(asked.get("dice", "0")) if int(asked.get("dice", "0")) != 0 else 90127)
+	battle.link = link
 	base = BaseScreen.new()
+	base.link = link
 	base.sheet = sheet
 	var fresh: Battle = Battle.new(CHAPTER)        # the camp shows the very people the battle will field
 	for id: String in BattleScreen.PARTY:
@@ -77,7 +86,7 @@ func _build(asked: Dictionary) -> void:
 	chart.plan = sheet["chart"]
 	screens = {"battle": battle, "base": base, "talk": talk, "chart": chart}
 	if not asked.is_empty():
-		battle.slot = "user://ch01_playable_hd2d_check_%s.bin" % asked.get("slot", OS.get_process_id())
+		battle.slot = "user://ch01_playable_hd2d_check_%s.bin" % mark
 	battle.dock(self)
 	_layer("BattleHud", 15).add_child(battle)        # above the field and its numbers, below its cut-ins
 	var pages: CanvasLayer = _layer("Pages", 20)
@@ -91,13 +100,15 @@ func _build(asked: Dictionary) -> void:
 	settings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_layer("System", 30).add_child(settings)
 	settings.changed.connect(apply_options)
-	settings.restart.connect(func() -> void: battle.begin(base.equipped))
+	settings.restart.connect(func() -> void: battle.begin(true))
+	settings.renew.connect(_renew)
 	apply_options()
 	battle._wake(true)
 	await battle.scene.rehearse()
 	battle._wake(false)
 	chart.can_resume = battle.resumable()
 	loaded = true
+	_won = not link.camp.cleared.is_empty()
 	_wait.visible = false
 	_switch("chart")
 
@@ -108,6 +119,16 @@ func apply_options() -> void:
 	Sound.volume("SE", Options.se)
 	Sound.volume("UI", Options.se)
 	battle.scene.apply_options()
+
+
+## The record starts over; a battle that waited belonged to the old one.
+func _renew() -> void:
+	link.renew()
+	_won = false
+	battle.forget()
+	chart.can_resume = false
+	base.refresh()
+	Sound.bgm("bgm_sortie_prep")
 
 
 func _exit_tree() -> void:
@@ -148,9 +169,11 @@ func _switch(where: String) -> void:
 			Sound.bgm("bgm_camp" if _won else "bgm_sortie_prep")
 	screens[current].open()
 	settings.in_battle = current == "battle"
+	settings.in_camp = current == "base"
+	chart.can_resume = battle.resumable()
 	match where:
 		"march":
-			battle.begin(base.equipped)
+			battle.begin()
 		"resume":
 			battle.carry_on()
 

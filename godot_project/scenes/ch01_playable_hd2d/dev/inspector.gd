@@ -2,6 +2,7 @@ extends "res://scenes/ch01_playable_hd2d/field/dev/inspector.gd"
 ## The acceptance run of the whole chapter through real mouse and touch events (window events, never direct calls):
 ##   --run=all       old map -> settings -> talk -> camp -> battle with forecast, danger, rewind -> victory -> camp
 ##   --run=defeat    the hero falls: defeat screen, back in time, then again and back to the camp
+##   --run=renew     a victory fought once more is taken back; the record starts over from the settings
 ##   --run=leave / --run=return  with the same --slot=<name>: the battle survives closing the game
 ## Every screen is also measured: words fit, nothing overlaps, keys are large enough. --album=<dir> keeps pictures.
 ## Run with --fixed-fps 12: the staging is played in full, only faster than on the clock.
@@ -9,6 +10,8 @@ extends "res://scenes/ch01_playable_hd2d/field/dev/inspector.gd"
 const Ink := preload("res://scenes/ch01_playable_hd2d/kit/ink.gd")
 const Tap := preload("res://scenes/ch01_playable_hd2d/kit/tap.gd")
 const Sound := preload("res://scenes/ch01_playable_hd2d/kit/sound.gd")
+const Options := preload("res://scenes/ch01_playable_hd2d/kit/options.gd")
+const Link := preload("res://scenes/ch01_playable_hd2d/kit/link.gd")
 const Unit := preload("res://scripts/core/battle_unit.gd")
 
 var app: Node
@@ -16,10 +19,14 @@ var ui: Control                       ## the battle screen
 var states: int = 0
 var sayings: int = 0
 var least: int = 999
+var _gold: int = 0
 var smallest: Vector2 = Vector2(9999, 9999)
 var tiles_asked: int = 0
 var tiles_wrong: int = 0
 var tunes: Array[String] = []
+var levels: int = 0                   ## new levels the rules have given
+var sheets: int = 0                   ## sheets measured
+var moments: Dictionary = {}          ## entries of the history -> [battle, campaign] as they stood before it
 var stage_marks: Dictionary = {}      ## which kinds of staging the run has really played
 
 
@@ -42,12 +49,16 @@ func _go() -> void:
 	ui = app.battle
 	scene = ui.scene
 	Sound.listening = true
+	app.link.grew.connect(func(gains: Array) -> void:
+		for g: Dictionary in gains:
+			levels += (g["ups"] as Array).size())
 	await _arrive("chart")
 	match args["run"]:
 		"all", "1": await _all_of_it()
 		"defeat": await _defeat()
 		"leave": await _leave()
 		"return": await _return()
+		"renew": await _renew()
 	print("[RULER] %d states, %d words (smallest %d px), smallest key %s" % [states, sayings, least, smallest])
 	print("[TUNES] ", " > ".join(tunes))
 	if args["run"] != "leave":
@@ -196,7 +207,20 @@ func _tap_tile(t: Vector2i) -> bool:
 
 
 func _still(limit: float = 90.0) -> void:
-	_ok(await _until(func() -> bool: return not ui.busy() or scene.game.state.result != "", limit), "the staging comes to an end")
+	var t: float = 0.0
+	while t < limit and (ui.growth.blocking() or ui.growth.waiting() or ui.busy() and scene.game.state.result == ""):
+		if ui.growth.complete():                 # a new level is read and tapped away
+			if sheets < 2:
+				await _measure_screen("level up", ui.growth)
+				await _picture("09_level_up_%d" % sheets)
+			sheets += 1
+			var n: int = ui.growth.shown
+			_touch = not _touch
+			await _press(ui.size * Vector2(0.5, 0.6))
+			_ok(not ui.growth.open_sheet() or ui.growth.shown > n, "a tap closes the new level")
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_ok(t < limit, "the staging comes to an end")
 	await _frames(3)
 
 
@@ -239,8 +263,12 @@ func _all_of_it() -> void:
 	await _measure_screen("victory")
 	_ok(tunes.has("bgm_boss"), "the commander had his tune")
 	_ok(tunes[-1] == "bgm_victory", "the victory has its tune")
+	_home_again()
 	await _dialog("camp")
 	if await _arrive("base"):
+		await _hit(app.base.cells["elias"], "elias")
+		await _measure_screen("camp after the victory")
+		await _picture("22_camp_after")
 		_ok(Sound.tune() == "bgm_camp", "the camp after the victory has its tune")
 		await _hit(app.base.menu["chart"], "chart")
 		if await _arrive("chart"):
@@ -250,7 +278,8 @@ func _all_of_it() -> void:
 			await _arrive("base")
 	print("[RUN] %.0f s, mouse %d, touch %d, keys %d, tiles asked %d, misunderstood %d" % [float(Time.get_ticks_msec() - began) / 1000.0, by_mouse, by_touch, by_key, tiles_asked, tiles_wrong])
 	_ok(tiles_wrong == 0, "no tile is misunderstood")
-	for id: String in ["ui_confirm", "ui_cancel", "ui_time_rewind", "map_foot_stone", "se_sword_slash"]:
+	_ok(levels > 0 and ui.growth.shown == levels, "every new level was shown (%d of %d)" % [ui.growth.shown, levels])
+	for id: String in ["ui_confirm", "ui_cancel", "ui_time_rewind", "se_level_up", "se_stat_up", "ui_item_get", "map_foot_stone", "se_sword_slash"]:
 		_ok(Sound.heard.has(id), "sound %s was heard" % id)
 	var counted: Dictionary = {}
 	for id: String in Sound.heard:
@@ -273,6 +302,8 @@ func _settings() -> void:
 	await _hit(s.keys["low/true"], "light mode")
 	_ok(app.Options.low, "light mode is on")
 	await _hit(s.keys["low/%s" % str(had[2]).to_lower()], "light mode back")
+	await _auto_end(false, true)
+	await _auto_end(true, true)
 	await _hit(s.keys["fps/120"], "120 frames")
 	_ok(Engine.max_fps == 120, "120 frames are allowed")
 	await _hit(s.keys["fps/60"], "60 frames")
@@ -330,15 +361,185 @@ func _camp() -> void:
 	await _measure_screen("camp, gear")
 	await _hit(b.cells["celia"], "celia")
 	await _hit(b.rows[1], "second weapon")
-	_ok(int(b.equipped.get("celia", 0)) == 1, "the javelin is in hand")
+	await _hit(b.wield, "wield")
+	_ok(app.link.person("celia").bag[app.link.in_hand("celia")]["id"] == "javelin", "the javelin is in hand")
 	await _hit(b.menu["skill"], "skill")
 	await _sit(0.4)
 	await _measure_screen("camp, skill")
+	await _hit(b.rows[2], "free skill")
+	_ok(b.says != "", "a free place without a learned skill says why")
+	await _measure_screen("camp, free skill")
+	await _trade()
 	await _hit(b.menu["roster"], "roster")
 
 
+## Taps a line of the depot, leafing with the arrows.
+func _line(where: String, id: String) -> bool:
+	var d: Control = app.base.depot
+	var n: int = d.seek(where, id)
+	if not _ok(n >= 0, "%s lies on the table (%s)" % [id, where]):
+		return false
+	for p: int in range(d.pages()):
+		for i: int in range(d.cells.size()):
+			if d.line_of(i) == n:
+				await _hit(d.cells[i], id)
+				return _ok(d.pick == n, "%s is chosen" % id)
+		await _hit(d.next, "next page")
+	return _ok(false, "%s is found by leafing" % id)
+
+
+func _do(what: String) -> void:
+	_ok(not app.base.depot.act.disabled, what + " is offered")
+	await _hit(app.base.depot.act, what)
+
+
+func _trade() -> void:
+	var b: Control = app.base
+	var d: Control = b.depot
+	var link: RefCounted = app.link
+	var gold: int = link.camp.shop.gold
+	var store: Array = link.camp.inventory.convoy
+	await _hit(b.cells["elias"], "elias")
+	await _hit(b.menu["shop"], "shop")
+	await _measure_screen("shop, buying")
+	await _line("ware", "killer_sword")
+	await _picture("04_shop")
+	await _do("buy")
+	_ok(link.camp.shop.gold == gold - 1300 and store.size() == 1 and int(link.camp.shop.stock["killer_sword"]) == 0, "the killing edge is bought and was the last")
+	await _measure_screen("shop, bought")
+	await _do("buy")
+	_ok(link.camp.shop.gold == gold - 1300 and store.size() == 1 and not d.good, "sold out: nothing changes")
+	await _measure_screen("shop, sold out")
+	for i: int in range(d.pages()):
+		await _hit(d.next, "next page")
+		await _measure_screen("shop, page %d" % d.page)
+	await _line("ware", "iron_sword")
+	await _do("buy")
+	await _line("ware", "speed_ring")
+	await _do("buy")
+	_ok(d.good == (gold - 1780 >= 3000), "the ring is only sold for enough money")
+	gold = link.camp.shop.gold
+	await _hit(d.tabs["sell"], "sell")
+	await _measure_screen("shop, selling")
+	await _line("convoy", "iron_sword")
+	await _do("sell")
+	_ok(link.camp.shop.gold == gold + 240 and d.seek("convoy", "iron_sword") < 0, "an unused sword brings half its price")
+	gold = link.camp.shop.gold
+	await _hit(b.menu["convoy"], "convoy")
+	await _line("convoy", "killer_sword")
+	await _measure_screen("convoy")
+	await _picture("04_convoy")
+	await _do("take")
+	_ok(link.person("elias").bag.size() == 2 and d.seek("convoy", "killer_sword") < 0, "Elias takes it")
+	await _line("bag", "killer_sword")
+	await _do("give")
+	_ok(link.person("elias").bag.size() == 1 and d.seek("convoy", "killer_sword") >= 0, "and gives it back")
+	await _line("convoy", "killer_sword")
+	await _do("take")
+	await _hit(b.menu["gear"], "gear")
+	await _hit(b.rows[1], "killing edge")
+	await _hit(b.wield, "wield")
+	_ok(link.person("elias").bag[0]["id"] == "killer_sword", "and holds it")
+	await _hit(b.cells["celia"], "celia")
+	await _hit(b.rows[1], "iron lance")
+	await _hit(b.store, "put away")
+	_ok(link.person("celia").bag.size() == 1, "a lance goes to the convoy from the gear page")
+	await _hit(b.rows[3], "empty place")
+	_ok(b.mode == "convoy", "an empty place leads to the convoy")
+	await _line("convoy", "iron_lance")
+	await _do("take")
+	# a broken regalia, laid there for the test and taken away again
+	var had: String = link.camp.serialize()
+	store = link.camp.inventory.convoy
+	store.append({"id": "regalia", "uses": 0})
+	await _hit(b.menu["shop"], "shop")
+	await _hit(d.tabs["mend"], "mend")
+	await _line("convoy", "regalia")
+	await _measure_screen("shop, mending")
+	gold = link.camp.shop.gold
+	await _do("mend")
+	_ok(int(store[-1]["uses"]) == 0 and link.camp.shop.gold == gold and not d.good, "mending is refused without the money")
+	link.camp.shop.credit(5000)
+	await _do("mend")
+	_ok(int(store[-1]["uses"]) == int(link.definition("regalia")["uses"]) and link.camp.shop.gold == gold, "a broken regalia is mended")
+	link.camp.restore(had)
+	link.save()
+	b.refresh()
+	await _hit(b.cells["elias"], "elias")
+	await _hit(b.menu["class"], "class")
+	await _line("class", "master_lord")
+	await _measure_screen("change of class")
+	await _picture("04_class")
+	_ok(d.act.disabled and link.demands("elias", "master_lord").any(func(x: Dictionary) -> bool: return not x["good"]), "a change of class shows what is missing")
+	for id: String in ["celia", "bern", "lutz", "alma", "therese"]:
+		await _hit(b.cells[id], id)
+		await _hit(d.cells[0], id + "'s way")
+		await _measure_screen("change of class, " + id)
+	await _hit(b.menu["growth"], "growth")
+	await _hit(d.cells[2], "fixed")
+	await _measure_screen("growth")
+	await _do("fixed growth")
+	_ok(link.camp.growth.mode == "fixed", "growth is fixed")
+	await _hit(d.cells[0], "random")
+	await _do("random growth")
+	_ok(link.camp.growth.mode == "random", "growth is random")
+	await _hit(b.cells[app.Cast.ids[10]], "somebody who has not joined")
+	for m: String in ["growth", "class", "convoy", "shop", "gear"]:
+		await _hit(b.menu[m], m)
+		await _measure_screen("a stranger, " + m)
+	_ok(_reads(link), "the camp's file reads back exactly")
+
+
+## Another link, fed from the file alone, holds the very same camp.
+func _reads(link: RefCounted) -> bool:
+	var other: Link = Link.new()
+	other.open(app.base.sheet, link.path)
+	return other.camp.serialize() == link.camp.serialize() and other.camp.serialize() != ""
+
+
+func _home_again() -> void:
+	var link: RefCounted = app.link
+	_ok(link.spoils == int(link.plan["reward"]) and link.camp.cleared.has("ch01"), "the reward is paid once")
+	_ok(link.camp.shop.gold == _gold + link.spoils, "gold %d + %d = %d" % [_gold, link.spoils, link.camp.shop.gold])
+	var worn: int = 0
+	var up: int = 0
+	for id: String in Link.PARTY:
+		var f: Unit = scene.game.state.units[id]
+		var p: RefCounted = link.person(Link.PARTY[id])
+		up += p.level - 1
+		if not f.alive():
+			_ok(not p.available() and p.bag.is_empty(), "%s has fallen" % id)
+			continue
+		var same: bool = true
+		for k: String in link.catalog.stats:
+			same = same and int(f.stats[k]) == int(p.stats()[k])
+		_ok(same, "%s comes home with the numbers of the battle" % id)
+		var left: Array = f.inventory.filter(func(i: Dictionary) -> bool: return int(i["uses"]) > 0).map(func(i: Dictionary) -> String: return "%s %d" % [i["id"], i["uses"]])
+		var home: Array = p.bag.map(func(i: Dictionary) -> String: return "%s %d" % [i["id"], i["uses"]])
+		left.sort()
+		home.sort()
+		_ok(left == home, "%s: weapons come home as worn as they are %s" % [id, home])
+		for i: Dictionary in p.bag:
+			worn += int(link.definition(i["id"])["uses"]) - int(i["uses"])
+	_ok(worn > 0 and up > 0, "the battle has worn %d uses and given %d levels" % [worn, up])
+	_ok(_reads(link), "the camp after the victory reads back exactly")
+
+
+func _auto_end(on: bool, open: bool = false) -> void:
+	if not open:
+		await _hit(app.settings.gear, "gear")
+		await _sit(0.3)
+	await _hit(app.settings.keys["auto_end/%s" % str(on).to_lower()], "auto end")
+	_ok(Options.auto_end == on, "the turn ends by itself: %s" % on)
+	if not open:
+		await _hit(app.settings.close_key, "close")
+		await _sit(0.2)
+
+
 func _board_keys() -> void:
-	_ok(scene.game.state.units["ally_lance"].equipped == 1, "the camp's choice of weapon goes to the battle")
+	_gold = app.link.camp.shop.gold
+	var lance: Unit = scene.game.state.units["ally_lance"]
+	_ok(lance.inventory[lance.equipped]["id"] == "javelin" and scene.game.state.units["protag_sword"].inventory[0]["id"] == "killer_sword", "the camp's choice of weapon goes to the battle")
 	await _hit(ui.danger, "danger")
 	_ok(not scene.selection.danger.is_empty(), "the enemies' reach is shown")
 	await _sit(0.6)
@@ -368,6 +569,7 @@ func _fight() -> void:
 	pilot.bold = float(args.get("bold", "1.0"))
 	var orders: int = 0
 	var rewound: bool = false
+	var ended: Array[int] = []
 	var kinds: Dictionary = {}
 	var measured: Dictionary = {}
 	while scene.game.state.result == "" and scene.game.state.turn < 24 and failed < 10:
@@ -380,10 +582,23 @@ func _fight() -> void:
 			continue
 		var o: Dictionary = pilot.order(scene.game)
 		if o.is_empty():
-			await _pass_turn()
+			var turn: int = scene.game.state.turn
+			if turn == 2 and not ended.has(2):        # by hand once
+				ended.append(2)
+				await _auto_end(false)
+				await _sit(3.0)
+				_ok(scene.game.state.phase == "player" and ui.all_done(), "switched off, the turn waits")
+				await _pass_turn()
+				await _auto_end(true)
+			elif turn == 1 and not ended.has(1):
+				ended.append(1)
+				await _pass_turn()
+				await _no_misfire()
+			else:
+				await _pass_turn()
 			continue
 		orders += 1
-		var before: Dictionary = scene.game.state.snapshot()
+		moments[scene.game.history.size()] = [scene.game.state.snapshot(), app.link.war.serialize()]
 		var seen: int = _events.size()
 		if not await _obey(o, orders, measured):
 			await _picture("99_trouble")
@@ -396,13 +611,15 @@ func _fight() -> void:
 				stage_marks["Alma casts"] = int(stage_marks.get("Alma casts", 0)) + 1
 			if k == "heal" and str(e["unit"]) == "ally_cleric":
 				stage_marks["Therese heals"] = int(stage_marks.get("Therese heals", 0)) + 1
-		if orders == 8 and not rewound:
+		if orders == 10 and not rewound:
 			rewound = true
-			await _wind_back(before)
-			orders -= 1
+			await _wind_back()
 		if orders == 14:
 			var copy: Battle = Battle.new(scene.CHAPTER)
-			_ok(Suspend.resume(copy, scene.suspend_path) and copy.state.snapshot() == scene.game.state.snapshot(), "a suspended battle resumes exactly")
+			var other: Link = Link.new()
+			other.open(app.base.sheet, app.link.path)
+			other.teach(copy)
+			_ok(Suspend.resume(copy, scene.suspend_path) and other.resume(copy, scene.suspend_path) and other.war.serialize() == app.link.war.serialize() and copy.state.snapshot() == scene.game.state.snapshot(), "a suspended battle resumes exactly")
 	for e: Dictionary in _events:
 		kinds[e["kind"]] = int(kinds.get(e["kind"], 0)) + 1
 		if e["kind"] == "strike":
@@ -473,23 +690,76 @@ func _obey(o: Dictionary, n: int, measured: Dictionary) -> bool:
 	return _ok(unit.acted and (unit.pos == o["to"] or not unit.alive()) or game.state.result != "" or game.state.phase == "enemy", "order %d is carried out" % n)
 
 
-func _wind_back(before: Dictionary) -> void:
+## Rolls the scroll with a finger until the entry can be tapped, and taps it.
+func _moment(n: int) -> bool:
+	var past: Control = ui.past
+	for i: int in range(30):
+		var r: Rect2 = past.box(n)
+		if past.settled() and r.position.y > -1.0 and r.end.y < past.size.y + 1.0:
+			_touch = not _touch
+			await _press(past.global_position + r.get_center())
+			break
+		if past.settled():
+			var by: float = clampf(past.size.y * 0.5 - r.get_center().y, -400.0, 400.0)
+			if absf(by) < 60.0:
+				by = 60.0 * signf(by)
+			await _drag(past.global_position + Vector2(past.size.x * 0.5, past.size.y * 0.5 - by * 0.5), Vector2(0.0, by))
+		await _frames(2)
+	return _ok(past.pick == n and ui.choice == n, "entry %d of the scroll is chosen (%d)" % [n, past.pick])
+
+
+## Back to the moment in which everybody had acted: the turn must not run off again.
+func _no_misfire() -> void:
+	if scene.game.state.result != "":
+		return
+	var left: int = scene.game.rewinds
+	await _hit(ui.rewind, "rewind")
+	await _sit(0.3)
+	var n: int = scene.game.history.size() - 1
+	while n > 0 and not (scene.game.history[n]["unit"] == "" and scene.game.history[n]["phase"] == "player"):
+		n -= 1
+	await _moment(n)
+	_ok(ui.told(scene.game.history[n]) == "敵軍ターン開始前", "the end of the turn is in the scroll")
+	await _dialog("accept")
+	await _sit(4.0)
+	_ok(scene.game.rewinds == left - 1 and scene.game.state.phase == "player" and ui.all_done(), "after a turn back nothing ends by itself")
+	await _hit(ui.finish, "finish")
+	await _dialog("accept")
+	await _still(240.0)
+
+
+func _wind_back() -> void:
 	var left: int = scene.game.rewinds
 	await _hit(ui.rewind, "rewind")
 	await _sit(0.3)
 	await _measure_screen("battle, rewind", ui._shield)
-	await _dialog("row_%d" % (scene.game.history.size() - 1))
+	var to: int = scene.game.history.size() - 1
+	for back: int in range(3):                    # three orders of ours back, not just the last
+		to -= 1
+		while to > 0 and not moments.has(to):
+			to -= 1
+	await _moment(to)
+	await _measure_screen("battle, rewind chosen", ui._shield)
 	await _picture("07_rewind")
+	_ok(scene.game.rewinds == left, "choosing a moment changes nothing yet")
 	await _dialog("accept")
 	await _still()
-	_ok(scene.game.rewinds == left - 1, "a rewind is spent")
-	_ok(scene.game.state.snapshot() == before, "the battle stands exactly as before the order")
+	_ok(scene.game.rewinds == left - 1 and scene.game.history.size() == to, "a rewind is spent and leads to entry %d" % to)
+	_ok(scene.game.state.snapshot() == moments[to][0], "the battle stands exactly as before the order")
+	_ok(app.link.war.serialize() == moments[to][1], "so do experience, levels and the dice of growth")
+	for id: String in Link.PARTY:
+		_ok(int(scene.game.state.units[id].stats.hp) == int(app.link.war.units[Link.PARTY[id]].stats()["hp"]), "%s has the numbers of that moment" % id)
 	for id: String in scene.actors:
 		var a: Actor = scene.actors[id]
 		_ok(a.tile == scene.game.state.units[id].pos and a.alive == scene.game.state.units[id].alive(), "%s stands where the rules say" % id)
 
 
 func _pass_turn() -> void:
+	if Options.auto_end and ui.all_done():
+		var turn: int = scene.game.state.turn
+		_ok(await _until(func() -> bool: return scene.game.state.phase == "enemy" or scene.game.state.turn > turn, 5.0), "turn %d ends by itself" % turn)
+		await _still(240.0)
+		return
 	if scene.selection.unit != null:
 		await _hit(ui.cancel, "back")
 	await _hit(ui.finish, "finish")
@@ -506,6 +776,10 @@ func _to_battle() -> void:
 	await _hit(app.talk.skip_key, "skip")
 	await _hit(app.talk.leave, "to the camp")
 	await _arrive("base")
+	if args["run"] == "leave":
+		await _hit(app.base.menu["shop"], "shop")
+		await _line("ware", "iron_sword")
+		await _do("buy")
 	await _hit(app.base.menu["battle"], "march")
 	await _arrive("battle")
 	await _press(ui.size * 0.5)
@@ -514,6 +788,7 @@ func _to_battle() -> void:
 
 func _defeat() -> void:
 	await _to_battle()
+	var camp: String = app.link.camp.serialize()
 	var hero: Unit = scene.game.state.units["protag_sword"]
 	hero.hp = 1                                  # a wound for the test; everything after it is played
 	hero.pos = Vector2i(8, 9)
@@ -529,9 +804,15 @@ func _defeat() -> void:
 	await _dialog("undo")
 	await _sit(0.3)
 	await _measure_screen("defeat, rewind", ui._shield)
-	await _dialog("row_%d" % (scene.game.history.size() - 1))
+	_ok(app.link.camp.serialize() == camp, "a defeat leaves the camp as it was")
+	var to: int = scene.game.history.size() - 1
+	while to > 0 and scene.game.history[to]["phase"] != "player":
+		to -= 1
+	await _moment(to)
+	await _picture("21_defeat_rewind")
 	await _dialog("accept")
 	await _sit(0.5)
+	_ok(scene.game.history.size() == to, "back to the chosen moment, not only to the last one")
 	_ok(scene.game.state.result == "" and hero_lives(), "turning back undoes the defeat")
 	_ok(scene.game.rewinds == 2, "it costs one of three")
 	if scene.hud.paused:
@@ -554,11 +835,12 @@ func _leave() -> void:
 	for i: int in range(3):
 		await _obey(pilot.order(scene.game), i + 1, {"attack": true, "heal": true})
 		await _still()
-	print("[LEAVE] state %d" % hash(var_to_str(scene.game.state.snapshot())))
+	print("[LEAVE] state %d  war %d  camp %d" % [hash(var_to_str(scene.game.state.snapshot())), hash(app.link.war.serialize()), hash(app.link.camp.serialize())])
 
 
 func _return() -> void:
-	print("[RETURN] state %d" % hash(var_to_str(scene.game.state.snapshot())))
+	print("[RETURN] state %d  war %d  camp %d" % [hash(var_to_str(scene.game.state.snapshot())), hash(app.link.war.serialize()), hash(app.link.camp.serialize())])
+	_ok(app.link.camp.shop.gold == 5000 - 480 and app.link.camp.inventory.convoy.size() == 1, "the camp's purchase has survived closing the game")
 	_ok(app.chart.can_resume, "the battle that was left is offered")
 	await _hit(app.chart.skip_key, "skip")
 	await _sit(1.5)
@@ -570,3 +852,43 @@ func _return() -> void:
 	_ok(scene.game.history.size() == 3 and scene.game.state.turn == 1, "the battle goes on where it was left")
 	await _pass_turn()
 	_ok(scene.game.state.turn == 2, "and can be played")
+
+
+func _renew() -> void:
+	await _to_battle()
+	var link: RefCounted = app.link
+	var before: String = link.camp.serialize()
+	var game: Battle = scene.game
+	var hero: Unit = game.state.units["protag_sword"]
+	var boss: Unit = game.state.units[game.state.boss_id]
+	boss.hp = 1                                  # staged for the test: the last blow at once
+	boss.shields = 0
+	for step: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+		if game.state.unit_at(boss.pos + step) == null:
+			hero.pos = boss.pos + step
+			break
+	_ok(game.act("protag_sword", hero.pos, boss.pos), "the last blow is struck")
+	await _still()
+	if not _ok(game.state.result == "victory", "the commander falls (%s)" % game.state.result):
+		return
+	_ok(link.camp.shop.gold == 8000 and link.camp.cleared.has("ch01"), "the victory is in the camp")
+	await _until(func() -> bool: return ui.dialog == "result" and ui._result_t > 2.0, 12.0)
+	await _dialog("retry")
+	await _sit(1.0)
+	_ok(link.camp.serialize() == before and _reads(link), "fought once more, the victory has not happened")
+	app.show_screen("base")
+	await _arrive("base")
+	await _hit(app.base.menu["shop"], "shop")
+	await _line("ware", "iron_sword")
+	await _do("buy")
+	_ok(link.camp.shop.gold == 4520, "a purchase")
+	await _hit(app.settings.gear, "gear")
+	await _sit(0.3)
+	await _measure_screen("settings in the camp", app.settings.sheet)
+	await _hit(app.settings.again_key, "clear the record")
+	_ok(link.camp.shop.gold == 4520, "it is asked for first")
+	await _measure_screen("settings, asked", app.settings.sheet)
+	await _hit(app.settings.again_key, "clear it")
+	await _sit(0.5)
+	_ok(link.camp.shop.gold == 5000 and link.camp.inventory.convoy.is_empty() and link.camp.cleared.is_empty() and _reads(link), "the record starts over")
+	_ok(not ui.resumable(), "no battle waits any more")

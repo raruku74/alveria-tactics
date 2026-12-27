@@ -11,6 +11,7 @@ static var lines: int = 1080
 static var fps: int = 60
 static var low: bool = false
 static var brisk: bool = false
+static var auto_end: bool = true      ## the turn ends by itself once everybody has acted
 static var bgm: float = 0.8
 static var se: float = 0.8
 static var keep: bool = true           ## checks and captures never touch the player's file
@@ -23,6 +24,7 @@ static func open() -> void:
 	fps = 60
 	low = false
 	brisk = false
+	auto_end = true
 	bgm = 0.8
 	se = 0.8
 	if not keep:
@@ -41,6 +43,7 @@ static func open() -> void:
 	fps = c if c in FPS else fps
 	low = f.get_value(part, "low", low) == true
 	brisk = f.get_value(part, "brisk", brisk) == true
+	auto_end = f.get_value(part, "auto_end", auto_end) == true
 	bgm = clampf(float(f.get_value(part, "bgm", bgm)), 0.0, 1.0)
 	se = clampf(float(f.get_value(part, "se", se)), 0.0, 1.0)
 
@@ -51,7 +54,7 @@ static func save() -> void:
 	var f: ConfigFile = ConfigFile.new()
 	f.load(PATH)                       # the other device's half stays as it is
 	var part: String = "phone" if mobile else "pc"
-	for pair: Array in [["lines", lines], ["fps", fps], ["low", low], ["brisk", brisk], ["bgm", bgm], ["se", se]]:
+	for pair: Array in [["lines", lines], ["fps", fps], ["low", low], ["brisk", brisk], ["auto_end", auto_end], ["bgm", bgm], ["se", se]]:
 		f.set_value(part, pair[0], pair[1])
 	if f.save(PATH) != OK:
 		push_warning("設定を保存できませんでした")

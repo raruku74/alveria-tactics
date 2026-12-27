@@ -130,6 +130,14 @@ static func fold(font: Font, text: String, px: int, width: float) -> PackedStrin
 	return out
 
 
+## 12345 -> 12,345
+static func money(n: int) -> String:
+	var s: String = str(n)
+	for i: int in range(s.length() - 3, 0, -3):
+		s = s.insert(i, ",")
+	return s
+
+
 # --- Shapes -------------------------------------------------------------------------------------------------
 
 static func cut(r: Rect2, k: float) -> PackedVector2Array:

@@ -9,26 +9,30 @@ const Tap := preload("res://scenes/ch01_playable_hd2d/kit/tap.gd")
 const Safe := preload("res://scenes/ch01_playable_hd2d/kit/safe.gd")
 const Cast := preload("res://scenes/ch01_playable_hd2d/kit/cast.gd")
 const Bust := preload("res://scenes/ch01_playable_hd2d/kit/bust.gd")
+const Depot := preload("res://scenes/ch01_playable_hd2d/screens/depot.gd")
 const PLACE: Texture2D = preload("res://scenes/ch01_playable_hd2d/art/camp.res")
 const DATA: String = "res://data/"
 const COLS: int = 4
 const PITCH: float = 113.0
-const MENU: Array = [["roster", "部隊編成", "helm"], ["gear", "装備", "bag"], ["skill", "スキル", "star"], ["talk", "支援会話", "talk"], ["chart", "戦況図", "map"], ["battle", "出撃", "flag"]]
+const MENU: Array = [["roster", "部隊編成", "helm"], ["gear", "装備", "sword"], ["skill", "スキル", "star"], ["shop", "商店", "bag"], ["convoy", "輸送隊", "boot"], ["class", "転職", "crown"], ["talk", "支援会話", "talk"], ["growth", "成長方式", "up"], ["chart", "戦況図", "map"], ["battle", "出撃", "flag"]]
 const STATS: Array = [["str", "力"], ["mag", "魔力"], ["skl", "技"], ["spd", "速さ"], ["lck", "幸運"], ["def", "守備"], ["res", "魔防"], ["mov", "移動"]]
 
-var party: Dictionary = {}               ## person -> unit of the chapter as the battle will field it (scripts/core)
+var link: RefCounted                     ## kit/link.gd: the six as the campaign knows them
+var party: Dictionary = {}               ## person -> unit of the chapter (scripts/core), for combat arts
 var sheet: Dictionary = {}               ## data/chapter_screens.json
 var chosen: String = "elias"
 var mode: String = "roster"
 var row: int = -1
 var deployed: Array = []
-var equipped: Dictionary = {}            ## id -> slot
+var depot: Depot = Depot.new()          ## shop, convoy, classes, growth
 var menu: Dictionary = {}
 var cells: Dictionary = {}
 var rows: Array[Tap] = []
 var face_prev: Tap
 var face_next: Tap
 var deploy: Tap
+var wield: Tap
+var store: Tap
 var bust: Bust = Bust.new()
 var _back: Control = Control.new()
 var _front: Control = Control.new()
@@ -37,6 +41,7 @@ var _weapons: Dictionary = {}
 var _trinkets: Dictionary = {}
 var _arts: Dictionary = {}
 var _titles: Dictionary = {}
+var says: String = ""                    ## why a skill cannot be put on
 var _slide: float = 1.0
 var _clock: float = 0.0
 
@@ -64,7 +69,7 @@ func _ready() -> void:
 	bust.set_rim(Color(1.0, 0.66, 0.38, 0.55), Vector2(-1.0, -0.6))
 	add_child(_front)
 	for m: Array in MENU:
-		var b: Tap = Tap.make(Tap.Look.MENU if m[0] != "battle" else Tap.Look.GOLD, m[1], m[2], 38)
+		var b: Tap = Tap.make(Tap.Look.MENU if m[0] != "battle" else Tap.Look.GOLD, m[1], m[2], 38 if m[0] in ["roster", "battle"] else 28)
 		b.pressed.connect(press.bind(m[0]))
 		add_child(b)
 		menu[m[0]] = b
@@ -88,8 +93,16 @@ func _ready() -> void:
 	face_next.pressed.connect(turn_face.bind(1))
 	deploy = Tap.make(Tap.Look.PLAIN, "出撃", "check", 30)
 	deploy.pressed.connect(toggle_deploy)
-	for b: Tap in [face_prev, face_next, deploy]:
+	wield = Tap.make(Tap.Look.PLAIN, "装備", "sword", 28)
+	wield.pressed.connect(take_up)
+	store = Tap.make(Tap.Look.PLAIN, "預ける", "bag", 28)
+	store.pressed.connect(put_away)
+	for b: Tap in [face_prev, face_next, deploy, wield, store]:
 		add_child(b)
+	depot.base = self
+	depot.link = link
+	depot.changed.connect(refresh)
+	add_child(depot)
 	resized.connect(_seat)
 	choose(chosen)
 	press("roster")
@@ -122,11 +135,19 @@ func stage() -> Rect2:
 
 func _seat() -> void:
 	var p: Rect2 = pillar()
-	var y: float = 232.0
+	var y: float = 266.0
+	var side: int = 0
 	for m: Array in MENU:
-		menu[m[0]].place(Rect2(p.position.x + 6.0, y, p.size.x - 12.0, 116.0))
-		menu[m[0]].inset = Vector4(0, 6, 0, 6)
-		y += 128.0 if m[0] != "chart" else 144.0
+		var b: Tap = menu[m[0]]
+		if m[0] in ["roster", "battle"]:
+			b.place(Rect2(p.position.x + 6.0, y, p.size.x - 12.0, 116.0))
+			b.inset = Vector4(0, 6, 0, 6)
+			y += 122.0
+		else:                                    # the rest stand in pairs
+			b.place(Rect2(p.position.x + 2.0 + 146.0 * float(side), y, 142.0, 122.0))
+			b.inset = Vector4(0, 4, 0, 4)
+			side = 1 - side
+			y += 126.0 if side == 0 else 0.0
 	var g: Vector2 = grid_at()
 	for i: int in range(Cast.ids.size()):
 		cells[Cast.ids[i]].place(Rect2(g + Vector2(i % COLS, floorf(float(i) / COLS)) * PITCH, Vector2(112, 112)))
@@ -137,6 +158,11 @@ func _seat() -> void:
 	var r: Rect2 = panel()
 	deploy.place(Rect2(r.end.x - 250.0, r.position.y + 78.0, 236.0, 112.0))
 	deploy.inset = Vector4(0, 16, 0, 16)
+	wield.place(Rect2(r.end.x - 250.0, r.position.y + 80.0, 116.0, 114.0))
+	store.place(Rect2(r.end.x - 130.0, r.position.y + 80.0, 116.0, 114.0))
+	var from: float = grid_at().x + PITCH * COLS + 22.0
+	depot.position = Vector2(from, r.position.y)
+	depot.size = Vector2(r.end.x - from, r.size.y)
 	_seat_rows()
 	_seat_bust()
 	_front.queue_redraw()
@@ -146,7 +172,7 @@ func _seat() -> void:
 func _seat_rows() -> void:
 	var r: Rect2 = panel()
 	for i: int in range(6):
-		rows[i].visible = mode != "roster" or i < 2
+		rows[i].visible = not at_depot() and (mode != "roster" or i < 2)
 		match mode:
 			"roster":
 				if i < 2:
@@ -171,6 +197,7 @@ func _seat_bust() -> void:
 func open() -> void:
 	visible = true
 	set_process(true)
+	refresh()
 	_slide = 0.0
 
 
@@ -187,7 +214,26 @@ func press(what: String) -> void:
 	row = -1
 	for k: String in menu:
 		menu[k].set_lit(k == mode)
+	depot.visible = at_depot()
+	bust.visible = not at_depot()
+	if at_depot():
+		depot.show_mode(mode)
+	_note_keys()
 	_seat_rows()
+	_front.queue_redraw()
+
+
+func at_depot() -> bool:
+	return mode in ["shop", "convoy", "class", "growth"]
+
+
+## Something has changed hands, or a battle has left its marks.
+func refresh() -> void:
+	_records.clear()
+	_note_keys()
+	depot.refresh()
+	for b: Tap in rows + cells.values():
+		b.queue_redraw()
 	_front.queue_redraw()
 
 
@@ -202,10 +248,10 @@ func choose(id: String) -> void:
 	Cast.prefetch(id)
 	if fresh:
 		_slide = 0.0
-	var many: bool = Cast.faces(id).size() > 1
-	face_prev.visible = many
-	face_next.visible = many
-	_note_deploy()
+	_note_keys()
+	depot.page = 0
+	depot.forget()
+	depot.refresh()
 	for b: Tap in rows:
 		b.queue_redraw()
 	_front.queue_redraw()
@@ -221,11 +267,22 @@ func toggle_deploy() -> void:
 	pass                                    # chapter 1 is fought by the first six; the others wait for theirs
 
 
-func _note_deploy() -> void:
-	var on: bool = chosen in deployed
+func _note_keys() -> void:
+	var many: bool = Cast.faces(chosen).size() > 1 and not at_depot()
+	face_prev.visible = many
+	face_next.visible = many
+	var p: RefCounted = link.person(chosen)
+	var hands: bool = mode == "gear" and p != null and p.available()
+	wield.visible = hands
+	store.visible = hands
+	deploy.visible = not hands and not at_depot()
+	if hands:
+		wield.enable(row >= 0 and row < p.bag.size() and row != link.in_hand(chosen) and link.usable(chosen, p.bag[row]["id"]))
+		store.enable(row >= 0 and (row < p.bag.size() or row == 5 and not p.accessory.is_empty()))
+	var on: bool = ready_for_battle(chosen)
 	deploy.set_lit(on)
 	deploy.symbol = "crown" if chosen == "elias" else ("check" if on else "")
-	deploy.set_words("必ず出撃" if chosen == "elias" else ("出撃" if on else "この章は待機"))
+	deploy.set_words("必ず出撃" if chosen == "elias" else ("出撃" if on else ("戦死" if chosen in deployed else "この章は待機")))
 	deploy.px = 28
 	deploy.enable(on)
 	deploy.queue_redraw()
@@ -235,12 +292,34 @@ func tap_row(i: int) -> void:
 	if mode == "roster":
 		press("gear" if i == 0 else "skill")
 		return
+	var p: RefCounted = link.person(chosen)
+	if mode == "gear" and p != null and (i == 5 and p.accessory.is_empty() or i < 5 and i >= p.bag.size()):
+		press("convoy")                          # an empty place is filled from the convoy
+		return
+	if mode == "skill" and p != null and i in [2, 3, 4]:
+		says = link.turn_skill(chosen, i - 2)
+		_records.clear()
 	row = i if row != i else -1
-	var r: Dictionary = record(chosen)
-	if mode == "gear" and i < (r["items"] as Array).size() and (r["sample"] or not (party[chosen] as RefCounted).weapon(i).is_empty()):
-		equipped[chosen] = i
+	_note_keys()
+	_front.queue_redraw()
 	for b: Tap in rows:
 		b.queue_redraw()
+
+
+func ready_for_battle(id: String) -> bool:
+	return id in deployed and link.person(id) != null and link.person(id).available()
+
+
+func take_up() -> void:
+	if link.hold(chosen, row) == "":
+		row = 0
+	refresh()
+
+
+func put_away() -> void:
+	link.give(chosen, -1 if row == 5 else row)
+	row = -1
+	refresh()
 
 
 func key(e: InputEventKey) -> bool:
@@ -257,11 +336,14 @@ func key(e: InputEventKey) -> bool:
 			turn_face(1)
 			return true
 		KEY_ENTER, KEY_SPACE:
-			toggle_deploy()
+			if at_depot():
+				depot.do_it()
+			elif mode == "gear" and not wield.disabled:
+				take_up()
 			return true
 		KEY_Q, KEY_E:
-			var tabs: Array = ["roster", "gear", "skill"]
-			press(tabs[posmod(tabs.find(mode) + (1 if e.keycode == KEY_E else -1), 3)])
+			var tabs: Array = ["roster", "gear", "skill", "shop", "convoy", "class", "growth"]
+			press(tabs[posmod(tabs.find(mode) + (1 if e.keycode == KEY_E else -1), tabs.size())])
 			return true
 		KEY_ESCAPE, KEY_BACKSPACE:
 			press("roster")
@@ -278,26 +360,34 @@ func key(e: InputEventKey) -> bool:
 func record(id: String) -> Dictionary:
 	if _records.has(id):
 		return _records[id]
-	var r: Dictionary = {"sample": true, "job": "兵種未登録", "stats": {}, "items": [], "accessory": "", "skills": [], "arts": [], "ranks": {}}
+	var r: Dictionary = {"sample": true, "job": "兵種未登録", "stats": {}, "items": [], "accessory": "", "skills": [], "arts": [], "ranks": {}, "level": 0, "exp": 0, "way": ""}
 	if (sheet["heroes"] as Dictionary).has(id):
-		var h: Dictionary = sheet["heroes"][id]
-		var unit: RefCounted = party[id]
+		var p: RefCounted = link.person(id)
 		r["sample"] = false
-		r["stats"] = unit.stats
-		for item: Dictionary in unit.inventory:
-			r["items"].append(item["id"])
-		r["arts"] = unit.arts
-		for f: String in unit.job.families:
-			var rank: String = _rank(unit, f)
+		r["stats"] = p.stats()
+		r["items"] = p.bag
+		r["arts"] = party[id].arts
+		for f: String in p.job()["families"]:
+			var rank: String = Depot.Promotion.rank(p, f)
 			if rank != "":
 				r["ranks"][f] = rank
-		r["accessory"] = unit.accessory_id
-		r["skills"] = h["skills"]
+		r["accessory"] = p.accessory.get("id", "")
+		r["level"] = p.level
+		r["exp"] = p.exp
+		r["skills"] = [p.personal_skill, link.catalog.skills[p.job()["class_skill"]]["name"]]
+		for s: String in p.free_skills:
+			r["skills"].append(link.catalog.skills[s]["name"])
+		var last: Dictionary = link.catalog.skills[p.job()["mastery_skill"]]
+		r["way"] = "極めるまで %d / %d 回" % [int(p.mastery.get(p.job_id, 0)), int(last["mastery_count"])]
+		r["job"] = job_name(id)
+		_records[id] = r
+		return r
 	elif (sheet["people"] as Dictionary).has(id):
 		var p: Dictionary = sheet["people"][id]
 		r["job"] = p["job"]
 		r["stats"] = p["stats"]
-		r["items"] = p["kit"]
+		for w: String in p["kit"]:
+			r["items"].append({"id": w, "uses": int(_weapons[w]["uses"])})
 		r["accessory"] = p["accessory"]
 		r["skills"] = p["skills"]
 		for w: String in p["kit"]:
@@ -307,13 +397,11 @@ func record(id: String) -> Dictionary:
 	return r
 
 
-static func _rank(unit: RefCounted, family: String) -> String:
-	var best: String = ""
-	var steps: Dictionary = unit.data.rules.rank_thresholds
-	for k: String in steps:
-		if unit.proficiency.has(family) and float(unit.proficiency[family]) >= float(steps[k]) and (best == "" or float(steps[k]) > float(steps[best])):
-			best = k
-	return best
+## The portrait sheet's own word as long as a person is what they were when they joined.
+func job_name(id: String) -> String:
+	var p: RefCounted = link.person(id)
+	var word: String = p.job()["name"]
+	return Cast.people[id].get("class_ja", word) if p.job_id == party[id].spawn.class_id else word
 
 
 func _process(delta: float) -> void:
@@ -354,8 +442,9 @@ func _paint_back() -> void:
 	var m: float = p.get_center().x
 	Ink.gem(c, Vector2(m, 58.0), 26.0, Color("3b66b4"), Ink.GOLD_HI, 2.5)
 	Ink.say(c, Ink.serif, Rect2(p.position.x + 20.0, 92.0, p.size.x - 40.0, 70.0), "拠 点", 54, Ink.GOLD_HI, 0.5, 8)
-	Ink.say(c, Ink.bold, Rect2(p.position.x + 20.0, 164.0, p.size.x - 40.0, 40.0), "出撃 %d / %d" % [deployed.size(), int(sheet["deploy_max"])], 30, Ink.ALLY, 0.5)
-	Ink.rule(c, Vector2(p.position.x + 26.0, 216.0), p.size.x - 52.0, Ink.GOLD)
+	Ink.say(c, Ink.bold, Rect2(p.position.x + 20.0, 164.0, p.size.x - 40.0, 40.0), "出撃 %d / %d" % [deployed.filter(ready_for_battle).size(), int(sheet["deploy_max"])], 30, Ink.ALLY, 0.5)
+	Ink.say(c, Ink.serif, Rect2(p.position.x + 20.0, 200.0, p.size.x - 40.0, 44.0), Ink.money(link.camp.shop.gold) + " G", 34, Ink.GOLD_HI, 0.5)
+	Ink.rule(c, Vector2(p.position.x + 26.0, 254.0), p.size.x - 52.0, Ink.GOLD)
 	# the wall behind the faces
 	var g: Rect2 = Rect2(grid_at() - Vector2(10, 10), Vector2(PITCH * COLS + 19.0, PITCH * ceilf(float(Cast.ids.size()) / COLS) + 19.0))
 	c.draw_rect(g, Color(Ink.NIGHT, 0.66))
@@ -376,7 +465,7 @@ func _paint_cell(b: Tap, r: Rect2, _a: float, id: String) -> void:
 		for v: Vector2 in p:
 			uv.append(at + (v - box.position) / box.size * span)
 		b.draw_polygon(p, PackedColorArray([Color.WHITE]), uv, t)
-	var on: bool = id in deployed
+	var on: bool = ready_for_battle(id)
 	if not on:
 		b.draw_colored_polygon(p, Color(Ink.NIGHT, 0.36))
 	var line: Color = Ink.GOLD_HI if b.lit else (Ink.GOLD if on else Color("5d6786"))
@@ -400,6 +489,8 @@ static func _head(id: String) -> Vector2:
 
 func _paint_front() -> void:
 	var c: Control = _front
+	if at_depot():
+		return
 	var r: Rect2 = panel()
 	var who: Dictionary = record(chosen)
 	Ink.plate(c, r, 1.0, 20.0, Ink.NAVY2, Ink.NIGHT, Ink.GOLD, 0.92)
@@ -410,11 +501,9 @@ func _paint_front() -> void:
 	else:
 		var x: float = r.position.x + 26.0
 		for f: String in who["ranks"]:
-			if x > r.position.x + 290.0:
-				break
 			Ink.icon(c, Ink.family_icon(f), Rect2(x, r.position.y + 138.0, 34.0, 34.0), Ink.family_tone(f))
 			Ink.say(c, Ink.bold, Rect2(x + 40.0, r.position.y + 134.0, 40.0, 42.0), who["ranks"][f], 32, Ink.PALE)
-			x += 88.0
+			x += 88.0 if (who["ranks"] as Dictionary).size() < 4 else 72.0
 	if mode == "roster":
 		_overview(c, r, who)
 	# expression
@@ -435,7 +524,10 @@ func _overview(c: Control, r: Rect2, who: Dictionary) -> void:
 	var st: Dictionary = who["stats"]
 	Ink.say(c, Ink.bold, Rect2(x, y + 6.0, 50.0, 56.0), "HP", 32, Ink.ALLY)
 	Ink.say(c, Ink.serif, Rect2(x + 56.0, y, 96.0, 64.0), str(int(st["hp"])), 56, Ink.PALE, 0.5, 6)
-	Ink.bar(c, Rect2(x + 170.0, y + 26.0, w - 176.0, 14.0), float(st["hp"]), float(st["hp"]), -1.0, Color("4fb4ff"), 0.0)
+	if who["level"] > 0:
+		Ink.say(c, Ink.serif, Rect2(x + 164.0, y, 110.0, 64.0), "Lv %d" % who["level"], 38, Ink.GOLD_HI, 0.5, 6)
+		Ink.say(c, Ink.bold, Rect2(x + 286.0, y + 4.0, w - 292.0, 34.0), "経験値 %d / 100" % who["exp"], 28, Ink.MUTED, 1.0)
+		Ink.bar(c, Rect2(x + 290.0, y + 46.0, w - 296.0, 10.0), float(who["exp"]), 100.0, -1.0, Ink.GOLD, 0.0)
 	y += 72.0
 	var col: float = w / 4.0
 	for i: int in range(STATS.size()):
@@ -455,7 +547,7 @@ func _overview(c: Control, r: Rect2, who: Dictionary) -> void:
 	Ink.say(c, Ink.serif, Rect2(x + 92.0, y2 + 14.0, w - 92.0, 46.0), "　".join(names) if not names.is_empty() else "なし", 32, Ink.PALE if not names.is_empty() else Ink.MUTED)
 
 
-func _slot_box(b: Tap, r: Rect2, on: bool) -> void:
+func slot_box(b: Tap, r: Rect2, on: bool) -> void:
 	var p: PackedVector2Array = Ink.cut(r.grow(-2.0), 12.0)
 	Ink.blend(b, p, Color(Color("8a6a2e") if on else Color("22335f"), 0.62), Color(Color("4a3412") if on else Color("101a36"), 0.72))
 	Ink.outline(b, p, Ink.GOLD_HI if on else Color(Ink.GOLD_LO, 0.9), 2.0)
@@ -474,7 +566,7 @@ func _paint_row(b: Tap, r: Rect2, _a: float, i: int) -> void:
 
 ## A whole shelf at once: six belongings or five skills. A tap opens the full list.
 func _paint_shelf(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
-	_slot_box(b, r, false)
+	slot_box(b, r, false)
 	Ink.say(b, Ink.bold, Rect2(r.position.x + 16.0, r.position.y + 8.0, 300.0, 40.0), "装備　5＋1" if i == 0 else "スキル　5", 28, Ink.MUTED)
 	Ink.icon(b, "next", Rect2(r.end.x - 42.0, r.position.y + 12.0, 26.0, 26.0), Ink.GOLD)
 	var n: int = 6 if i == 0 else 5
@@ -484,12 +576,13 @@ func _paint_shelf(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 		if i == 0 and k == 5:
 			b.draw_rect(Rect2(p.x - step * 0.5, p.y - 34.0, 1.5, 68.0), Color(Ink.GOLD, 0.5))
 			if who["accessory"] != "":
-				Ink.medal(b, p, 36.0, _trinket_icon(who["accessory"]), Color("ffe0a0"))
+				Ink.medal(b, p, 36.0, trinket_icon(who["accessory"]), Color("ffe0a0"))
 				continue
 		if i == 0 and k < (who["items"] as Array).size():
-			var d: Dictionary = _weapons[who["items"][k]]
-			Ink.medal(b, p, 36.0, Ink.family_icon(d["family"]), Ink.family_tone(d["family"]), 1.0, Ink.GOLD_HI if k == equipped.get(chosen, 0) else Ink.GOLD_LO)
-			if k == equipped.get(chosen, 0):
+			var d: Dictionary = link.definition(who["items"][k]["id"])
+			var held: bool = k == in_hand()
+			Ink.medal(b, p, 36.0, Ink.family_icon(d["family"]), Ink.family_tone(d["family"]), 1.0, Ink.GOLD_HI if held else Ink.GOLD_LO)
+			if held:
 				Ink.gem(b, p + Vector2(26.0, -26.0), 11.0, Ink.ALLY_FILL, Ink.GOLD_HI, 1.5)
 		elif i == 1 and k < (who["skills"] as Array).size():
 			Ink.gem(b, p, 40.0, [Color("7a5a1e"), Color("2c5fa8"), Color("2b3e74")][mini(k, 2)], Ink.GOLD_HI if k < 2 else Ink.GOLD, 2.0)
@@ -498,11 +591,15 @@ func _paint_shelf(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 			b.draw_arc(p, 32.0, 0.0, TAU, 48, Color(Ink.GOLD_LO, 0.8), 2.0, true)
 
 
-func _trinket_icon(id: String) -> String:
+func in_hand() -> int:
+	return link.in_hand(chosen) if link.person(chosen) != null else 0
+
+
+func trinket_icon(id: String) -> String:
 	return "ring" if id.ends_with("ring") else "shield"
 
 
-func _trinket_words(d: Dictionary) -> String:
+func trinket_words(d: Dictionary) -> String:
 	var out: PackedStringArray = PackedStringArray()
 	for k: String in d.get("bonus", {}):
 		for s: Array in STATS:
@@ -519,30 +616,30 @@ func _trinket_words(d: Dictionary) -> String:
 
 func _paint_gear(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 	var items: Array = who["items"]
-	var on: bool = i < items.size() and i == int(equipped.get(chosen, 0))
-	_slot_box(b, r, on)
+	var on: bool = i < items.size() and i == in_hand()
+	slot_box(b, r, row == i)
 	var p: Vector2 = Vector2(r.position.x + 54.0, r.get_center().y)
 	var x: float = r.position.x + 104.0
 	var w: float = r.end.x - 14.0 - x
 	if i == 5:
-		var d: Dictionary = _trinkets.get(who["accessory"], {})
+		var d: Dictionary = _trinkets.get(who["accessory"], link.catalog.accessories.get(who["accessory"], {}))
 		if d.is_empty():
 			_empty(b, p, x, r, "装身具の枠")
 			return
-		Ink.medal(b, p, 38.0, _trinket_icon(who["accessory"]), Color("ffe0a0"))
+		Ink.medal(b, p, 38.0, trinket_icon(who["accessory"]), Color("ffe0a0"))
 		Ink.say(b, Ink.serif, Rect2(x, r.position.y + 10.0, w - 120.0, 48.0), d["name"], 36, Ink.PALE)
 		Ink.say(b, Ink.bold, Rect2(r.end.x - 130.0, r.position.y + 10.0, 112.0, 48.0), "装身具", 28, Ink.GOLD, 1.0)
-		Ink.say(b, Ink.bold, Rect2(x, r.position.y + 60.0, w, 42.0), _trinket_words(d), 28, Ink.MUTED)
+		Ink.say(b, Ink.bold, Rect2(x, r.position.y + 60.0, w, 42.0), trinket_words(d), 28, Ink.MUTED)
 		return
 	if i >= items.size():
 		_empty(b, p, x, r, "空き")
 		return
-	var d: Dictionary = _weapons[items[i]]
+	var d: Dictionary = link.definition(items[i]["id"])
 	Ink.medal(b, p, 38.0, Ink.family_icon(d["family"]), Ink.family_tone(d["family"]), 1.0, Ink.GOLD_HI if on else Ink.GOLD)
 	Ink.say(b, Ink.serif, Rect2(x, r.position.y + 10.0, w - 176.0, 48.0), d["name"], 36, Ink.PALE)
 	if on:
 		Ink.badge(b, Vector2(r.end.x - 196.0, r.position.y + 13.0), "装備", "", Ink.ALLY_FILL, Ink.ALLY, 1.0, 42.0)
-	Ink.say(b, Ink.bold, Rect2(r.end.x - 98.0, r.position.y + 10.0, 80.0, 48.0), str(int(d["uses"])), 34, Ink.GOLD_HI, 1.0)
+	Ink.say(b, Ink.bold, Rect2(r.end.x - 98.0, r.position.y + 10.0, 80.0, 48.0), str(int(items[i]["uses"])), 34, Ink.GOLD_HI if int(items[i]["uses"]) > 5 else Ink.FOE, 1.0)
 	var reach: String = str(int(d["min"])) if int(d["min"]) == int(d["max"]) else "%d–%d" % [int(d["min"]), int(d["max"])]
 	var parts: Array = [["威力", str(int(d["might"]))], ["命中", str(int(d["hit"]))], ["重さ", str(int(d["weight"]))], ["射程", reach]]
 	var used: float = 0.0
@@ -556,7 +653,7 @@ func _paint_gear(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 
 
 func _paint_skill(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
-	_slot_box(b, r, row == i)
+	slot_box(b, r, row == i)
 	var p: Vector2 = Vector2(r.position.x + 54.0, r.get_center().y)
 	var x: float = r.position.x + 104.0
 	var w: float = r.end.x - 14.0 - x
@@ -571,13 +668,13 @@ func _paint_skill(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 		return
 	var kind: String = ["固有", "兵種", "自由枠", "自由枠", "自由枠"][i]
 	if i >= (who["skills"] as Array).size():
-		_empty(b, p, x, r, kind + "　空き")
+		_empty(b, p, x, r, says if row == i and says != "" else kind + "　空き")
 		return
 	Ink.gem(b, p, 42.0, [Color("7a5a1e"), Color("2c5fa8"), Color("2b3e74")][mini(i, 2)], Ink.GOLD_HI, 2.0)
 	Ink.icon(b, ["crown", "helm", "star"][mini(i, 2)], Rect2(p - Vector2(20, 20), Vector2(40, 40)), Ink.PALE)
 	Ink.say(b, Ink.serif, Rect2(x, r.position.y + 10.0, w - 110.0, 48.0), who["skills"][i], 36, Ink.PALE)
 	Ink.say(b, Ink.bold, Rect2(r.end.x - 118.0, r.position.y + 10.0, 100.0, 48.0), kind, 28, Ink.GOLD, 1.0)
-	Ink.say(b, Ink.bold, Rect2(x, r.position.y + 60.0, w, 42.0), ["この人だけの力。外せない", "いまの兵種でいる間だけ働く", "兵種を極めて得た力を付け替える"][mini(i, 2)], 28, Ink.MUTED)
+	Ink.say(b, Ink.bold, Rect2(x, r.position.y + 60.0, w, 42.0), ["この人だけの力。外せない", "いまの兵種でいる間だけ働く" if who["way"] == "" else who["way"], "兵種を極めて得た力を付け替える"][mini(i, 2)], 28, Ink.MUTED)
 
 
 func _empty(b: Tap, p: Vector2, x: float, r: Rect2, words: String) -> void:

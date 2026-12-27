@@ -4,18 +4,20 @@ extends Control
 
 signal changed
 signal restart
+signal renew                               ## the whole record from its beginning
 
 const Ink := preload("res://scenes/ch01_playable_hd2d/kit/ink.gd")
 const Tap := preload("res://scenes/ch01_playable_hd2d/kit/tap.gd")
 const Safe := preload("res://scenes/ch01_playable_hd2d/kit/safe.gd")
 const Options := preload("res://scenes/ch01_playable_hd2d/kit/options.gd")
 const Sound := preload("res://scenes/ch01_playable_hd2d/kit/sound.gd")
-const BOX: Vector2 = Vector2(1180.0, 900.0)
-const ROW: float = 122.0
+const BOX: Vector2 = Vector2(1180.0, 1012.0)
+const ROW: float = 120.0
 
 var gear: Tap
 var opened: bool = false
 var in_battle: bool = false                ## offers a new beginning
+var in_camp: bool = false                  ## offers to clear the record
 var sheet: Control = Control.new()
 var keys: Dictionary = {}                  ## "lines/900" -> Tap
 var dials: Dictionary = {}
@@ -80,7 +82,7 @@ func _ready() -> void:
 	sheet.visible = false
 	sheet.draw.connect(_paint)
 	add_child(sheet)
-	for d: Array in [["lines", 1080, "高　1080p"], ["lines", 900, "標準　900p"], ["lines", 720, "省電力　720p"], ["fps", 60, "60"], ["fps", 120, "120"], ["low", false, "切"], ["low", true, "入"], ["brisk", false, "標準"], ["brisk", true, "速い"]]:
+	for d: Array in [["lines", 1080, "高　1080p"], ["lines", 900, "標準　900p"], ["lines", 720, "省電力　720p"], ["fps", 60, "60"], ["fps", 120, "120"], ["low", false, "切"], ["low", true, "入"], ["brisk", false, "標準"], ["brisk", true, "速い"], ["auto_end", true, "入"], ["auto_end", false, "切"]]:
 		var b: Tap = Tap.make(Tap.Look.PLAIN, d[2], "", 32)
 		var k: String = "%s/%s" % [d[0], d[1]]
 		b.name = "Key_" + k.replace("/", "_")
@@ -124,8 +126,9 @@ func _seat() -> void:
 	_row(["fps/60", "fps/120"], x, y + ROW, w * 2.0 / 3.0 - 4.0)
 	_row(["low/false", "low/true"], x, y + ROW * 2.0, 270.0)
 	_row(["brisk/false", "brisk/true"], x + w - 330.0, y + ROW * 2.0, 330.0)
-	dials["bgm"].position = Vector2(x, y + ROW * 3.0)
-	dials["se"].position = Vector2(x, y + ROW * 4.0)
+	_row(["auto_end/true", "auto_end/false"], x, y + ROW * 3.0, 270.0)
+	dials["bgm"].position = Vector2(x, y + ROW * 4.0)
+	dials["se"].position = Vector2(x, y + ROW * 5.0)
 	for d: Dial in dials.values():
 		d.size = Vector2(w - 90.0, ROW - 6.0)
 	close_key.place(Rect2(b.end.x - 400.0, b.end.y - 142.0, 360.0, 116.0))
@@ -146,7 +149,7 @@ func open() -> void:
 	_asked = false
 	sheet.visible = true
 	gear.visible = false
-	again_key.visible = in_battle
+	again_key.visible = in_battle or in_camp
 	_show()
 	get_tree().paused = true
 
@@ -162,13 +165,13 @@ func close() -> void:
 
 func _show() -> void:
 	for k: String in keys:
-		var now: Variant = {"lines": Options.lines, "fps": Options.fps, "low": Options.low, "brisk": Options.brisk}[k.get_slice("/", 0)]
+		var now: Variant = {"lines": Options.lines, "fps": Options.fps, "low": Options.low, "brisk": Options.brisk, "auto_end": Options.auto_end}[k.get_slice("/", 0)]
 		(keys[k] as Tap).set_lit(k.get_slice("/", 1) == str(now))
 	dials["bgm"].value = Options.bgm
 	dials["se"].value = Options.se
 	for d: Dial in dials.values():
 		d.queue_redraw()
-	again_key.set_words("本当にやり直しますか？" if _asked else "この戦いをはじめから")
+	again_key.set_words(("本当にやり直しますか？" if in_battle else "記録を消しますか？") if _asked else ("この戦いをはじめから" if in_battle else "記録をはじめから"))
 	again_key.look = Tap.Look.RED if _asked else Tap.Look.PLAIN
 	again_key.queue_redraw()
 	sheet.queue_redraw()
@@ -180,6 +183,7 @@ func _choose(what: String, value: Variant) -> void:
 		"fps": Options.fps = value
 		"low": Options.low = value
 		"brisk": Options.brisk = value
+		"auto_end": Options.auto_end = value
 	_asked = false
 	Options.save()
 	_show()
@@ -201,7 +205,10 @@ func _ask() -> void:
 		_show()
 		return
 	close()
-	restart.emit()
+	if in_battle:
+		restart.emit()
+	else:
+		renew.emit()
 
 
 func key(e: InputEventKey) -> bool:
@@ -236,10 +243,11 @@ func _paint() -> void:
 	Ink.rule(c, Vector2(b.position.x + 160.0, b.position.y + 98.0), b.size.x - 320.0, Color(Ink.GOLD, 0.7))
 	var x: float = b.position.x + 44.0
 	var y: float = b.position.y + 122.0
-	var words: Array = ["描画の細かさ", "コマ数の上限", "軽量モード", "音楽", "効果音"]
-	for i: int in range(5):
+	var words: Array = ["描画の細かさ", "コマ数の上限", "軽量モード", "自動ターン終了", "音楽", "効果音"]
+	for i: int in range(6):
 		Ink.say(c, Ink.serif, Rect2(x, y + ROW * float(i), 210.0, ROW - 6.0), words[i], 34, Ink.PALE)
 	Ink.say(c, Ink.serif, Rect2(b.position.x + 560.0, y + ROW * 2.0, 230.0, ROW - 6.0), "演出の速さ", 34, Ink.PALE, 1.0)
 	Ink.say(c, Ink.bold, Rect2(b.end.x - 300.0, y + ROW, 260.0, ROW - 6.0), "コマ／秒", 30, Ink.MUTED, 0.0)
+	Ink.say(c, Ink.bold, Rect2(x + 520.0, y + ROW * 3.0, 570.0, ROW - 6.0), "全員が動き終えると敵の番へ進みます", 30, Ink.MUTED)
 	for i: int in range(2):
-		Ink.say(c, Ink.bold, Rect2(b.end.x - 140.0, y + ROW * float(3 + i), 100.0, ROW - 6.0), "%d" % roundi([Options.bgm, Options.se][i] * 100.0), 38, Ink.GOLD_HI, 1.0)
+		Ink.say(c, Ink.bold, Rect2(b.end.x - 140.0, y + ROW * float(4 + i), 100.0, ROW - 6.0), "%d" % roundi([Options.bgm, Options.se][i] * 100.0), 38, Ink.GOLD_HI, 1.0)

@@ -8,6 +8,7 @@ extends Node3D
 ## hud       play/hud.gd                             plates, buttons and every pointer
 
 signal opening_done
+signal turned(events: Array)             ## the battle has changed; empty after a turn back in time
 
 const Stage := preload("res://scenes/ch01_playable_hd2d/field/world/stage.gd")
 const Picture := preload("res://scenes/ch01_playable_hd2d/field/world/picture.gd")
@@ -46,6 +47,8 @@ const NONE: Vector2i = Vector2i(-1, -1)
 @export var play_opening: bool = true
 @export_range(0.0, 2.0, 0.05) var enemy_delay: float = 0.18
 
+var link: RefCounted                     ## kit/link.gd: experience and belongings; none when the field runs on its own
+var hold: bool = false                   ## somebody is being shown their new level: the other side waits
 var stage: Stage
 var viewport: SubViewport
 var post: Picture
@@ -309,7 +312,17 @@ func rehearse() -> void:
 
 func _start(try_resume: bool) -> void:
 	game = Battle.new(CHAPTER)
+	if link != null:
+		link.teach(game)
 	var resumed: bool = try_resume and auto_suspend and Suspend.resume(game, suspend_path)
+	if link != null and resumed and not link.resume(game, suspend_path):
+		game = Battle.new(CHAPTER)
+		link.teach(game)
+		resumed = false
+	if link != null and not resumed:
+		link.enter(game)
+	hold = false
+	_measure()
 	game.changed.connect(_on_changed)
 	selection = Selection.new(game)
 	director.game = game
@@ -328,7 +341,7 @@ func _start(try_resume: bool) -> void:
 		(actors[id] as Actor).facing_left = (actors[id] as Actor).team != "player"
 	_refresh()
 	if not try_resume and auto_suspend:
-		Suspend.save(game, suspend_path)
+		keep()
 	hud.busy = false
 	if play_opening and not resumed:
 		_opening()
@@ -378,8 +391,22 @@ func _end_opening() -> void:
 	opening_done.emit()
 
 
+## The campaign's half first, then the battle: see kit/link.gd.
+func keep() -> bool:
+	return (link == null or link.keep(game, suspend_path)) and Suspend.save(game, suspend_path) == OK
+
+
+func _measure() -> void:
+	for id: String in actors:
+		(actors[id] as Actor).max_hp = int(game.state.units[id].stats.hp)
+
+
 func _on_changed(events: Array) -> void:
-	if auto_suspend and Suspend.save(game, suspend_path) != OK:
+	if link != null:
+		link.after(game, events)
+		_measure()
+	turned.emit(events)
+	if auto_suspend and not keep():
 		hud.notice = "中断データを書き込めませんでした"
 	else:
 		hud.notice = ""
@@ -458,7 +485,7 @@ func _process(delta: float) -> void:
 	_keyboard(delta)
 	_point()
 	hud.busy = director.busy() or opening
-	if opening or director.busy() or hud.paused or hud.mode != "" or game.state.phase != "enemy" or game.state.result != "":
+	if opening or hold or director.busy() or hud.paused or hud.mode != "" or game.state.phase != "enemy" or game.state.result != "":
 		return
 	_timer -= delta
 	if _timer <= 0.0:
@@ -561,7 +588,7 @@ func _on_tap(pos: Vector2) -> void:
 
 
 func pick_tile(t: Vector2i) -> void:
-	if hud.mode != "" or director.busy() or game.state.phase != "player" or game.state.result != "" or not game.state.grid.cells.has(t):
+	if hud.mode != "" or hold or director.busy() or game.state.phase != "player" or game.state.result != "" or not game.state.grid.cells.has(t):
 		return
 	hud.notice = ""
 	selection.pick(t)

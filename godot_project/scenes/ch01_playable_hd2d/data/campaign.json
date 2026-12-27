@@ -1,0 +1,28 @@
+{
+ "_note": "仮の数値。成長率（合計330）、経験値、所持金、報酬、品揃えは正式な仕様ではない。兵種・装備・価格はキャンペーン基盤のマスター（R03）を読む。",
+ "classes": "res://scripts/campaign/fixtures/r03/classes_master.json",
+ "gear": "res://scripts/campaign/fixtures/r03/weapons_items_master.json",
+ "chapter": "ch01",
+ "seed": 90127,
+ "gold": 5000,
+ "reward": 3000,
+ "exp": {"hit": 12, "graze": 1, "kill": 30, "boss": 60, "heal": 15, "status": 12, "per_level": 2},
+ "foe_level": {"default": 1, "ch01_boss": 5},
+ "people": {
+  "elias": {"role": "critical", "growth": {"hp": 60, "str": 45, "mag": 10, "skl": 45, "spd": 55, "lck": 45, "def": 40, "res": 30}},
+  "celia": {"role": "regular", "growth": {"hp": 60, "str": 50, "mag": 5, "skl": 50, "spd": 45, "lck": 40, "def": 50, "res": 30}},
+  "bern": {"role": "regular", "growth": {"hp": 75, "str": 55, "mag": 0, "skl": 35, "spd": 20, "lck": 30, "def": 75, "res": 40}},
+  "lutz": {"role": "regular", "growth": {"hp": 50, "str": 50, "mag": 10, "skl": 60, "spd": 55, "lck": 40, "def": 35, "res": 30}},
+  "alma": {"role": "regular", "growth": {"hp": 40, "str": 10, "mag": 65, "skl": 50, "spd": 50, "lck": 45, "def": 20, "res": 50}},
+  "therese": {"role": "regular", "growth": {"hp": 45, "str": 10, "mag": 55, "skl": 40, "spd": 40, "lck": 60, "def": 25, "res": 55}}
+ },
+ "wares": [
+  "iron_sword", "steel_sword", "armorslayer", "killer_sword",
+  "iron_lance", "steel_lance", "javelin", "horseslayer", "killer_lance",
+  "iron_axe", "steel_axe", "hand_axe", "armor_hammer", "killer_axe",
+  "iron_bow", "steel_bow", "killer_bow",
+  "fire_tome", "wind_tome", "thunder_tome", "ice_tome", "light_tome",
+  "heal_staff", "mend_staff",
+  "buckler", "ward_shield", "speed_ring", "renewal_ring", "advanced_seal"
+ ]
+}

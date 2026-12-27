@@ -82,6 +82,15 @@ Last Updated: `2026-12-23`
   - Not verified: real Galaxy S26 Ultra (picture, speed, heat, sound delay); loudness and loop seams by ear. Level-up sound is wired but the rules have no XP yet. Audio, fonts and most portraits/sprites it reads are still untracked in Git
   - Screenshots: `docs/screenshots/ch01_playable_hd2d/`
 
+- [x] **第1章 縦貫デモの操作改善とキャンペーン接続 (`godot_project/scenes/ch01_playable_hd2d/`, `2026-12-27`, 監督の試遊待ち)** — guide: [README](godot_project/scenes/ch01_playable_hd2d/README.md)
+  - 自動ターン終了（既定 入）、顔と行動の要約が並ぶ時戻し履歴（任意の時点を選択 → 実行）、経験値とレベルアップ表示
+  - 拠点：装備の出し入れ、商店（購入・売却・修理）、輸送隊、スキル、転職条件、成長方式。勝利の成果を引き継ぎ、`user://ch01_playable_hd2d_campaign.json` に保存
+  - Launch: `Godot_v4.8-stable_win64.exe --path godot_project res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn`
+  - 検証：回帰 47/1,989 と 20/1,648、実入力の通し 1920×1080（7,636）と 1872×864 `--mobile-test`（7,627）、敗北・中断再開・記録消去、すべて失敗0・エラー0。`--mobile-test` で平均 118 fps（GTX 960）
+  - **要対応**：`export_presets.cfg` の `Android_Ch01` が `scripts/campaign/*` を除外している。APK を作る前に外す
+  - 未確認：Galaxy S26 Ultra 実機。成長率・経験値・所持金・報酬・品揃えは仮の数値。スキル効果と転職後のドット絵は未対応
+  - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 23〜31
+
 ### Next Up (Phase 0 Remaining)
 - [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra
 - [ ] Connect GitHub Private repo remote (`origin`) and push `main`

@@ -108,6 +108,32 @@ func _shots() -> void:
 		app.base.choose("alma")
 		app.base.press("skill")
 		await shot("base_skill", 1.0)
+	if _any(["shop", "shop_sell", "shop_mend", "convoy", "class", "growth_mode"]):
+		await goto("base")
+		var d: Control = app.base.depot
+		app.base.choose("elias")
+		app.base.press("shop")
+		d.tap(d.cell_of(d.seek("ware", "steel_sword")))
+		await shot("shop", 0.8)
+		d.tap(d.cell_of(d.seek("ware", "iron_sword")))
+		d.do_it()
+		d.tap(d.cell_of(d.seek("ware", "speed_ring")))
+		d.do_it()
+		d.turn_to("sell")
+		d.tap(0)
+		await shot("shop_sell", 0.5)
+		d.turn_to("mend")
+		await shot("shop_mend", 0.5)
+		app.base.press("convoy")
+		d.tap(1)
+		await shot("convoy", 0.5)
+		app.base.press("class")
+		d.tap(0)
+		await shot("class", 0.5)
+		app.base.press("growth")
+		d.tap(2)
+		await shot("growth_mode", 0.5)
+		app.base.press("roster")
 	await _battle_shots()
 	studio.free()
 	print("[SHOTS] done")
@@ -153,13 +179,28 @@ func _battle_shots() -> void:
 		b._close_dialog()
 	if want("rewind"):
 		b._restart()
-		f.game.act("protag_sword", Vector2i(8, 11))
-		f.game.act("ally_lance", Vector2i(7, 11))
-		await f.director.idle
+		for i: int in range(2):
+			for id: String in b.PARTY:
+				if f.game.state.units[id].alive():
+					f.game.act(id, f.game.state.units[id].pos)
+			f.game.end_turn()
+			while f.game.state.phase == "enemy" and f.game.enemy_step():
+				pass
+		while f.director.busy():
+			await get_tree().process_frame
 		b.order("rewind")
-		b.order("row/0")
+		b.order("row/%d" % (f.game.history.size() - 4))
 		await shot("rewind", 0.5)
 		b._close_dialog()
+	if _any(["level", "exp"]):
+		b._restart()
+		await sit(0.6)
+		var p: RefCounted = app.link.war.units["elias"]
+		b.growth.push([{"person": "elias", "unit": "protag_sword", "amount": 42, "exp": 12, "exp_after": 54, "level": 1, "ups": []}])
+		await shot("exp", 0.9)
+		b.growth.push([{"person": "elias", "unit": "protag_sword", "amount": 42, "exp": 70, "exp_after": 12, "level": 1, "ups": [{"level": 2, "gains": {"hp": 1, "str": 1, "skl": 1, "spd": 1, "def": 1}, "stats": p.stats()}]}])
+		await shot("level", 3.2)
+		b.growth.clear()
 	for take: Array in [["alma_cast", "fire", [0.95, 1.30, 1.62, 1.95]], ["alma_thunder", "thunder", [1.62, 1.95]], ["therese_heal", "heal", [0.9, 1.5, 1.9]], ["cutin", "critsword", [0.30, 0.52, 0.80]], ["break", "slash", [0.95, 1.10]], ["art", "art", [0.9, 1.25]], ["telegraph", "telegraph", [1.5]], ["ultimate", "ultimate", [1.0, 1.75]]]:
 		if not want(take[0]):
 			continue
@@ -269,4 +310,6 @@ func _tell(what: String, ms: PackedFloat32Array) -> void:
 ## The trial battle's slot goes with the trial.
 func _exit_tree() -> void:
 	if app.battle != null and app.battle.slot != "" and args.get("run", "") != "leave":
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(app.battle.slot))
+		for file: String in [app.battle.slot, app.battle.slot + ".campaign", app.link.path]:
+			if FileAccess.file_exists(file):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
