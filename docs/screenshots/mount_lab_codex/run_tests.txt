@@ -1,0 +1,56 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+res://tests/test_grid.gd
+  PASS  test_map_and_catalog
+  PASS  test_terrain_connections
+  PASS  test_astar_matches_flood_and_occupancy
+  PASS  test_ranges
+  PASS  test_data_contract_rejects_bad_references_and_loadouts
+  PASS  test_all_origins_match_staff_and_attack_ranges
+res://tests/test_combat.gd
+  PASS  test_speed_damage_and_follow_threshold
+  PASS  test_two_rn_and_crit_multiplier
+  PASS  test_physical_and_magic_triangles
+  PASS  test_effective_damage_and_magic
+  PASS  test_height_terrain_and_counter
+  PASS  test_normal_break_directions_expiry_and_miss
+  PASS  test_boss_shields_priority_cancel_and_recovery
+  PASS  test_multi_strike_limits_and_throwing_weapons
+  PASS  test_combat_art_and_special_breakage
+  PASS  test_combo_shield_cap_miracle_and_personal_equipment
+  PASS  test_miss_cost_aptitude_and_debuff_effects
+  PASS  test_adjacent_skills_apply_at_preview_destination
+  PASS  test_downhill_bow_counter_and_siege_range
+res://tests/test_battle.gd
+  PASS  test_validate_preview_and_action_boundary
+  PASS  test_rewind_restores_rng_and_never_refunds_uses
+  PASS  test_staff_and_terrain_healing
+  PASS  test_barricade_damage_open_and_rewind
+  PASS  test_ladder_chest_and_convoy_access
+  PASS  test_canto_remaining_cost_both_limits_and_history
+  PASS  test_loss_convoy_retreat_and_game_over_rewind
+  PASS  test_single_slot_suspend_and_interruption
+  PASS  test_independent_accessory_slot_and_field_repair_limits
+  PASS  test_weapon_breakage_no_mid_fight_swap_and_unarmed_wait
+  PASS  test_single_enemy_action_replay_and_canceled_move_events
+res://tests/test_ai.gd
+  PASS  test_danger_union_roles_and_squad_activation
+  PASS  test_charge_range_trigger_and_no_same_turn_reinforcement
+  PASS  test_guard_formation_and_healer
+  PASS  test_zero_wall_and_debuff_before_breaker_before_finisher
+  PASS  test_status_staff_first_then_attack_and_expiry
+  PASS  test_kill_priority_and_enemy_canto
+  PASS  test_telegraph_locked_area_dodge_and_release
+  PASS  test_actual_telegraph_cancel_by_commands
+res://tests/test_chapter.gd
+  PASS  test_unmodified_chapter_to_victory_twice
+res://tests/test_prototype.gd
+  PASS  test_two_step_cancel_drag_and_duplicate_events
+  PASS  test_danger_inspection_and_unmoved_confirmation
+  PASS  test_external_board_contract
+  PASS  test_whole_chapter_by_mouse_and_touch
+  PASS  test_defeat_rewind_previous_decision_and_replay
+  PASS  test_prototype_auto_suspend_resume_and_retry
+  PASS  test_every_tile_round_trips_for_mouse_and_touch
+  PASS  test_timeline_and_overlay_after_rewind
+TOTAL  47 cases  1989 checks  0 failures

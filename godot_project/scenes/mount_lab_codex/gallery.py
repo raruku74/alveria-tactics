@@ -1,0 +1,96 @@
+"""Package the deterministic Godot captures. Run with Python 3 and Pillow."""
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[3]
+OUT = ROOT / "docs/screenshots/mount_lab_codex"
+FONT = ROOT / "godot_project/assets/fonts/shipporimincho/ShipporiMincho-Bold.ttf"
+SANS = ROOT / "godot_project/assets/fonts/bizudpgothic/BIZUDPGothic-Bold.ttf"
+NAVY, GOLD, IVORY = "#101c2c", "#ebcb8e", "#fff7e7"
+ACTIONS = [
+    (2, "pegasus", "白天馬  ―  セリアの急降下", [16, 22, 24, 34]),
+    (3, "wyvern", "帝国飛竜  ―  ベルンの強襲", [19, 26, 29, 38]),
+    (4, "armored", "重装軍馬  ―  ベルンの突撃", [11, 20, 25, 34]),
+]
+
+
+def text(im, xy, value, size=24, color=IVORY, center=False, sans=False):
+    ImageDraw.Draw(im).text(xy, value, fill=color, anchor="mm" if center else "lm",
+                            font=ImageFont.truetype(str(SANS if sans else FONT), size))
+
+
+def frame(name):
+    with Image.open(OUT / (name + ".tmp")) as source:
+        return source.convert("RGB")
+
+
+def sheet(index, name, title, picks):
+    frames = [frame(f"action_{index:02}_{i:02}") for i in range(55)]
+    board = Image.new("RGB", (1612, 1076), NAVY)
+    text(board, (23, 36), f"{index:02}     {title}", 36, GOLD)
+    text(board, (1210, 36), "ALVERIA   /   MOUNT STUDY", 23, GOLD, sans=True)
+    steps = ["上昇", "急降下", "命中", "帰還"] if index != 4 else ["疾走", "前脚上げ", "命中", "帰還"]
+    for n, (i, label) in enumerate(zip(picks, steps)):
+        x, y = 4 + n % 2 * 804, 72 + n // 2 * 502
+        board.paste(frames[i].resize((800, 450), Image.Resampling.LANCZOS), (x, y))
+        text(board, (x + 16, y + 474), f"0{n+1}    {label}", 25, GOLD if n == 2 else IVORY)
+        text(board, (x + 656, y + 474), f"+{(i-5)*40:4d} ms", 20, GOLD, sans=True)
+    board.save(OUT / f"{index:02}_{name}.png")
+    # One palette per clip keeps the masonry stable during camera travel.
+    palette_source = Image.new("RGB", (240*5, 135*11))
+    for i, image in enumerate(frames):
+        palette_source.paste(image.resize((240,135)), (i % 5 * 240, i // 5 * 135))
+    palette = palette_source.quantize(256)
+    animation = [image.resize((800,450), Image.Resampling.LANCZOS).quantize(
+        palette=palette, dither=Image.Dither.NONE) for image in frames]
+    target = OUT / f"{index:02}_{name}.gif"
+    animation[0].save(target, save_all=True, append_images=animation[1:], loop=0,
+                      optimize=False, duration=40, disposal=1)
+    with Image.open(target) as gif:
+        duration = 0
+        for i in range(gif.n_frames):
+            gif.seek(i)
+            gif.load()
+            duration += gif.info["duration"]
+        assert duration == 2200 and gif.size == (800,450)
+        print(target.name, gif.n_frames, duration, "ms", target.stat().st_size, "bytes")
+
+
+def lineup():
+    board = Image.new("RGB", (1920, 556), NAVY)
+    text(board, (24, 34), "騎乗時の体格比較", 36, GOLD)
+    text(board, (1150, 35), "正投影    /    全員を接地    /    徒歩エリアスの身長 1.00 m", 23, GOLD, sans=True)
+    board.paste(frame("scale"), (0, 70))
+    for i, (x, name, rider) in enumerate(zip(
+        [-5.90, -4.59, -2.74, -0.58, 1.40, 3.22, 5.35],
+        ["徒歩", "軍馬", "白天馬", "帝国飛竜", "重装軍馬", "黒天馬", "レヴナント魔竜"],
+        ["エリアス", "セリア", "セリア", "ベルン", "ベルン", "セリア", "ベルン"])):
+        mid = round(960 + x * 1920 / 13.2)
+        text(board, (mid, 482), (f"0{i}   " if i else "")+name, 25, GOLD, True)
+        text(board, (mid, 523), rider, 20, IVORY, True, True)
+    board.save(OUT / "scale.png")
+
+
+def compare():
+    board = Image.new("RGB", (1680, 770), NAVY)
+    text(board, (24, 35), "翼の比較   /   同じ待機コマ・同じ時刻", 32, GOLD)
+    text(board, (1065, 36), "上段  OFF     /     下段  ON", 24, IVORY, sans=True)
+    for i, (number, name) in enumerate([(2, "白天馬"), (3, "帝国飛竜"), (5, "黒天馬"), (6, "レヴナント魔竜")]):
+        x = 4 + 419*i
+        text(board, (x+207, 404), f"{number:02}   {name}", 21, GOLD, True)
+        for enabled in (0, 1):
+            pic = frame(f"wing_{number:02}_{enabled}")
+            board.paste(pic.resize((414,330), Image.Resampling.LANCZOS), (x, 59+enabled*362))
+    board.save(OUT / "wings.png")
+    board = Image.new("RGB", (1612, 520), NAVY)
+    for i, (number, label) in enumerate([(1, "軍馬の迂回"), (3, "帝国飛竜の段越え")]):
+        text(board, (i*804+24,32), label, 30, GOLD)
+        board.paste(frame(f"move_{number:02}").resize((800,450)),(4+i*804,64))
+    board.save(OUT / "move.png")
+
+
+if __name__ == "__main__":
+    lineup()
+    compare()
+    for action in ACTIONS:
+        sheet(*action)

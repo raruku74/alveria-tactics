@@ -1,0 +1,23 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+  PASS  test_catalog
+  PASS  test_catalog_rejects_inconsistent_references
+  PASS  test_all_r03_classes_and_gear
+  PASS  test_level_cap_fixed_carry_and_stat_cap
+  PASS  test_random_zero_retry_once_and_single_pin
+  PASS  test_promotion_window_and_seal_atomicity
+  PASS  test_floor_lateral_and_both_tiers
+  PASS  test_rank_thresholds_fraction_and_caps
+  PASS  test_rank_expressions_and_light_dark_exclusion
+  PASS  test_mastery_and_five_slots
+  PASS  test_slots_loss_and_retreat
+  PASS  test_breakage_and_repair
+  PASS  test_economy_and_restock
+  PASS  test_sell_proportional_and_round_down
+  PASS  test_support_distance_and_mutual_lock
+  PASS  test_custom_catalog_personal_and_non_regalia_s
+  PASS  test_complete_round_trip_and_resume_growth
+  PASS  test_invalid_load_is_atomic
+  PASS  test_single_suspend_and_retry
+  PASS  test_basic_save
+TOTAL  20 cases  1648 checks  0 failures  0 errors

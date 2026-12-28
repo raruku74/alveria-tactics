@@ -1,0 +1,9 @@
+VSync off, unlimited, normal quality, wings ON for fliers, real time. One attack + one move per unit, no readback.
+id frames elapsed_s fps p95_ms max_ms above16.67ms
+01 1046 3.4703 301.42 3.379 3.855 0
+02 1054 3.5256 298.96 3.470 3.579 0
+03 1092 3.6908 295.87 3.472 3.561 0
+04 1061 3.5405 299.68 3.386 4.336 0
+05 1050 3.5121 298.97 3.469 3.652 0
+06 1094 3.7115 294.76 3.486 3.590 0
+ALL 6397 21.4507 298.22 3.467 4.336 0
