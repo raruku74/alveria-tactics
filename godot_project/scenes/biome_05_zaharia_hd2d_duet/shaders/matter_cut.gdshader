@@ -1,0 +1,5 @@
+shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled, cull_back;
+// The same material for everything that opens (gate, walls) or may stand close to the camera.
+#define CUT
+#include "matter.gdshaderinc"

@@ -1,6 +1,6 @@
 # Alveria Tactics — Core Game Specification (`SPEC.md`)
 
-Last synced from Notion Master Note: `2026-12-27`
+Last synced from Notion Master Note: `2026-12-28`
 
 > Note: Numeric tables marked `(provisional)` will be re-balanced after final chapter count, map scale, and recruitment pacing are locked in with the Story team.
 
@@ -166,8 +166,9 @@ Last synced from Notion Master Note: `2026-12-27`
 - **Gold Economy & Secret Shops**:
   - Linear non-grinding gold sources: (1) Chapter clear rewards & secondary objective bonuses (villages saved, turn/defense bonuses), (2) Chests & village bullion, (3) Enemy drops & stealing, (4) Selling unused gear (**50% buy price, scaled proportionally by remaining durability**).
   - **Secret Shops**: 1–2 hidden endgame map shops unlocked via the classic **Member Card**.
-- **In-Battle Convoy Access (FE Awakening / Fates style)**:
-  - Accessible during maps **ONLY by the Protagonist and allies adjacent to the Protagonist**.
+- **In-Battle Trade & Convoy Access (FE Awakening / Fates style)**:
+  - **Trade (`交換` / 持ち物交換)**: Any unit can freely trade items with an adjacent ally during their turn (follows classic FE flow: after trading, movement is locked for that turn while Attack / Item / Wait remain available; tracked cleanly in Rewind & Auto-Suspend).
+  - **In-Battle Convoy (`輸送隊`)**: Accessible during maps **ONLY by the Protagonist and allies adjacent to the Protagonist**.
 
 ---
 
@@ -242,6 +243,7 @@ Last synced from Notion Master Note: `2026-12-27`
   - **10-Region Biome Direction & True 1080p HD-2D Pilots (`2026-12-26`, `ALVERIA-BIOME-R01`)**: Locked `1.0m` standard elevation step (`elevation_step_m` kept per map JSON) and scoped Valgant's black-iron/red-banner palette to front-line fortresses/smelters (Aurelium capital stays gold/terracotta). Both True 1080p HD-2D pilots verified error-free on GTX 960 (`1920×1080`, VSync off):
     - **02 Valgant Iron Gate (`scenes/biome_02_valgant_hd2d_claude/`, `d975ff1`)**: Normal **108–128 FPS**, Low-Spec **141–170 FPS**, auto-cutaway (`H`), 12 Tripo props + 10 auto-lighting `TripoSlots`.
     - **10 Mizunagi Torii Tide (`scenes/biome_10_mizunagi_hd2d_duet/`)**: Normal **53.5–56.3 FPS** (4×MSAA + 4096 shadow + planar sea mirror), Low-Spec **118.5–129.8 FPS** -> locked balanced default (`MSAA 2×`, `2048` shadow, lighter mirror) for future maps.
+    - **05 Zaharia Lapis-Gate Oasis (`scenes/biome_05_zaharia_hd2d_duet/`, Approved `2026-12-28`, QA 100/100)**: 22×16 3-tier oasis & modular 35-part reusable kit (`stage/kit.gd` + `kit_sample.tscn`), 100% Adreno GLES3 mobile-safe (0 `hint_depth_texture` / `hint_screen_texture`, auto `MSAA_DISABLED` on mobile + `smooth_edges`, `Environment.BG_SKY`, auto-cutaway `H` + palm leaf peek). GTX 960 (`gl_compatibility`, VSync off): PC 1080p Normal **149.7–170.0 FPS** (Low-Spec **261.2–301.2 FPS**), Mobile-Test `1872×864` 900p Normal **198.6–236.4 FPS** (Low-Spec 720p **268.6–314.0 FPS**), `kit_sample.tscn` **187.4–189.5 FPS** (Low-Spec **326.4 FPS**).
   - Supports: `C -> B -> A` (multiple partners) + `S` (1 partner only: romance / paired ending & bond bonus).
 - **World Map (Alveria Continent)**: Official master `assets_raw/maps/alveria_world_map_v4_master.jpg` (16:9, ~2,700 x 1,500 km). Render high-sat master via Godot antique-map shader (`sat -18%`, `contrast -5%`, parchment `8-12%`, vignette `10-15%`, sepia `~5%`) + dynamic borders/cities/routes/frontlines layers.
 - **Story Dialogue Presentation & Art Unification (Approved `2026-12-23`, 100% JSON-driven)**:
