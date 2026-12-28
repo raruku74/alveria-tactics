@@ -38,7 +38,9 @@ static func profile(s: State, src: Unit, dst: Unit, origin: Vector2i, target: Ve
 	var r: Dictionary = s.data.rules
 	var near: bool = not src.skills.is_empty() and s.adjacent_ally(src, origin)
 	var defended: bool = not dst.skills.is_empty() and s.adjacent_ally(dst, target)
-	var stationary: bool = not moved and (origin == src.pos if initiating else target == dst.pos)
+	var initiator: Unit = src if initiating else dst
+	var stationary: bool = not moved and initiator.move_spent == 0 and \
+			(origin if initiating else target) == initiator.pos
 	var offense: Dictionary = src.effects(item, near, s.phase, "initiate" if initiating else "defend",
 			stationary if initiating else true)
 	var guard: Dictionary = dst.effects(other, defended, s.phase, "defend" if initiating else "initiate",

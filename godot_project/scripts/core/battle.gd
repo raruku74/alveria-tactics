@@ -8,6 +8,7 @@ const Grid := preload("res://scripts/core/battle_grid.gd")
 const Unit := preload("res://scripts/core/battle_unit.gd")
 const Actions := preload("res://scripts/core/battle_actions.gd")
 const AI := preload("res://scripts/core/enemy_ai.gd")
+const ACCESSORY := -2 # supply_from: deposit the worn accessory
 
 signal changed(events: Array)
 
@@ -129,6 +130,130 @@ func rewind(index: int = -1) -> bool:
 
 func danger_zone() -> Dictionary:
 	return Actions.danger(state)
+
+
+## Queries never commit a move. Commands recheck the current board and slots
+## before recording a single rewind point for movement plus transfer.
+func _transfer_cost(unit: Unit, to: Vector2i) -> int:
+	if state.phase != "player" or not state.ready(unit):
+		return -1
+	return state.destinations(unit).get(to, -1)
+
+
+func _partner(unit: Unit, to: Vector2i, ally: Unit) -> bool:
+	return ally != null and ally != unit and ally.team == "player" and ally.alive() \
+			and Grid.distance(to, ally.pos) == 1
+
+
+func trade_partners(id: String, to: Vector2i) -> Array[String]:
+	var partners: Array[String] = []
+	var unit: Unit = state.units.get(id)
+	if _transfer_cost(unit, to) >= 0:
+		for ally: Unit in state.units.values():
+			if _partner(unit, to, ally):
+				partners.append(ally.id)
+	return partners
+
+
+func _start_transfer(unit: Unit, to: Vector2i, cost: int, kind: String, other: String) -> void:
+	_record(unit.id, kind, other, to)
+	if not unit.move_locked:
+		unit.move_spent = cost
+		unit.canto_left = state.canto_budget(unit, cost)
+		unit.move_locked = true
+		if unit.pos != to:
+			unit.pos = to
+			state.events.append({"kind": "move", "unit": unit.id, "to": to})
+
+
+func _finish_transfer(unit: Unit, event: Dictionary) -> bool:
+	state.events.append(event)
+	# Resolve the selected slots first. A chest on the destination can then
+	# fill a vacant slot or overflow to the convoy without invalidating indices.
+	state.collect(unit)
+	AI.alert(state)
+	changed.emit(state.events)
+	return true
+
+
+func _valid_slot(unit: Unit, slot: int) -> bool:
+	if slot == -1:
+		return unit.inventory.size() < data.rules.max_items
+	return slot >= 0 and slot < unit.inventory.size()
+
+
+## A nonnegative slot gives its item. -1 receives into a free slot.
+func trade(id: String, to: Vector2i, ally_id: String, slot_a: int, slot_b: int) -> bool:
+	var unit: Unit = state.units.get(id)
+	var ally: Unit = state.units.get(ally_id)
+	var cost: int = _transfer_cost(unit, to)
+	if cost < 0 or not _partner(unit, to, ally) or (slot_a == -1 and slot_b == -1) \
+			or not _valid_slot(unit, slot_a) or not _valid_slot(ally, slot_b):
+		return false
+	var a: Dictionary = unit.inventory[slot_a] if slot_a >= 0 else {}
+	var b: Dictionary = ally.inventory[slot_b] if slot_b >= 0 else {}
+	_start_transfer(unit, to, cost, "trade", ally_id)
+	unit.exchange_slot(slot_a, b)
+	ally.exchange_slot(slot_b, a)
+	return _finish_transfer(unit, {"kind": "trade", "unit": id, "target": ally_id,
+			"give": a.get("id", ""), "take": b.get("id", "")})
+
+
+## Equip and move a weapon to the front without treating self as a partner.
+func equip_from(id: String, to: Vector2i, slot: int) -> bool:
+	var unit: Unit = state.units.get(id)
+	var cost: int = _transfer_cost(unit, to)
+	if cost < 0 or slot < 0 or unit.weapon(slot).is_empty() or (slot == 0 and unit.equipped == 0):
+		return false
+	_start_transfer(unit, to, cost, "trade", id)
+	unit.inventory.push_front(unit.inventory.pop_at(slot))
+	unit.equipped = 0
+	return _finish_transfer(unit, {"kind": "trade", "unit": id, "target": id,
+			"give": "", "take": unit.inventory[0].id})
+
+
+func can_supply(id: String, to: Vector2i) -> bool:
+	var unit: Unit = state.units.get(id)
+	return _transfer_cost(unit, to) >= 0 and state.convoy_access(unit, to)
+
+
+## Unlike supply(), keep the action available. -1 means no item on that
+## side. Accessories use their dedicated slot, even when all five slots are full.
+func supply_from(id: String, to: Vector2i, give: int, take: int) -> bool:
+	var unit: Unit = state.units.get(id)
+	var cost: int = _transfer_cost(unit, to)
+	if cost < 0 or not state.convoy_access(unit, to) or take < -1 or take >= state.convoy.size():
+		return false
+	var incoming: Dictionary = state.convoy[take] if take >= 0 else {}
+	var accessory: bool = incoming.get("accessory", false)
+	var outgoing: Dictionary = {}
+	if accessory or give == ACCESSORY:
+		if give not in [-1, ACCESSORY] or (give == ACCESSORY and unit.accessory_id == ""):
+			return false
+		if take >= 0 and (not accessory or not data.accessories.has(incoming.id)):
+			return false
+		if unit.accessory_id != "":
+			outgoing = {"id": unit.accessory_id, "accessory": true}
+	else:
+		if (give == -1 and take == -1) or not _valid_slot(unit, give):
+			return false
+		if take >= 0 and not data.weapons.has(incoming.id) and not data.items.has(incoming.id):
+			return false
+		if give >= 0:
+			outgoing = unit.inventory[give]
+	_start_transfer(unit, to, cost, "supply", state.hero_id)
+	if accessory or give == ACCESSORY:
+		unit.accessory_id = incoming.get("id", "")
+	else:
+		unit.exchange_slot(give, incoming)
+	if take == -1:
+		state.convoy.append(outgoing)
+	elif outgoing.is_empty():
+		state.convoy.remove_at(take)
+	else:
+		state.convoy[take] = outgoing
+	return _finish_transfer(unit, {"kind": "supply", "unit": id, "target": state.hero_id,
+			"give": outgoing.get("id", ""), "take": incoming.get("id", "")})
 
 
 ## In-battle supply commands. Only ready allies at the protagonist's square

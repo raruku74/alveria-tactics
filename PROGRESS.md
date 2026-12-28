@@ -251,3 +251,44 @@ foreach ($suite in 'run_tests', 'run_campaign_tests', 'run_official_tests') {
 }
 & $godot --headless --path godot_project --fixed-fps 12 --quit-after 5500 res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn -- --run=all --size=1920x1080
 ```
+
+### 戦闘中の交換・移動後の輸送隊（2026-12-28 / Codex、開始時 e56c447）
+
+#### Claude Code 向け UI 接続メモ
+
+戦闘コントローラー [battle.gd](godot_project/scripts/core/battle.gd) の公開 API。全 ID は戦闘側の `String`、`to` は確定前の移動先 `Vector2i`（現在地可）、添字は0始まりの `int`。移動前に `act` を呼ばず、選択した移動先を直接渡す。
+
+| 呼び出し | 戻り値・操作 |
+| --- | --- |
+| `battle.trade_partners(id, to)` | `Array[String]`。移動先の上下左右にいる生存自軍の ID。本人を除き、行動済みの相手も可。 |
+| `battle.trade(id, to, ally_id, slot_a, slot_b)` | `bool`。本人・相手の順。`(i, j)` なら両スロットで交換、`(i, -1)` で渡す、`(-1, j)` で受け取る。片渡しは受け手末尾に追加。両方空・6個目・自己交換は拒否。専用装身具は対象外。 |
+| `battle.equip_from(id, to, slot)` | `bool`。本人の装備可能な武器・杖を先頭に移して装備。既に先頭かつ装備中なら変更なしで拒否。 |
+| `battle.can_supply(id, to)` | `bool`。主人公自身か移動先が生存主人公に隣接するとき。輸送隊が空でも預入可。 |
+| `battle.supply_from(id, to, give, take)` | `bool`。本人の `inventory` と `battle.state.convoy` の添字。`(i, -1)` で預入、`(-1, j)` で引出、`(i, j)` で同じ位置に入替。 |
+| `battle.supply_from(id, to, Battle.ACCESSORY, -1)` | `Battle.ACCESSORY == -2`。装身具だけを外して預入。`(-1, j)` で輸送隊の `accessory: true` を着用し、旧装身具は輸送隊に戻る。通常枠が満杯でも可。 |
+
+- 照会は状態を変更しない。実行時にも自軍フェーズ、行動可否、経路、対象、添字と空きを再確認。`false` なら移動・消費・履歴・通知なし。従来の `battle.supply(id, give, take)` は現在地で行動終了するため、新 UI では `supply_from` を使う。
+- 成功時は本人のみ `move_locked = true`、`acted = false`。移動と1操作で履歴1件。`kind` は `trade` / `supply`、`other` は相手・持ち替え時は本人・輸送隊なら主人公。`changed(events)` を1回通知し、移動した場合は `move`、次に操作（`unit / target / give / take`、品物は ID または空文字）、宝箱があれば回収の順。既存の中断保存経路を利用する。
+- 成功後は双方の所持品・装備添字と輸送隊を再取得し、移動前の座標やプレビューを破棄。キャンセルでは交換画面だけ閉じる。`state.destinations(unit)` は現在地だけ。以後の交換や輸送隊も `unit.pos` を渡す。攻撃・杖は `battle.act(id, unit.pos, target, slot)`、道具は `battle.act(id, unit.pos, unit.pos, slot)`、待機は `battle.act(id, unit.pos)`。その行動で終了し、自軍フェーズ終了時にロック解除。
+- 交換だけ・待機・道具で再移動なし。攻撃や杖では `preview(...).canto_area` を参照。初回交換までの移動コストと残り再移動枠を記録し、行軍の指輪や再交換で回復しない。非移動時ボーナスも移動済みなら無効。
+
+#### 変更ファイルと検証
+
+- `godot_project/scripts/core/` の `battle.gd`、`battle_unit.gd`、`battle_state.gd`、`battle_actions.gd`、`combat_math.gd`。新規は `godot_project/tests/run_trade_tests.gd`、`godot_project/tests/test_trade.gd` と各 `.gd.uid`。記録は `PROGRESS.md`。
+- 第1章の既存 `Link` で戦闘とキャンペーンの中断ファイルを対で再開し、装身具交換の時戻し・再実行を確認。テスト内でボスを隣接・残りHP1に設定し、通常攻撃から勝利処理と拠点セーブ再読込まで実行。6人の所持品・残数・装身具と、拠点待機品を含む輸送隊が一致。キャンペーン側の修正は不要。シーン・UI、既存データと既存テストは変更なし。画面接続と実機操作は未検証。
+- Windows / Godot 4.8 ヘッドレスで全4本、計94件・4,999項目、失敗0・エラー0。既存3本は変更前と同数。
+
+| テスト | 件数 | 項目 | 失敗 | エラー |
+| --- | ---: | ---: | ---: | ---: |
+| `run_tests.gd` | 47 | 1,989 | 0 | 0 |
+| `run_campaign_tests.gd` | 20 | 1,648 | 0 | 0 |
+| `run_official_tests.gd` | 16 | 1,118 | 0 | 0 |
+| `run_trade_tests.gd` | 11 | 244 | 0 | 0 |
+
+```powershell
+$godot = 'D:\tools\godot-4.8\Godot_v4.8-stable_win64_console.exe'
+foreach ($suite in 'run_tests', 'run_campaign_tests', 'run_official_tests', 'run_trade_tests') {
+    & $godot --headless --path godot_project --script "res://tests/$suite.gd"
+    if ($LASTEXITCODE -ne 0) { throw $suite }
+}
+```

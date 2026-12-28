@@ -106,7 +106,7 @@ func destinations(unit: Unit) -> Dictionary:
 	if not unit.alive() or unit.statuses.has("sleep"):
 		return {}
 	var leash: int = int(unit.spec.get("leash", 0 if unit.ai == "guard" else -1))
-	if leash == 0:
+	if unit.move_locked or leash == 0:
 		return {unit.pos: 0}
 	var area: Dictionary = grid.reachable(unit.pos, unit.job.movement, movement_budget(unit), occupancy(unit))
 	if leash > 0:
@@ -116,16 +116,26 @@ func destinations(unit: Unit) -> Dictionary:
 	return area
 
 
+func canto_budget(unit: Unit, spent: int) -> int:
+	# Equipping a movement bonus mid-turn cannot refund the approach.
+	var limit: int = unit.canto_left if unit.move_locked else int(unit.job.get("canto", 0))
+	if limit <= 0:
+		return 0
+	var cost: int = unit.move_spent if unit.move_locked else spent
+	return clampi(movement_budget(unit) - cost, 0, limit)
+
+
 func canto(unit: Unit, from: Vector2i, spent: int) -> Dictionary:
-	var budget: int = mini(int(unit.job.get("canto", 0)), movement_budget(unit) - spent)
+	var budget: int = canto_budget(unit, spent)
 	if budget <= 0:
 		return {}
 	return grid.reachable(from, unit.job.movement, budget, occupancy(unit))
 
 
-func convoy_access(unit: Unit) -> bool:
-	return unit.team == "player" and unit.alive() and units[hero_id].alive() and \
-			Grid.distance(unit.pos, units[hero_id].pos) <= 1
+func convoy_access(unit: Unit, to: Vector2i = Grid.NONE) -> bool:
+	var hero: Unit = units[hero_id]
+	return unit.team == "player" and unit.alive() and hero.alive() and \
+			(unit == hero or Grid.distance(unit.pos if to == Grid.NONE else to, hero.pos) <= 1)
 
 
 func collect(unit: Unit) -> void:
@@ -166,6 +176,9 @@ func fallen(unit: Unit) -> void:
 
 func change_phase() -> void:
 	for unit: Unit in living(phase):
+		unit.move_locked = false
+		unit.move_spent = 0
+		unit.canto_left = 0
 		unit.decay()
 	phase = "enemy" if phase == "player" else "player"
 	if phase == "player":

@@ -114,7 +114,7 @@ static func forecast_from(s: State, unit: Unit, origin: Vector2i, target: Vector
 		if not s.grid.obstacles.has(target) or not Math.offensive(item):
 			return {}
 		plan.kind = "barricade"
-		var stationary: bool = origin == unit.pos
+		var stationary: bool = origin == unit.pos and unit.move_spent == 0
 		plan.amount = Math.structure_damage(unit, item, art, s.grid.obstacles[target],
 				s.adjacent_ally(unit, origin), s.phase, stationary)
 		plan.target_hp = s.grid.obstacles[target] - plan.amount
@@ -137,7 +137,8 @@ static func forecast_from(s: State, unit: Unit, origin: Vector2i, target: Vector
 		if not applicable:
 			return {}
 		plan.kind = "status"
-		var caster: Dictionary = unit.effects(item, s.adjacent_ally(unit, origin), s.phase, "initiate", origin == unit.pos)
+		var caster: Dictionary = unit.effects(item, s.adjacent_ally(unit, origin), s.phase, "initiate",
+				origin == unit.pos and unit.move_spent == 0)
 		var guard: Dictionary = other.effects(other.weapon(), s.adjacent_ally(other, target), s.phase, "defend", true)
 		plan.hit = clampi(int(item.hit) + unit.value("skl", caster) * 2 + unit.value("hit", caster)
 				- other.value("res", guard) * 2, 0, 100)

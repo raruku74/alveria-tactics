@@ -5,7 +5,7 @@ const Data := preload("res://scripts/core/battle_data.gd")
 const SAVED: Array[String] = [
 	"pos", "hp", "acted", "active", "broken", "shields", "stance", "debuffs",
 	"timed", "statuses", "buffs", "skills", "inventory", "equipped", "accessory_id", "miracle_used", "art_uses",
-	"proficiency", "repairs", "lost", "spawn_turn"
+	"proficiency", "repairs", "lost", "spawn_turn", "move_locked", "move_spent", "canto_left"
 ]
 
 var data: Data
@@ -27,6 +27,9 @@ var ultimate: Dictionary
 var pos: Vector2i
 var hp: int
 var acted: bool = false
+var move_locked: bool = false
+var move_spent: int = 0
+var canto_left: int = 0
 var active: bool = false
 var broken: int = 0
 var shields: int = 0
@@ -84,11 +87,18 @@ func snapshot() -> Dictionary:
 	var result: Dictionary = {}
 	for key: String in SAVED:
 		result[key] = get(key)
+	# Keep unlocked snapshots byte-compatible with existing paired campaign saves.
+	if not move_locked:
+		result.erase("move_locked")
+		result.erase("move_spent")
+		result.erase("canto_left")
 	return result.duplicate(true)
 
 
 func restore(saved: Dictionary) -> void:
 	var copy: Dictionary = saved.duplicate(true)
+	if not copy.has("move_locked"):
+		copy.merge({"move_locked": false, "move_spent": 0, "canto_left": 0})
 	for key: String in SAVED:
 		set(key, copy[key])
 
@@ -194,6 +204,25 @@ func select_available() -> void:
 		if not weapon(slot).is_empty():
 			equipped = slot
 			break
+
+
+## The controller has already checked both ends. Preserve the equipped instance
+## even if an earlier slot disappears or several weapons share the same ID.
+func exchange_slot(slot: int, incoming: Dictionary) -> void:
+	if slot == -1:
+		inventory.append(incoming)
+	elif incoming.is_empty():
+		inventory.remove_at(slot)
+		if equipped > slot:
+			equipped -= 1
+		elif equipped == slot:
+			equipped = -1
+	else:
+		inventory[slot] = incoming
+		if equipped == slot:
+			equipped = -1
+	if weapon().is_empty():
+		select_available()
 
 
 func consume(slot: int) -> void:
