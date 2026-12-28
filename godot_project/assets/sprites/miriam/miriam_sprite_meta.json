@@ -1,0 +1,37 @@
+{
+  "character_id": "miriam",
+  "display_name": "ミリアム",
+  "archetype": "studio_64",
+  "cell_size": [
+    64,
+    64
+  ],
+  "foot_y": 60,
+  "facing_default": "SE",
+  "mirror_for_left_sw": true,
+  "sheets": {
+    "idle_4f": {
+      "file": "miriam_idle_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 4.0,
+      "loop": true
+    },
+    "walk_4f": {
+      "file": "miriam_walk_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 6.0,
+      "loop": true
+    },
+    "attack_4f": {
+      "file": "miriam_attack_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 5.5,
+      "loop": false,
+      "hit_frame": 2
+    }
+  },
+  "notes": "All sheets use identical 64x64px cells anchored at ymax=60 (0 semi-alpha, 0.00% magenta leak, outer outline despilled). Generated via approved solo-ref1 2-shot NB3 pipeline (ref1 + 2x4 walk/open-grimoire cast combo). Zero baked magic VFX so Godot VfxPlayer overlays dynamic elemental spells."
+}
