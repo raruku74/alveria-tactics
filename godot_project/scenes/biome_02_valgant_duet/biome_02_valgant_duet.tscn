@@ -1,0 +1,103 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scenes/biome_02_valgant_duet/biome_02_valgant_duet.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_brazier_gate_west.res" id="2"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_brazier_gate_east.res" id="3"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_brazier_stair_west.res" id="4"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_brazier_stair_east.res" id="5"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_gate_door.res" id="6"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_gate_crest.res" id="7"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_furnace_core.res" id="8"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_ballista_west.res" id="9"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_ballista_east.res" id="10"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_02_valgant_duet/res/slot_emperor_statue.res" id="11"]
+
+[sub_resource type="StandardMaterial3D" id="preview"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+
+[node name="Biome02ValgantDuet" type="Node"]
+script = ExtResource("1")
+
+[node name="TripoSlots" type="Node3D" parent="."]
+editor_description = "差し替え用の親ノード。原点は底面の中心、1単位=1m。glb を子に入れると、起動時に placeholder は隠れます。"
+
+[node name="tripo_slot_brazier_gate_west" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 2.19, 17.5)
+editor_description = "鉄籠の篝火（直径0.6×高さ1.0m・炎は別に出る）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_brazier_gate_west"]
+material_override = SubResource("preview")
+mesh = ExtResource("2")
+
+[node name="tripo_slot_brazier_gate_east" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 2.19, 17.5)
+editor_description = "鉄籠の篝火（直径0.6×高さ1.0m・炎は別に出る）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_brazier_gate_east"]
+material_override = SubResource("preview")
+mesh = ExtResource("3")
+
+[node name="tripo_slot_brazier_stair_west" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 2.75, 5.98)
+editor_description = "鉄籠の篝火（直径0.6×高さ1.0m・炎は別に出る）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_brazier_stair_west"]
+material_override = SubResource("preview")
+mesh = ExtResource("4")
+
+[node name="tripo_slot_brazier_stair_east" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.2, 2.75, 5.98)
+editor_description = "鉄籠の篝火（直径0.6×高さ1.0m・炎は別に出る）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_brazier_stair_east"]
+material_override = SubResource("preview")
+mesh = ExtResource("5")
+
+[node name="tripo_slot_gate_door" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 17.62)
+editor_description = "城門（鉄格子と門扉・幅1.9×奥行0.3×高さ1.8m・南が正面）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_gate_door"]
+material_override = SubResource("preview")
+mesh = ExtResource("6")
+
+[node name="tripo_slot_gate_crest" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1.54, 18.1)
+editor_description = "城門紋章（金床と三つの火・幅0.7×高さ0.9×厚み0.1m・南が正面）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_gate_crest"]
+material_override = SubResource("preview")
+mesh = ExtResource("7")
+
+[node name="tripo_slot_furnace_core" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.05, 1, 13.99)
+editor_description = "溶鉱炉コア（幅2.0×奥行1.9×高さ3.8m・湯口は西面の北寄り、床から0〜1.0m）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_furnace_core"]
+material_override = SubResource("preview")
+mesh = ExtResource("8")
+
+[node name="tripo_slot_ballista_west" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 2, 8.46)
+editor_description = "重弩砲台（幅1.9×奥行1.6×高さ1.0m・南向き）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_ballista_west"]
+material_override = SubResource("preview")
+mesh = ExtResource("9")
+
+[node name="tripo_slot_ballista_east" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 2, 8.46)
+editor_description = "重弩砲台（幅1.9×奥行1.6×高さ1.0m・南向き）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_ballista_east"]
+material_override = SubResource("preview")
+mesh = ExtResource("10")
+
+[node name="tripo_slot_emperor_statue" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3, 0.66)
+editor_description = "皇帝の石像（顔は兜・幅0.9×奥行0.6×台座込み高さ2.2m・南向き）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_emperor_statue"]
+material_override = SubResource("preview")
+mesh = ExtResource("11")

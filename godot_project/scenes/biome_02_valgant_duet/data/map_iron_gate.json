@@ -1,0 +1,621 @@
+{
+ "schema_version": "draft-biome-r01",
+ "map_id": "draft_valgant_iron_gate",
+ "display_name": "鉄壁の西門",
+ "status": "提案・未承認（elevation_step_mだけ確定）",
+ "elevation_step_m": 1.0,
+ "dimensions": {
+  "width": 20,
+  "height": 26
+ },
+ "objectives": "敵将撃破",
+ "tile_legend": {
+  ".": {
+   "terrain": "砂利の前庭",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "ground"
+  },
+  "~": {
+   "terrain": "堀",
+   "elevation": 0,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "water"
+  },
+  "D": {
+   "terrain": "跳ね橋",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood"
+  },
+  "p": {
+   "terrain": "鉱石の搬入橋（木製・炎で燃える）",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood"
+  },
+  "#": {
+   "terrain": "城壁",
+   "elevation": 0,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall"
+  },
+  "T": {
+   "terrain": "角塔",
+   "elevation": 0,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall"
+  },
+  "G": {
+   "terrain": "閉じた城門（HP40・壊すと開く）",
+   "elevation": 0,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood",
+   "destructible_hp": 40,
+   "becomes_tile_on_destroy": "q"
+  },
+  "q": {
+   "terrain": "開いた城門",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood"
+  },
+  "r": {
+   "terrain": "搬入口の坂",
+   "elevation": 0.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path",
+   "connects_elevations": [
+    0,
+    1
+   ]
+  },
+  "s": {
+   "terrain": "門内の石段",
+   "elevation": 0.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path",
+   "connects_elevations": [
+    0,
+    1
+   ]
+  },
+  "1": {
+   "terrain": "下郭の敷石",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path"
+  },
+  "u": {
+   "terrain": "石段",
+   "elevation": 1.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path",
+   "connects_elevations": [
+    1,
+    2
+   ]
+  },
+  "L": {
+   "terrain": "鉄はしご",
+   "elevation": 1.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": false,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall",
+   "connects_elevations": [
+    1,
+    2
+   ]
+  },
+  "2": {
+   "terrain": "中郭の敷石",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path"
+  },
+  "v": {
+   "terrain": "大階段",
+   "elevation": 2.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path",
+   "connects_elevations": [
+    2,
+    3
+   ]
+  },
+  "l": {
+   "terrain": "鉄はしご",
+   "elevation": 2.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": false,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall",
+   "connects_elevations": [
+    2,
+    3
+   ]
+  },
+  "3": {
+   "terrain": "本郭",
+   "elevation": 3,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path"
+  },
+  "K": {
+   "terrain": "本丸",
+   "elevation": 3,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall"
+  },
+  "E": {
+   "terrain": "溶鉱炉",
+   "elevation": 1,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall"
+  },
+  "m": {
+   "terrain": "湯道（鋳込み時は進入不可）",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path"
+  },
+  "a": {
+   "terrain": "重弩砲台",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "wall"
+  },
+  "o": {
+   "terrain": "鉄材・木箱の陰",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "path"
+  },
+  "F": {
+   "terrain": "中郭の守備所",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 20,
+   "def_bonus": 2,
+   "palette": "wall",
+   "heal_pct_turn_start": 20
+  },
+  "Q": {
+   "terrain": "旗柱",
+   "elevation": 3,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "path"
+  },
+  "k": {
+   "terrain": "宝箱",
+   "elevation": 3,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path"
+  },
+  "n": {
+   "terrain": "湯口の弁（スイッチ）",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path"
+  },
+  "H": {
+   "terrain": "物見",
+   "elevation": 2,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall"
+  },
+  "f": {
+   "terrain": "低木",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "ground"
+  },
+  "c": {
+   "terrain": "宝箱",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path"
+  },
+  "O": {
+   "terrain": "鉄材・木箱の陰",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "path"
+  },
+  "P": {
+   "terrain": "鉄材・木箱の陰",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "path"
+  },
+  "*": {
+   "terrain": "流れる湯（鋳込み中）",
+   "elevation": 1,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": true
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "special"
+  },
+  "w": {
+   "terrain": "跳ね橋の巻き上げ機（スイッチ）",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path"
+  }
+ },
+ "grid_rows": [
+  "#######KKKKKK#######",
+  "33333333333333333333",
+  "333333Q333333Q333333",
+  "333333333333333333k3",
+  "33333333333333333333",
+  "Tl####T##vv##T#####T",
+  "H222222222222222222H",
+  "22222222222222222222",
+  "222a222P2F22P222a222",
+  "222222P222222P222222",
+  "22222222222222222222",
+  "####uu########uu##L#",
+  "11111111111111111111",
+  "1c1O1111111mmmmEEEE1",
+  "11111O11111m111EEEE1",
+  "1111111w111mn1111111",
+  "11111111#ss#11111111",
+  "T#r###T##GG##T#####T",
+  "~~p~~~~~~DD~~~~~~~~~",
+  "~~p~~~~~~DD~~~~~~~~~",
+  "~~p~~~~~~DD~~~~~~~~~",
+  "....................",
+  "....................",
+  "ff..............o...",
+  "ff.o................",
+  "ff.................."
+ ],
+ "state_changes": {
+  "開始時（城門は閉・橋は下）": {},
+  "城門を破った後": {
+   "G": "q"
+  },
+  "跳ね橋・上": {
+   "D": "~"
+  },
+  "鋳込み中": {
+   "m": "*"
+  }
+ },
+ "linked_tiles": [],
+ "chests": [
+  [
+   18,
+   3
+  ],
+  [
+   1,
+   13
+  ]
+ ],
+ "player_spawns": [
+  [
+   8,
+   23
+  ],
+  [
+   9,
+   23
+  ],
+  [
+   10,
+   23
+  ],
+  [
+   11,
+   23
+  ],
+  [
+   8,
+   24
+  ],
+  [
+   9,
+   24
+  ],
+  [
+   10,
+   24
+  ],
+  [
+   11,
+   24
+  ]
+ ],
+ "enemy_positions_draft": [
+  [
+   9,
+   15
+  ],
+  [
+   10,
+   15
+  ],
+  [
+   4,
+   13
+  ],
+  [
+   6,
+   15
+  ],
+  [
+   14,
+   15
+  ],
+  [
+   3,
+   8
+  ],
+  [
+   16,
+   8
+  ],
+  [
+   8,
+   9
+  ],
+  [
+   11,
+   9
+  ],
+  [
+   5,
+   10
+  ],
+  [
+   14,
+   10
+  ],
+  [
+   9,
+   2
+  ],
+  [
+   7,
+   3
+  ],
+  [
+   12,
+   3
+  ],
+  [
+   17,
+   3
+  ]
+ ],
+ "boss_position_draft": [
+  9,
+  2
+ ]
+}

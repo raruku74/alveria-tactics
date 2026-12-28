@@ -1,0 +1,173 @@
+{
+  "spec": "Alveria Tactics Generic Mounts ref1 (Riderless SE 3/4 Pixel Masters)",
+  "cell_width": 144,
+  "cell_height": 96,
+  "foot_y": 91,
+  "facing": "SE_right",
+  "mirror_for_left_sw": true,
+  "alpha_mode": "hard_0_255",
+  "note": "Exact native NB3 pixel pitch (0 resampling loss). All dragons strictly 4-legs + 2-wings. Use directly as pixel-exact reference for Chappy mount animations & Godot Sprite3D calibration.",
+  "mounts": {
+    "mount_01_warhorse": {
+      "label": "01 通常軍馬 (Warhorse)",
+      "file": "mount_01_warhorse_ref1.png",
+      "anatomy": "quadruped_horse",
+      "classes": [
+        "ソシアルナイト",
+        "パラディン",
+        "ゴールドナイト",
+        "ボウナイト",
+        "遊牧騎兵"
+      ],
+      "native_pitch": [
+        9.0,
+        9.0
+      ],
+      "sprite_bbox": [
+        24,
+        4,
+        88,
+        88
+      ],
+      "foot_y": 91,
+      "saddle_anchor_est": [
+        67,
+        25
+      ],
+      "semi_alpha_px": 0,
+      "magenta_leak_pct": 0.0
+    },
+    "mount_02_pegasus": {
+      "label": "02 白天馬 (White Pegasus)",
+      "file": "mount_02_pegasus_ref1.png",
+      "anatomy": "quadruped_winged_horse",
+      "classes": [
+        "ペガサスナイト",
+        "ファルコンナイト",
+        "神天馬騎士"
+      ],
+      "native_pitch": [
+        9.0,
+        9.0
+      ],
+      "sprite_bbox": [
+        11,
+        3,
+        122,
+        89
+      ],
+      "foot_y": 91,
+      "saddle_anchor_est": [
+        67,
+        25
+      ],
+      "semi_alpha_px": 0,
+      "magenta_leak_pct": 0.0
+    },
+    "mount_03_imperial_wyvern": {
+      "label": "03 帝国飛竜 [四脚二翼] (Imperial Wyvern)",
+      "file": "mount_03_imperial_wyvern_ref1.png",
+      "anatomy": "four_legs_two_wings_dragon",
+      "classes": [
+        "ドラゴンナイト",
+        "ドラゴンマスター",
+        "神竜騎士"
+      ],
+      "native_pitch": [
+        8.65,
+        8.65
+      ],
+      "sprite_bbox": [
+        6,
+        6,
+        131,
+        86
+      ],
+      "foot_y": 91,
+      "saddle_anchor_est": [
+        74,
+        28
+      ],
+      "semi_alpha_px": 0,
+      "magenta_leak_pct": 0.0
+    },
+    "mount_04_armored_warhorse": {
+      "label": "04 重装軍馬 (Armored Warhorse)",
+      "file": "mount_04_armored_warhorse_ref1.png",
+      "anatomy": "quadruped_armored_horse",
+      "classes": [
+        "グレートナイト",
+        "重装騎将"
+      ],
+      "native_pitch": [
+        9.0,
+        9.0
+      ],
+      "sprite_bbox": [
+        24,
+        4,
+        88,
+        88
+      ],
+      "foot_y": 91,
+      "saddle_anchor_est": [
+        67,
+        25
+      ],
+      "semi_alpha_px": 0,
+      "magenta_leak_pct": 0.0
+    },
+    "mount_05_dark_pegasus": {
+      "label": "05 黒天馬 (Dark Pegasus)",
+      "file": "mount_05_dark_pegasus_ref1.png",
+      "anatomy": "quadruped_winged_horse",
+      "classes": [
+        "ダークペガサス",
+        "夜天騎士"
+      ],
+      "native_pitch": [
+        9.0,
+        9.0
+      ],
+      "sprite_bbox": [
+        13,
+        3,
+        99,
+        89
+      ],
+      "foot_y": 91,
+      "saddle_anchor_est": [
+        67,
+        25
+      ],
+      "semi_alpha_px": 0,
+      "magenta_leak_pct": 0.0
+    },
+    "mount_06_revenant_dragon": {
+      "label": "06 レヴナント魔竜 [四脚二翼] (Revenant Dragon)",
+      "file": "mount_06_revenant_dragon_ref1.png",
+      "anatomy": "four_legs_two_wings_dragon",
+      "classes": [
+        "レヴナントナイト",
+        "黒翼騎士"
+      ],
+      "native_pitch": [
+        9.0,
+        9.0
+      ],
+      "sprite_bbox": [
+        12,
+        5,
+        120,
+        87
+      ],
+      "foot_y": 91,
+      "saddle_anchor_est": [
+        71,
+        36
+      ],
+      "semi_alpha_px": 0,
+      "magenta_leak_pct": 0.0
+    }
+  }
+}

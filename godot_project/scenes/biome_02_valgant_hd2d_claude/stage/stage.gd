@@ -40,8 +40,13 @@ var _halos: Array[MeshInstance3D] = []
 var _steam: MultiMeshInstance3D
 var _far: MeshInstance3D
 var _sky: MeshInstance3D
+var _sky_bg: Sky
 var _grass: Array[MeshInstance3D] = []
 var _env: Environment = Environment.new()
+
+
+static func _is_mobile() -> bool:
+	return OS.has_feature("mobile") or bool(Engine.get_meta("alveria_force_mobile", false))
 
 
 func build() -> void:
@@ -215,13 +220,14 @@ func _hang_chains() -> void:
 func _waters() -> void:
 	var lip: Vector3 = Look.vec(Look.stage["pivots"]["lip"])
 	var level: float = float(Look.stage["water"])
-	_water = Look.make("moat", {"lip": Vector3(lip.x, lip.z + 0.40, 0.0)})
+	var water_shader: String = "moat_mobile" if _is_mobile() else "moat"
+	_water = Look.make(water_shader, {"lip": Vector3(lip.x, lip.z + 0.40, 0.0)})
 	_water.render_priority = -40
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(66.0, 6.0)
 	plane.subdivide_width = 12
 	_mesh(plane, _water, self, false, L_OVERLAY).position = Vector3(31.0, level, 19.0)
-	var river: ShaderMaterial = Look.make("moat", {"river": 1.0})
+	var river: ShaderMaterial = Look.make(water_shader, {"river": 1.0})
 	river.render_priority = -41
 	var bed: PlaneMesh = PlaneMesh.new()
 	bed.size = Vector2(22.0, 124.0)
@@ -422,11 +428,18 @@ func _distance() -> void:
 	_sky.name = "Sky"
 	_sky.extra_cull_margin = 16384.0
 	_sky.visible = false
+	if _is_mobile():
+		_sky_bg = Sky.new()
+		_sky_bg.sky_material = Look.make("sky_bg")
+		_sky_bg.process_mode = Sky.PROCESS_MODE_REALTIME
+		_env.sky = _sky_bg
 	var m: ShaderMaterial = Look.make("far")
 	m.render_priority = -60
 	_far = _mesh(QuadMesh.new(), m, self, false, L_OVERLAY)
 	_far.name = "FarBlur"
 	_far.extra_cull_margin = 16384.0
+	if _is_mobile():
+		_far.visible = false
 
 
 # --- states --------------------------------------------------------------------------------------------------------------------
@@ -464,9 +477,10 @@ func flow_amount() -> float:
 ## Light mode: half the smoke and sparks, plain water, no far blur, fewer glows, a smaller shadow map, no grass.
 func set_low(on: bool) -> void:
 	low = on
-	_far.visible = not on
+	_far.visible = (not on) and (not _is_mobile())
 	Look.set_all("low", 1.0 if on else 0.0)
-	RenderingServer.directional_shadow_atlas_set_size(2048 if on else 4096, true)
+	var shadow_sz: int = (1024 if on else 2048) if _is_mobile() else (2048 if on else 4096)
+	RenderingServer.directional_shadow_atlas_set_size(shadow_sz, true)
 	for h: MeshInstance3D in _halos:
 		h.visible = not on or h.mesh.size.x > 2.4
 	for g: MeshInstance3D in _grass:
@@ -476,7 +490,11 @@ func set_low(on: bool) -> void:
 ## The camera tells how far things are: only what lies well behind the battlefield is softened, and the sky is drawn when needed.
 func set_eye(distance: float, up: float) -> void:
 	(_far.material_override as ShaderMaterial).set_shader_parameter("reach", distance + 24.0)
-	_sky.visible = up > 0.02
+	if _is_mobile():
+		_sky.visible = false
+		_env.background_mode = Environment.BG_SKY if up > 0.02 else Environment.BG_COLOR
+	else:
+		_sky.visible = up > 0.02
 	fit_shadow(distance, up)
 
 

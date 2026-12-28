@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "note": "Named characters #033-#060 (allies, bosses, NPCs — 28 chars, combined with #001-#032 = 60/60 complete)",
+  "characters": {
+    "valentina": {
+      "name_ja": "ヴァレンティナ・グレコ",
+      "short_ja": "ヴァレ",
+      "theme_rgb": [
+        118,
+        52,
+        48
+      ],
+      "expressions": {
+        "default": "valentina/valentina_00_default.png"
+      }
+    },
+    "julian": {
+      "name_ja": "ユリアン・ハイネ",
+      "short_ja": "ユリアン",
+      "theme_rgb": [
+        42,
+        62,
+        96
+      ],
+      "expressions": {
+        "default": "julian/julian_00_default.png"
+      }
+    },
+    "astrid": {
+      "name_ja": "アストリッド・ベルグ",
+      "short_ja": "アストリッド",
+      "theme_rgb": [
+        46,
+        58,
+        86
+      ],
+      "expressions": {
+        "default": "astrid/astrid_00_default.png"
+      }
+    },
+    "temur": {
+      "name_ja": "テムル",
+      "short_ja": "テムル",
+      "theme_rgb": [
+        42,
+        86,
+        82
+      ],
+      "expressions": {
+        "default": "temur/temur_00_default.png"
+      }
+    },
+    "selene": {
+      "name_ja": "セレーネ・アステル",
+      "short_ja": "セレーネ",
+      "theme_rgb": [
+        82,
+        54,
+        118
+      ],
+      "expressions": {
+        "default": "selene/selene_00_default.png"
+      }
+    },
+    "soichiro": {
+      "name_ja": "桐生 宗一郎",
+      "short_ja": "宗一郎",
+      "theme_rgb": [
+        44,
+        60,
+        88
+      ],
+      "expressions": {
+        "default": "soichiro/soichiro_00_default.png"
+      }
+    },
+    "dario": {
+      "name_ja": "ダリオ・コンティ",
+      "short_ja": "ダリオ",
+      "theme_rgb": [
+        44,
+        68,
+        84
+      ],
+      "expressions": {
+        "default": "dario/dario_00_default.png"
+      }
+    },
+    "nadia": {
+      "name_ja": "ナディア・ハキーム",
+      "short_ja": "ナディア",
+      "theme_rgb": [
+        38,
+        84,
+        78
+      ],
+      "expressions": {
+        "default": "nadia/nadia_00_default.png"
+      }
+    },
+    "beatrice": {
+      "name_ja": "ベアトリーチェ・オルシーニ",
+      "short_ja": "ベアトリーチェ",
+      "theme_rgb": [
+        36,
+        54,
+        92
+      ],
+      "expressions": {
+        "default": "beatrice/beatrice_00_default.png"
+      }
+    },
+    "anneliese": {
+      "name_ja": "アンネリーゼ・リンデンフェルト",
+      "short_ja": "アンネリーゼ",
+      "theme_rgb": [
+        36,
+        74,
+        58
+      ],
+      "expressions": {
+        "default": "anneliese/anneliese_00_default.png"
+      }
+    },
+    "valter": {
+      "name_ja": "ヴァルター・シュタイン",
+      "short_ja": "ヴァルター",
+      "theme_rgb": [
+        52,
+        60,
+        86
+      ],
+      "expressions": {
+        "default": "valter/valter_00_default.png"
+      }
+    },
+    "justus": {
+      "name_ja": "ユストゥス・ライネルト",
+      "short_ja": "ユストゥス",
+      "theme_rgb": [
+        42,
+        62,
+        102
+      ],
+      "expressions": {
+        "default": "justus/justus_00_default.png"
+      }
+    },
+    "marta_baker": {
+      "name_ja": "マルタ・ベッカー",
+      "short_ja": "パン屋のマルタ",
+      "theme_rgb": [
+        124,
+        68,
+        46
+      ],
+      "expressions": {
+        "default": "marta_baker/marta_baker_00_default.png"
+      }
+    },
+    "konrad": {
+      "name_ja": "コンラート・リンデンフェルト",
+      "short_ja": "コンラート",
+      "theme_rgb": [
+        34,
+        72,
+        54
+      ],
+      "expressions": {
+        "default": "konrad/konrad_00_default.png"
+      }
+    },
+    "edith": {
+      "name_ja": "エディット・ローゼン",
+      "short_ja": "エディット",
+      "theme_rgb": [
+        48,
+        66,
+        98
+      ],
+      "expressions": {
+        "default": "edith/edith_00_default.png"
+      }
+    },
+    "richard": {
+      "name_ja": "リヒャルト・フォン・アイゼンハルト",
+      "short_ja": "リヒャルト",
+      "theme_rgb": [
+        112,
+        34,
+        38
+      ],
+      "expressions": {
+        "default": "richard/richard_00_default.png"
+      }
+    },
+    "iori": {
+      "name_ja": "穂積 伊織",
+      "short_ja": "伊織",
+      "theme_rgb": [
+        46,
+        56,
+        86
+      ],
+      "expressions": {
+        "default": "iori/iori_00_default.png"
+      }
+    },
+    "ines": {
+      "name_ja": "イネス・マリーニ",
+      "short_ja": "イネス",
+      "theme_rgb": [
+        116,
+        62,
+        42
+      ],
+      "expressions": {
+        "default": "ines/ines_00_default.png"
+      }
+    },
+    "cornelia": {
+      "name_ja": "コルネリア・フォーゲル",
+      "short_ja": "コルネリア",
+      "theme_rgb": [
+        54,
+        72,
+        58
+      ],
+      "expressions": {
+        "default": "cornelia/cornelia_00_default.png"
+      }
+    },
+    "siegmund": {
+      "name_ja": "ジークムント・フォン・ハルデン",
+      "short_ja": "ジークムント",
+      "theme_rgb": [
+        42,
+        58,
+        98
+      ],
+      "expressions": {
+        "default": "siegmund/siegmund_00_default.png"
+      }
+    },
+    "jorg": {
+      "name_ja": "ヨルク・ランゲ",
+      "short_ja": "ヨルク",
+      "theme_rgb": [
+        46,
+        62,
+        104
+      ],
+      "expressions": {
+        "default": "jorg/jorg_00_default.png"
+      }
+    },
+    "bruno": {
+      "name_ja": "ブルーノ・メルツ",
+      "short_ja": "ブルーノ",
+      "theme_rgb": [
+        48,
+        66,
+        94
+      ],
+      "expressions": {
+        "default": "bruno/bruno_00_default.png"
+      }
+    },
+    "evelina": {
+      "name_ja": "エヴェリーナ・ヴァイスマン",
+      "short_ja": "エヴェリーナ",
+      "theme_rgb": [
+        114,
+        78,
+        44
+      ],
+      "expressions": {
+        "default": "evelina/evelina_00_default.png"
+      }
+    },
+    "frieda": {
+      "name_ja": "フリーダ・アルペン",
+      "short_ja": "フリーダ",
+      "theme_rgb": [
+        56,
+        84,
+        52
+      ],
+      "expressions": {
+        "default": "frieda/frieda_00_default.png"
+      }
+    },
+    "lucienne": {
+      "name_ja": "リュシエンヌ・アーデル",
+      "short_ja": "リュシエンヌ",
+      "theme_rgb": [
+        58,
+        48,
+        96
+      ],
+      "expressions": {
+        "default": "lucienne/lucienne_00_default.png"
+      }
+    },
+    "genjuro": {
+      "name_ja": "潮見 玄十郎",
+      "short_ja": "玄十郎",
+      "theme_rgb": [
+        42,
+        58,
+        76
+      ],
+      "expressions": {
+        "default": "genjuro/genjuro_00_default.png"
+      }
+    },
+    "felicia": {
+      "name_ja": "フェリシア・クライン",
+      "short_ja": "フェリシア",
+      "theme_rgb": [
+        112,
+        62,
+        68
+      ],
+      "expressions": {
+        "default": "felicia/felicia_00_default.png"
+      }
+    },
+    "dietrich": {
+      "name_ja": "ディートリヒ・ハルテン",
+      "short_ja": "ディートリヒ",
+      "theme_rgb": [
+        44,
+        62,
+        92
+      ],
+      "expressions": {
+        "default": "dietrich/dietrich_00_default.png"
+      }
+    }
+  }
+}

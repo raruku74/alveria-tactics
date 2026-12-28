@@ -9,6 +9,11 @@ var low: bool = false
 var _steps: Array[SubViewport] = []
 var _sheet: ColorRect = ColorRect.new()
 var _mat: ShaderMaterial = ShaderMaterial.new()
+var _screen: Vector2i = Vector2i(1920, 1080)
+
+
+static func is_mobile() -> bool:
+	return OS.has_feature("mobile") or bool(Engine.get_meta("alveria_force_mobile", false))
 
 
 func _init() -> void:
@@ -56,11 +61,20 @@ func _pass(id: String, source: SubViewport, pick: float) -> SubViewport:
 	return v
 
 
-## Returns the number of lines of the world picture: always those of the window.
+## Returns the number of lines of the window (used by camera pan/zoom in window pixels).
+## On mobile, the 3D SubViewport is capped cleanly (default 900p / 720p low) while 2D HUD stays native.
 func fit(screen: Vector2i) -> int:
-	world.size = screen
+	_screen = screen
+	var render_size: Vector2i = screen
+	if is_mobile() and screen.y > 0:
+		var cap: int = int(Engine.get_meta("alveria_mobile_3d_lines", 900))
+		if low:
+			cap = mini(cap, 720)
+		var k: float = minf(1.0, float(cap) / float(screen.y))
+		render_size = Vector2i(maxi(8, roundi(float(screen.x) * k)), maxi(8, roundi(float(screen.y) * k)))
+	world.size = render_size
 	for i: int in range(_steps.size()):
-		_steps[i].size = (Vector2i(ceili(float(screen.x) / float(2 << i)), ceili(float(screen.y) / float(2 << i)))).max(Vector2i(8, 8))
+		_steps[i].size = (Vector2i(ceili(float(render_size.x) / float(2 << i)), ceili(float(render_size.y) / float(2 << i)))).max(Vector2i(8, 8))
 	return screen.y
 
 
@@ -71,5 +85,10 @@ func grade(now: Dictionary) -> void:
 
 func set_low(on: bool) -> void:
 	low = on
-	world.msaa_3d = Viewport.MSAA_2X if on else Viewport.MSAA_4X
+	if is_mobile():
+		world.msaa_3d = Viewport.MSAA_DISABLED
+	else:
+		world.msaa_3d = Viewport.MSAA_2X if on else Viewport.MSAA_4X
 	_mat.set_shader_parameter("low", 1.0 if on else 0.0)
+	if is_mobile():
+		fit(_screen)

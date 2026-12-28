@@ -1,0 +1,260 @@
+{
+  "target_size": [
+    683,
+    1024
+  ],
+  "characters": {
+    "elias": {
+      "name_ja": "エリアス・リンデンフェルト",
+      "short_ja": "エリアス",
+      "class_ja": "ロード",
+      "theme_rgb": [
+        30,
+        78,
+        56
+      ],
+      "expressions": {
+        "default": "elias/elias_00_default.png",
+        "serious": "elias/elias_01_serious.png",
+        "sad": "elias/elias_02_sad.png",
+        "smile": "elias/elias_03_smile.png"
+      }
+    },
+    "celia": {
+      "name_ja": "セリア・ハーゲン",
+      "short_ja": "セリア",
+      "class_ja": "ソルジャー",
+      "theme_rgb": [
+        34,
+        52,
+        98
+      ],
+      "expressions": {
+        "default": "celia/celia_00_default.png",
+        "serious": "celia/celia_01_serious.png",
+        "worried": "celia/celia_02_worried.png",
+        "blush": "celia/celia_03_blush.png"
+      }
+    },
+    "bern": {
+      "name_ja": "ベルンハルト・クルーガー",
+      "short_ja": "ベルン",
+      "class_ja": "アーマーナイト",
+      "theme_rgb": [
+        96,
+        38,
+        38
+      ],
+      "expressions": {
+        "default": "bern/bern_00_default.png",
+        "serious": "bern/bern_01_serious.png",
+        "laugh": "bern/bern_02_laugh.png",
+        "melancholy": "bern/bern_03_melancholy.png"
+      }
+    },
+    "lutz": {
+      "name_ja": "ルッツ・ファルク",
+      "short_ja": "ルッツ",
+      "class_ja": "アーチャー",
+      "theme_rgb": [
+        78,
+        76,
+        40
+      ],
+      "expressions": {
+        "default": "lutz/lutz_00_default.png",
+        "serious": "lutz/lutz_01_serious.png",
+        "smile": "lutz/lutz_02_smile.png",
+        "flustered": "lutz/lutz_03_flustered.png"
+      }
+    },
+    "alma": {
+      "name_ja": "アルマ・フェルナー",
+      "short_ja": "アルマ",
+      "class_ja": "魔道士",
+      "theme_rgb": [
+        34,
+        72,
+        88
+      ],
+      "expressions": {
+        "default": "alma/alma_00_default.png",
+        "serious": "alma/alma_01_serious.png",
+        "smile": "alma/alma_02_smile.png",
+        "excited": "alma/alma_03_excited.png"
+      }
+    },
+    "therese": {
+      "name_ja": "テレーゼ・ヴェーバー",
+      "short_ja": "テレーゼ",
+      "class_ja": "シスター",
+      "theme_rgb": [
+        102,
+        40,
+        56
+      ],
+      "expressions": {
+        "default": "therese/therese_00_default.png",
+        "serious": "therese/therese_01_serious.png",
+        "sad": "therese/therese_02_sad.png",
+        "blush": "therese/therese_03_blush.png"
+      }
+    },
+    "finn": {
+      "source_zip": "Alveria-Portraits-011-012.zip",
+      "expressions": {
+        "default": "finn/finn_00_default.png"
+      }
+    },
+    "lieselotte": {
+      "source_zip": "Alveria-Portraits-011-012.zip",
+      "expressions": {
+        "default": "lieselotte/lieselotte_00_default.png"
+      }
+    },
+    "milka": {
+      "source_zip": "Alveria-Portraits-013-014.zip",
+      "expressions": {
+        "default": "milka/milka_00_default.png"
+      }
+    },
+    "vittorio": {
+      "source_zip": "Alveria-Portraits-013-014.zip",
+      "expressions": {
+        "default": "vittorio/vittorio_00_default.png"
+      }
+    },
+    "arnaud": {
+      "source_zip": "Alveria-Portraits-015-016.zip",
+      "expressions": {
+        "default": "arnaud/arnaud_00_default.png"
+      }
+    },
+    "viola": {
+      "source_zip": "Alveria-Portraits-015-016.zip",
+      "expressions": {
+        "default": "viola/viola_00_default.png"
+      }
+    },
+    "namira": {
+      "source_zip": "Alveria-Portraits-017-018.zip",
+      "expressions": {
+        "default": "namira/namira_00_default.png"
+      }
+    },
+    "oswin": {
+      "source_zip": "Alveria-Portraits-017-018.zip",
+      "expressions": {
+        "default": "oswin/oswin_00_default.png"
+      }
+    },
+    "chikage": {
+      "source_zip": "Alveria-Portraits-019-020.zip",
+      "expressions": {
+        "default": "chikage/chikage_00_default.png"
+      }
+    },
+    "silas": {
+      "source_zip": "Alveria-Portraits-019-020.zip",
+      "expressions": {
+        "default": "silas/silas_00_default.png"
+      }
+    },
+    "irena": {
+      "source_zip": "Alveria-Portraits-021-022.zip",
+      "expressions": {
+        "default": "irena/irena_00_default.png"
+      }
+    },
+    "laila": {
+      "source_zip": "Alveria-Portraits-021-022.zip",
+      "expressions": {
+        "default": "laila/laila_00_default.png"
+      }
+    },
+    "cassian": {
+      "source_zip": "Alveria-Portraits-023-024.zip",
+      "expressions": {
+        "default": "cassian/cassian_00_default.png"
+      }
+    },
+    "marta": {
+      "source_zip": "Alveria-Portraits-023-024.zip",
+      "expressions": {
+        "default": "marta/marta_00_default.png"
+      }
+    },
+    "else": {
+      "source_zip": "Alveria-Portraits-025-026.zip",
+      "expressions": {
+        "default": "else/else_00_default.png"
+      }
+    },
+    "leonhard": {
+      "source_zip": "Alveria-Portraits-025-026.zip",
+      "expressions": {
+        "default": "leonhard/leonhard_00_default.png"
+      }
+    },
+    "einar": {
+      "source_zip": "Alveria-Portraits-027-028.zip",
+      "expressions": {
+        "default": "einar/einar_00_default.png"
+      }
+    },
+    "ganzorig": {
+      "source_zip": "Alveria-Portraits-027-028.zip",
+      "expressions": {
+        "default": "ganzorig/ganzorig_00_default.png"
+      }
+    },
+    "rosalinde": {
+      "source_zip": "Alveria-Portraits-029-030.zip",
+      "expressions": {
+        "default": "rosalinde/rosalinde_00_default.png"
+      }
+    },
+    "satsuki": {
+      "source_zip": "Alveria-Portraits-029-030.zip",
+      "expressions": {
+        "default": "satsuki/satsuki_00_default.png"
+      }
+    },
+    "farid": {
+      "source_zip": "Alveria-Portraits-031-032.zip",
+      "expressions": {
+        "default": "farid/farid_00_default.png"
+      }
+    },
+    "octavia": {
+      "source_zip": "Alveria-Portraits-031-032.zip",
+      "expressions": {
+        "default": "octavia/octavia_00_default.png"
+      }
+    },
+    "miriam": {
+      "source_zip": "Alveria-Portraits-007-008.zip",
+      "expressions": {
+        "default": "miriam/miriam_00_default.png"
+      }
+    },
+    "rocco": {
+      "source_zip": "Alveria-Portraits-007-008.zip",
+      "expressions": {
+        "default": "rocco/rocco_00_default.png"
+      }
+    },
+    "sakunosuke": {
+      "source_zip": "Alveria-Portraits-009-010.zip",
+      "expressions": {
+        "default": "sakunosuke/sakunosuke_00_default.png"
+      }
+    },
+    "saran": {
+      "source_zip": "Alveria-Portraits-009-010.zip",
+      "expressions": {
+        "default": "saran/saran_00_default.png"
+      }
+    }
+  }
+}

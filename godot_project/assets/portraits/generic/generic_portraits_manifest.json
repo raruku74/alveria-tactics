@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "note": "Generic nation soldiers (ALL 7 nations x 3 roles = 21/21 complete)",
+  "portraits": {
+    "leordia_officer": {
+      "nation_ja": "レオルディア王国",
+      "role_ja": "副将",
+      "file": "generic/leordia_officer.png"
+    },
+    "leordia_soldier": {
+      "nation_ja": "レオルディア王国",
+      "role_ja": "一般兵",
+      "file": "generic/leordia_soldier.png"
+    },
+    "leordia_veteran": {
+      "nation_ja": "レオルディア王国",
+      "role_ja": "熟練兵",
+      "file": "generic/leordia_veteran.png"
+    },
+    "valgant_soldier": {
+      "nation_ja": "ヴァルガント帝国",
+      "role_ja": "一般兵",
+      "file": "generic/valgant_soldier.png"
+    },
+    "valgant_veteran": {
+      "nation_ja": "ヴァルガント帝国",
+      "role_ja": "熟練兵",
+      "file": "generic/valgant_veteran.png"
+    },
+    "valgant_officer": {
+      "nation_ja": "ヴァルガント帝国",
+      "role_ja": "副将",
+      "file": "generic/valgant_officer.png"
+    },
+    "sylvarain_officer": {
+      "nation_ja": "シルヴァレイン王国",
+      "role_ja": "副将",
+      "file": "generic/sylvarain_officer.png"
+    },
+    "sylvarain_soldier": {
+      "nation_ja": "シルヴァレイン王国",
+      "role_ja": "一般兵",
+      "file": "generic/sylvarain_soldier.png"
+    },
+    "sylvarain_veteran": {
+      "nation_ja": "シルヴァレイン王国",
+      "role_ja": "熟練兵",
+      "file": "generic/sylvarain_veteran.png"
+    },
+    "altan_soldier": {
+      "nation_ja": "アルタン草原連合",
+      "role_ja": "一般兵",
+      "file": "generic/altan_soldier.png"
+    },
+    "altan_veteran": {
+      "nation_ja": "アルタン草原連合",
+      "role_ja": "熟練兵",
+      "file": "generic/altan_veteran.png"
+    },
+    "altan_officer": {
+      "nation_ja": "アルタン草原連合",
+      "role_ja": "副将",
+      "file": "generic/altan_officer.png"
+    },
+    "zaharia_officer": {
+      "nation_ja": "ザハリア王朝",
+      "role_ja": "副将",
+      "file": "generic/zaharia_officer.png"
+    },
+    "zaharia_soldier": {
+      "nation_ja": "ザハリア王朝",
+      "role_ja": "一般兵",
+      "file": "generic/zaharia_soldier.png"
+    },
+    "zaharia_veteran": {
+      "nation_ja": "ザハリア王朝",
+      "role_ja": "熟練兵",
+      "file": "generic/zaharia_veteran.png"
+    },
+    "riverna_veteran": {
+      "nation_ja": "リヴェルナ共和国",
+      "role_ja": "熟練兵",
+      "file": "generic/riverna_veteran.png"
+    },
+    "riverna_officer": {
+      "nation_ja": "リヴェルナ共和国",
+      "role_ja": "副将",
+      "file": "generic/riverna_officer.png"
+    },
+    "riverna_soldier": {
+      "nation_ja": "リヴェルナ共和国",
+      "role_ja": "一般兵",
+      "file": "generic/riverna_soldier.png"
+    },
+    "grandfeld_officer": {
+      "nation_ja": "グランフェルド連邦",
+      "role_ja": "副将",
+      "file": "generic/grandfeld_officer.png"
+    },
+    "grandfeld_soldier": {
+      "nation_ja": "グランフェルド連邦",
+      "role_ja": "一般兵",
+      "file": "generic/grandfeld_soldier.png"
+    },
+    "grandfeld_veteran": {
+      "nation_ja": "グランフェルド連邦",
+      "role_ja": "熟練兵",
+      "file": "generic/grandfeld_veteran.png"
+    }
+  }
+}

@@ -1,0 +1,113 @@
+"""国・勢力の戦い方と魔物の元データ。どの国が敵になるかは決めない。「その勢力と戦う場合」の型だけを書く。"""
+M='公開設定に明記'; I='公開設定からの推定'
+def q(c,w): return dict(cls=c,weapon=w)
+F={}
+F['leordia']=dict(name='レオルディア王国',style='正規騎士団',doctrine='隣り合って守りを固め、騎馬が3マス以上走って突く。陣形を崩すと弱い。',
+ basis=[(M,'騎士団と諸侯会議を持つ騎士王国。軍馬を輸出する'),(M,'正規騎士団の戦術例は、隣接強化・援護防御・陣形維持'),(I,'騎馬と槍兵を主力にした割合')],
+ classes={1:dict(cavalier=35,soldier=30,armor_knight=10,archer=15,cleric=10),2:dict(paladin=30,halberdier=30,great_knight=10,general=5,sniper=15,bishop=10),3:dict(gold_knight=30,holy_lancer=30,heavy_cavalry_general=15,divine_archer=10,saint=15)},
+ skills=dict(generic=['adjacent_guard'],veteran=['adjacent_guard','cavalier_mastery'],elite=['adjacent_guard','adjacent_boost','gold_knight_mastery']),
+ ai=dict(squad_linked=45,guard_hold=30,range_trigger=15,charge=5,objective=5),
+ squads={1:[q('cavalier','iron_lance'),q('soldier','iron_lance'),q('cavalier','iron_sword')],2:[q('paladin','steel_lance'),q('halberdier','steel_lance'),q('paladin','steel_sword')],3:[q('gold_knight','silver_lance'),q('halberdier','silver_lance'),q('paladin','silver_sword')]},
+ special=dict(siege=None,staff='heal_staff／physic_staff',gimmick='橋や街道の狭い所で横一列。釣り出すと隣接強化が切れる'),
+ counters=[dict(name='騎馬特効（ナイトキラー・断馬の斧）',kind='kill',who='lance',weapon='horseslayer',vs=0),dict(name='斧で槍を割る',kind='kill',who='axe',weapon=None,vs=1),dict(name='重装で突撃を受ける',kind='take',who='armor'),dict(name='1体だけ釣り出して隣接強化を外す',kind='note')],weak='騎馬特効、斧で槍を割る、分断')
+F['valgant']=dict(name='ヴァルガント帝国',style='規格化された軍団',doctrine='重装と槍の壁を小隊連動で押し出し、後ろの魔道士が削る。中盤から遠距離魔法が加わる。',
+ basis=[(M,'皇帝統治の大帝国。軍団を持ち、鉄製品の規格品と量産が強み'),(M,'学術都市に帝立学院があり、魔道研究官の人物がいる'),(M,'ダークマージ、ドラゴンナイト、アーマーナイトの帝国出身者がいる'),(I,'重装・槍・魔道士を主力にした割合と、遠距離魔法の多さ')],
+ classes={1:dict(armor_knight=25,soldier=30,mage=15,mercenary=15,dragon_knight=5,cleric=10),2:dict(general=20,halberdier=30,sage=15,hero=10,dragon_master=10,siege_engineer=5,bishop=10),3:dict(marshal=20,holy_lancer=25,great_sage=20,champion=10,divine_dragon_knight=15,saint=10)},
+ skills=dict(generic=['soldier_mastery'],veteran=['armor_knight_mastery','halberdier_mastery'],elite=['general_mastery','marshal_mastery','adjacent_guard']),
+ ai=dict(squad_linked=50,guard_hold=25,range_trigger=10,charge=10,objective=5),
+ squads={1:[q('soldier','iron_lance'),q('armor_knight','iron_lance'),q('mage','fire_tome')],2:[q('halberdier','steel_lance'),q('general','steel_lance'),q('sage','blaze_tome')],3:[q('halberdier','silver_lance'),q('general','silver_lance'),q('great_sage','volganon')]},
+ special=dict(siege='meteor／bolting を1章に1〜2人、各3回',staff='physic_staff',gimmick='城門と砦。重装が門をふさぎ、奥から遠距離魔法'),
+ counters=[dict(name='魔道士で重装を割る',kind='kill',who='mage',weapon=None,vs=1),dict(name='重装特効（アーマーキラー・破甲の戦鎚）',kind='kill',who='axe',weapon='armor_hammer',vs=1)],weak='魔法、重装特効、飛行で魔道士を直接狙う')
+F['riverna']=dict(name='リヴェルナ共和国',style='船乗りと雇い兵',doctrine='水辺・船上で強くなる海兵が接舷し、傭兵が横から回り込む。陸の奥まで来ると普通の歩兵。',
+ basis=[(M,'商人議会の海洋共和国。造船・海運・金融が柱'),(M,'海賊（兵種）、戦士、傭兵、魔道士の出身者がいる。商船の護衛隊長や河川警備隊もある'),(M,'傭兵団の戦術例は、待ち伏せ・奇襲・逆境'),(I,'海兵と傭兵を主力にした割合')],
+ classes={1:dict(pirate=30,mercenary=30,fighter=15,archer=15,troubadour=10),2:dict(marine=30,hero=25,ranger=15,warrior=15,valkyrie=15),3:dict(admiral=30,champion=25,commando_general=15,axe_hero=15,holy_knight=15)},
+ skills=dict(generic=['pirate_mastery'],veteran=['marine_mastery','mercenary_mastery'],elite=['admiral_mastery','champion_mastery','hero_mastery']),
+ ai=dict(range_trigger=35,charge=25,squad_linked=25,guard_hold=5,objective=10),
+ squads={1:[q('pirate','iron_axe'),q('mercenary','iron_sword'),q('archer','iron_bow')],2:[q('marine','steel_axe'),q('hero','steel_sword'),q('ranger','steel_bow')],3:[q('admiral','silver_axe'),q('hero','silver_sword'),q('ranger','silver_bow')]},
+ special=dict(siege=None,staff='draw_staff で水辺へ引き寄せる（効果の実装待ち）',gimmick='船上・桟橋・潮の満ち引き'),
+ counters=[dict(name='剣で斧を割る',kind='kill',who='swift',weapon=None,vs=0),dict(name='槍で剣を割る',kind='kill',who='lance',weapon=None,vs=1),dict(name='重装で受ける',kind='take',who='armor')],weak='水辺から離した戦い、相性の良い武器、重装')
+F['granfeld']=dict(name='グランフェルド連邦',style='山岳防衛',doctrine='高台の弓と斧で道をふさぎ、工兵のバリケードで足を止め、竜騎兵が崖を越えてくる。',
+ basis=[(M,'七州の山岳連邦。鉱業・鍛冶・土木に強く、工兵と相性が良い'),(M,'国境砦の山岳猟兵、山岳竜騎隊、天馬騎士、弓兵、槍兵がいる'),(M,'山岳国家の戦術例は、高低差・地形活用・伏兵'),(I,'弓・斧・工兵・竜騎兵の割合')],
+ classes={1:dict(fighter=25,archer=25,soldier=20,engineer=15,dragon_knight=10,pegasus_knight=5),2:dict(warrior=25,sniper=20,halberdier=15,builder=10,siege_engineer=5,dragon_master=20,falcon_knight=5),3:dict(axe_hero=25,divine_archer=20,holy_lancer=15,master_builder=10,divine_dragon_knight=25,divine_pegasus=5)},
+ skills=dict(generic=['ranger_mastery'],veteran=['ranger_mastery','builder_mastery'],elite=['master_builder_mastery','axe_hero_mastery','dragon_master_mastery']),
+ ai=dict(guard_hold=40,range_trigger=30,squad_linked=20,charge=5,objective=5),
+ squads={1:[q('fighter','iron_axe'),q('archer','iron_bow'),q('dragon_knight','iron_lance')],2:[q('warrior','steel_axe'),q('sniper','steel_bow'),q('dragon_master','steel_lance')],3:[q('axe_hero','silver_axe'),q('sniper','silver_bow'),q('dragon_master','silver_lance')]},
+ special=dict(siege=None,staff='heal_staff',gimmick='高低差、バリケード、ハシゴ、つり橋。高台の弓は射程+1・命中+10・威力+1'),
+ counters=[dict(name='弓・風魔法で竜騎兵を落とす',kind='kill',who='bow',weapon=None,vs=2),dict(name='剣で斧を割る',kind='kill',who='swift',weapon=None,vs=0)],weak='弓と風魔法（竜騎兵）、剣（斧兵）、飛行で高台を取る')
+F['sylvarain']=dict(name='シルヴァレイン王国',style='森の射手と魔道士',doctrine='森の中から弓と風魔法で削り、近づくと盗賊が裏を取る。打たれ弱い。',
+ basis=[(M,'西部大森林の王国。自然・魔法・学術が象徴。森林戦と月白弓（弓工房）を持つ'),(M,'森林警備隊があり、弓兵・風の魔道士・盗賊・僧侶の出身者がいる'),(M,'魔導国家の戦術例は、属性連携・魔力強化・状態異常'),(I,'弓・風魔法・盗賊を主力にした割合')],
+ classes={1:dict(archer=35,mage=20,thief=20,myrmidon=10,cleric=15),2:dict(sniper=30,sage=20,rogue=15,ranger=20,bishop=15),3:dict(divine_archer=30,great_sage=20,spy=15,commando_general=20,saint=15)},
+ skills=dict(generic=['archer_mastery'],veteran=['commando_general_mastery','archer_mastery'],elite=['spy_mastery','divine_archer_mastery','commando_general_mastery']),
+ ai=dict(range_trigger=45,squad_linked=25,guard_hold=15,charge=5,objective=10),
+ squads={1:[q('archer','iron_bow'),q('mage','wind_tome'),q('myrmidon','iron_sword')],2:[q('sniper','steel_bow'),q('sage','gale_tome'),q('swordmaster','steel_sword')],3:[q('divine_archer','silver_bow'),q('sage','tornado'),q('swordmaster','silver_sword')]},
+ special=dict(siege=None,staff='silence_staff（中盤から。命中の式の実装待ち）',gimmick='森（回避+20・守備+1）、霧、見張り台。長弓は射程2〜3'),
+ counters=[dict(name='森から出た所を近接で倒す',kind='kill',who='front',weapon=None,vs=0,base_terrain=[20,1]),dict(name='重装で弓と剣を受ける',kind='take',who='armor'),dict(name='弓に隣接して反撃を受けない',kind='note')],weak='近接戦、森の外、騎馬の突進')
+F['altan']=dict(name='アルタン草原連合',style='騎射と一撃離脱',doctrine='軽騎兵が2マスの再移動で撃っては下がり、槍騎兵が包囲する。広い場所で強く、狭い所と城では弱い。',
+ basis=[(M,'五大部族の氏族連合。騎馬・牧畜・遊牧。専用の軽騎兵→遊牧騎兵→大草原の騎将がある'),(M,'騎馬民族の戦術例は、再移動・包囲・一撃離脱'),(M,'軽騎兵、アーチャー、トルバドールの出身者がいる'),(I,'騎射兵を半分近くにした割合')],
+ classes={1:dict(light_cavalry=45,cavalier=25,archer=15,troubadour=15),2:dict(nomad_cavalry=45,paladin=20,bow_knight=20,valkyrie=15),3:dict(steppe_general=45,gold_knight=20,silver_cavalier=20,holy_knight=15)},
+ skills=dict(generic=['bow_knight_mastery'],veteran=['bow_knight_mastery','light_cavalry_mastery'],elite=['steppe_general_mastery','silver_cavalier_mastery','bow_knight_mastery']),
+ ai=dict(charge=30,range_trigger=30,squad_linked=30,guard_hold=5,objective=5),
+ squads={1:[q('light_cavalry','iron_bow'),q('light_cavalry','iron_bow'),q('cavalier','iron_lance')],2:[q('nomad_cavalry','steel_bow'),q('bow_knight','steel_bow'),q('paladin','steel_lance')],3:[q('steppe_general','silver_bow'),q('bow_knight','silver_bow'),q('paladin','silver_lance')]},
+ special=dict(siege=None,staff='heal_staff（騎馬の杖役）',gimmick='横に広い草原。柵・浅瀬・森で足が止まる'),
+ counters=[dict(name='騎馬特効（ナイトキラー・断馬の斧）',kind='kill',who='lance',weapon='horseslayer',vs=0),dict(name='重装を前に置く',kind='take',who='armor')],weak='騎馬特効、狭い通路、重装の壁、弓に隣接する')
+F['zaharia']=dict(name='ザハリア王朝',style='砂漠の魔道と隊商護衛',doctrine='炎と氷の魔道士が射程外から削り、妨害杖で止めた相手を隊商護衛が仕留める。',
+ basis=[(M,'灌漑・天文学の王朝。王立天文台、水利学校、水源守備隊、隊商護衛団がある'),(M,'魔道士（氷を含む）、傭兵→レンジャー、踊り子の出身者がいる'),(M,'魔導国家の戦術例は、属性連携・魔力強化・状態異常'),(I,'魔道士・妨害杖・レンジャーを主力にした割合。「魔導国家」がこの国を指すとは書かれていない')],
+ classes={1:dict(mage=30,mercenary=30,archer=15,thief=10,cleric=15),2:dict(sage=30,ranger=25,mage_knight=15,bishop=20,trickster=10),3:dict(great_sage=30,commando_general=25,dark_knight=15,saint=20,phantom_blade=10)},
+ skills=dict(generic=['mage_mastery'],veteran=['mage_mastery','ranger_mastery'],elite=['great_sage_mastery','mage_knight_mastery','commando_general_mastery']),
+ ai=dict(range_trigger=30,squad_linked=30,guard_hold=20,charge=5,objective=15),
+ squads={1:[q('mage','fire_tome'),q('mage','ice_tome'),q('mercenary','iron_sword')],2:[q('sage','blaze_tome'),q('sage','blizzard'),q('ranger','steel_sword')],3:[q('great_sage','volganon'),q('sage','fimbulvetr'),q('ranger','silver_sword')]},
+ special=dict(siege='meteor を1章に1〜2人、各3回',staff='freeze_staff／sleep_staff を1章に1〜2人、各3回（命中の式の実装待ち）',gimmick='砂地で移動が重い。水路・井戸の周りが要地'),
+ counters=[dict(name='魔防の高い天馬騎士に魔封じの盾と聖水',kind='take',who='pegasus',acc='ward_shield',item='pure_water'),dict(name='前衛が近づいて魔道士を倒す',kind='kill',who='front',weapon=None,vs=0)],weak='魔防の高い役と聖水、飛行・騎馬の接近、遠距離魔法の弾切れ')
+F['mizunagi']=dict(name='瑞凪自治領',style='侍・薙刀・和弓と水軍',doctrine='刀の速さ、薙刀の迎撃、和弓の射撃を組にする。忍びは希少で、先に弱体をかける。',
+ basis=[(M,'侍・薙刀武者・和弓兵・水軍武者を採用。忍びは将軍府の潮影衆に属する希少な専門兵種'),(M,'沿岸・海峡・多島海での機動と接舷戦が得意。長期遠征と平原の機動戦は苦手'),(I,'兵種ごとの割合')],
+ classes={1:dict(samurai=30,naginata_warrior=25,yumi_archer=20,naval_warrior=15,shinobi=5,cleric=5),2:dict(kengo=20,heihosha=10,basara=20,yumi_warrior=20,naval_captain=15,jonin=5,tomishu=5,bishop=5),3:dict(sword_saint_east=25,lance_saint_east=25,bow_saint_east=20,naval_general=20,kage_leader=5,saint=5)},
+ skills=dict(generic=['naginata_warrior_mastery'],veteran=['yumi_archer_mastery','lance_saint_east_mastery'],elite=['sword_saint_east_mastery','lance_saint_east_mastery','naval_general_mastery']),
+ ai=dict(guard_hold=25,squad_linked=35,range_trigger=30,charge=5,objective=5),
+ squads={1:[q('samurai','katana'),q('naginata_warrior','naginata'),q('yumi_archer','yumi')],2:[q('kengo','steel_katana'),q('basara','steel_naginata'),q('yumi_warrior','steel_yumi')],3:[q('sword_saint_east','silver_katana'),q('basara','silver_naginata'),q('yumi_warrior','silver_yumi')]},
+ special=dict(siege=None,staff='heal_staff',gimmick='桟橋・船上・浅瀬。忍びの手裏剣は守備-3〜5、毎ターン1回復'),
+ counters=[dict(name='重装で刀と和弓を受ける',kind='take',who='armor'),dict(name='斧で薙刀を割る',kind='kill',who='axe',weapon=None,vs=1)],weak='重装、斧（薙刀に有利）、魔法（刀は守備・魔防-1）')
+F['raguseria']=dict(name='自由都市ラグセリア',style='城塞の盾と重弩',doctrine='大盾兵が直後の味方を射撃から守り、その後ろから重弩が撃つ。追撃はないが一撃が重い。',
+ basis=[(M,'常備軍・登録市民兵・契約傭兵の三層。大盾兵と城塞弩兵は独自の兵種。重弩は追撃不可、精密照準は静止時に有効'),(M,'港湾工兵は工兵の、海峡衛士は軽装歩兵の地域仕様'),(I,'兵種ごとの割合')],
+ classes={1:dict(armor_knight=30,archer=25,mercenary=20,engineer=15,cleric=10),2:dict(shield_bearer=30,crossbowman=30,hero=15,builder=10,marine=5,bishop=10),3:dict(fortress_knight=30,heavy_crossbow_general=30,champion=15,master_builder=10,saint=15)},
+ skills=dict(generic=['armor_knight_mastery'],veteran=['shield_bearer_mastery','crossbowman_mastery'],elite=['fortress_knight_mastery','heavy_crossbow_general_mastery','crossbowman_mastery']),
+ ai=dict(guard_hold=55,squad_linked=20,range_trigger=20,charge=0,objective=5),
+ squads={1:[q('armor_knight','iron_lance'),q('archer','iron_bow'),q('mercenary','iron_sword')],2:[q('shield_bearer','steel_lance'),q('crossbowman','steel_crossbow'),q('hero','steel_sword')],3:[q('fortress_knight','silver_lance'),q('crossbowman','silver_crossbow'),q('hero','silver_sword')]},
+ special=dict(siege='固定の重弩砲台',staff='heal_staff／physic_staff',gimmick='城壁・灯台・渡し船。迅速構築のバリケード'),
+ counters=[dict(name='魔道士で大盾兵を割る',kind='kill',who='mage',weapon=None,vs=0),dict(name='弩兵に隣接する（反撃を受けない）',kind='note'),dict(name='重装特効',kind='kill',who='axe',weapon='armor_hammer',vs=0)],weak='魔法、横や後ろからの接近、重装特効')
+F['nervica']=dict(name='ネルヴィカ公国',style='雪原の猟兵',doctrine='雪の中から弓と短斧で足を止め、盾を持つ槍斧兵が受け止める。騎馬と飛行は少ない。',
+ basis=[(M,'得意は雪原・冬季兵站・猟兵斥候。次に弓・斧・槍・森林。騎馬・飛行は苦手'),(M,'雪上猟兵は弓と短斧、湖盾兵は円盾と斧か槍の中装。どちらも既存の兵種の地域差分'),(M,'雪で一律に能力を上げることはしない'),(I,'兵種ごとの割合')],
+ classes={1:dict(archer=30,fighter=25,soldier=25,armor_knight=5,mage=10,cleric=5),2:dict(sniper=20,ranger=15,warrior=25,halberdier=20,general=5,sage=10,bishop=5),3:dict(divine_archer=20,commando_general=15,axe_hero=25,holy_lancer=20,marshal=5,great_sage=10,saint=5)},
+ skills=dict(generic=['soldier_mastery'],veteran=['commando_general_mastery','soldier_mastery'],elite=['holy_lancer_mastery','commando_general_mastery','hero_mastery']),
+ ai=dict(range_trigger=40,guard_hold=30,squad_linked=20,charge=0,objective=10),
+ squads={1:[q('archer','iron_bow'),q('soldier','iron_lance'),q('fighter','iron_axe')],2:[q('sniper','steel_bow'),q('halberdier','steel_lance'),q('warrior','steel_axe')],3:[q('divine_archer','silver_bow'),q('halberdier','silver_lance'),q('warrior','silver_axe')]},
+ special=dict(siege=None,staff='heal_staff',gimmick='深雪・凍った湖・峠の門。氷魔法で足止め（移動-2）'),
+ counters=[dict(name='剣で斧を割る',kind='kill',who='swift',weapon=None,vs=2),dict(name='斧で槍を割る',kind='kill',who='axe',weapon=None,vs=1),dict(name='重装で受ける',kind='take',who='armor')],weak='相性の良い武器、弓に隣接する、魔法')
+F['unaffiliated']=dict(name='所属なし（傭兵団・盗賊団）',style='奇襲と略奪',doctrine='待ち伏せから必殺寄りの武器で奇襲し、盗賊は宝箱と村へ向かう。数は多いが連携は粗い。',
+ basis=[(M,'SPECに傭兵の戦い方と、宝箱泥棒・村を襲う敵がある'),(M,'傭兵団の戦術例は、待ち伏せ・奇襲・逆境'),(I,'割合。10の国・地域とは別枠')],
+ classes={1:dict(fighter=35,mercenary=25,thief=20,archer=20),2:dict(berserker=20,hero=25,rogue=15,assassin=10,ranger=15,warrior=15),3:dict(warmaster=20,champion=25,spy=20,commando_general=20,axe_hero=15)},
+ skills=dict(generic=['fighter_mastery'],veteran=['champion_mastery','mercenary_mastery'],elite=['berserker_mastery','champion_mastery','assassin_mastery']),
+ ai=dict(charge=35,range_trigger=25,objective=25,squad_linked=15,guard_hold=0),
+ squads={1:[q('fighter','iron_axe'),q('mercenary','iron_sword'),q('thief','iron_sword')],2:[q('berserker','steel_axe'),q('hero','steel_sword'),q('rogue','steel_sword')],3:[q('warmaster','silver_axe'),q('hero','silver_sword'),q('rogue','silver_sword')]},
+ special=dict(siege=None,staff=None,gimmick='宝箱・村・夜戦。必殺の武器は持つ人を絞り、アイコンで見せる'),
+ counters=[dict(name='剣で斧を割る',kind='kill',who='swift',weapon=None,vs=0),dict(name='槍で剣を割る',kind='kill',who='lance',weapon=None,vs=1),dict(name='重装で受ける',kind='take',who='armor')],weak='相性の良い武器、重装')
+AI=dict(charge=dict(name='突撃型',rule='1ターン目から味方の部隊へ進む'),range_trigger=dict(name='範囲内反応型',rule='攻撃範囲に味方が入ると動く'),squad_linked=dict(name='小隊連動型',rule='同じ小隊（3〜4体）の1体が動くと全員が動く'),guard_hold=dict(name='防衛・陣形維持型',rule='砦・橋・ボスの周りから動かない。隣接を保つ'),objective=dict(name='特殊目的型',rule='宝箱泥棒、村の襲撃、回復・妨害杖の専門'))
+ORDER=['妨害・弱体（暗器、ミアズマ、妨害杖）','ブレイク役（三すくみ有利・特効）','高火力（とどめ）']
+# --- 魔物。能力は人のひな形からの差分で作る
+def nw(name,family,kind,rows,**k): return dict(name=name,family=family,kind=kind,rows=rows,**k)
+NATURAL={'fang':nw('魔狼の牙','gauntlet','physical',dict(D=(5,90),C=(8,90),B=(11,90),A=(14,90)),min=1,max=1),
+ 'claw':nw('竜の爪','gauntlet','physical',dict(D=(9,80),C=(12,80),B=(15,80),A=(18,80)),min=1,max=1),
+ 'fist':nw('岩の拳','gauntlet','physical',dict(D=(9,75),C=(13,75),B=(16,75),A=(19,75)),min=1,max=1),
+ 'gaze':nw('邪視','dark','magic',dict(D=(4,85),C=(7,85),B=(10,85),A=(13,85)),min=1,max=2,debuff=dict(spd=3)),
+ 'breath':nw('竜の吐息','fire','magic',dict(D=(6,80),C=(9,80),B=(12,80),A=(15,80)),min=1,max=2)}
+MON={
+ 'skeleton':dict(name='骸骨兵',base='sword',hp=.9,add=dict(res=-2,lck=-9,spd=-1,**{'def':1}),movement='infantry',mov=5,families=['sword','lance','axe','bow'],traits=['monster'],weapon='sword',skills=['soldier_mastery'],ai='charge',role='数で押す。人の武器を使うので三すくみが効く',names=['骸骨兵','甲冑の骸骨兵［仮］','骸骨の百人長［仮］']),
+ 'wolf':dict(name='魔狼',base='swift_sword',hp=.95,add=dict(spd=-4,str=0,lck=-3,**{'def':0}),movement='infantry',mov=8,families=['gauntlet'],traits=['monster'],weapon='fang',skills=['adjacent_boost'],ai='squad_linked',role='足が速い群れ。3体で後衛を狙う',names=['魔狼','灰毛の魔狼［仮］','群れ長の魔狼［仮］']),
+ 'gargoyle':dict(name='ガーゴイル',base='dragon',hp=.85,add=dict(spd=3,res=4,lck=-3,**{'def':-2}),movement='flier',mov=7,families=['lance'],traits=['monster','flier'],weapon='lance',skills=['dragon_knight_mastery'],ai='range_trigger',role='空から来る。弓・風・光の3つが効く',names=['ガーゴイル','黒石のガーゴイル［仮］','鐘楼のガーゴイル［仮］']),
+ 'golem':dict(name='ゴーレム',base='armor',hp=1.3,add=dict(spd=-4,lck=-9,res=-2),movement='infantry',mov=4,families=['gauntlet'],traits=['monster','armor'],weapon='fist',skills=['armor_knight_mastery'],ai='guard_hold',role='硬い壁。魔法と光、重装特効で崩す。ブレイク無効',names=['ゴーレム','鉄骨のゴーレム［仮］','古城のゴーレム［仮］'],break_immune=True),
+ 'evil_eye':dict(name='邪眼',base='dark_mage',hp=.85,add=dict(spd=-5,mag=-1,lck=-3),movement='infantry',mov=4,families=['dark'],traits=['monster'],weapon='gaze',skills=['dark_mage_mastery'],ai='range_trigger',role='射程1〜2の弱体役。当たると速さ-3。先に倒す',names=['邪眼','深紅の邪眼［仮］','百瞳の邪眼［仮］']),
+ 'drake':dict(name='地竜（魔竜の下位）［仮］',base='dragon',hp=1.15,add=dict(spd=-5,str=0,lck=-3),movement='infantry',mov=5,families=['gauntlet','fire'],traits=['monster'],weapon='claw',alt='breath',skills=['dragon_master_mastery'],ai='squad_linked',role='飛ばない竜。爪と、射程1〜2の吐息を使い分ける',names=['地竜［仮］','炎嚢の地竜［仮］','角冠の地竜［仮］']),
+}
+MON_LV=[(1,19),(15,31),(28,40)]
+LARGE={'great_dragon':dict(name='魔竜（大型）',family='drake',weak=['light','ice','art'],hp=1.0,note='吐息の奥義を1ターン前に予告'),
+ 'great_golem':dict(name='大型ゴーレム［仮］',family='golem',weak=['light','thunder','art'],hp=1.0,note='周囲1マスの叩きつけを1ターン前に予告'),
+ 'great_wolf':dict(name='大型の魔狼［仮］',family='wolf',weak=['light','fire','art'],hp=1.0,note='護衛の魔狼2体と連動。跳びかかりを1ターン前に予告')}

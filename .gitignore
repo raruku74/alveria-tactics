@@ -21,7 +21,20 @@ __pycache__/
 reference/
 .agents/skills/nb3-pixel-character-craft/
 
-# Large raw backups / temporary outputs
+# Large raw backups / temporary outputs / private visual reference screenshots
+builds/
 assets_raw/tmp/
+assets_raw/visual_refs/
+assets_raw/portraits/zips/
+assets_raw/portraits/raw_highres/
+assets_raw/portraits/raw_highres_ext/
+assets_raw/portraits/raw_highres_generic/
+assets_raw/portraits/previews/
+assets_raw/portraits/qa/
+assets_raw/sound/
+assets_raw/**/*.zip
+.codex-attachments/
+docs/screenshots/ch01_contest_codex/
+godot_project/scenes/ch01_contest_codex/
 *.tmp
 *.log

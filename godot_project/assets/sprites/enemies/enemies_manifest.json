@@ -1,0 +1,96 @@
+{
+  "standard": "chappy_empire_128x64_se",
+  "cell_size": [
+    128,
+    64
+  ],
+  "pivot_x": 64,
+  "foot_y": 60,
+  "feet_px": 4.0,
+  "facing_default": "SE",
+  "mirror_for_left_sw": true,
+  "note": "All 9 universal Imperial enemies + Ch.1 Boss. Idle/Walk/Compat-Attack are 14f (128x64); Dedicated Attack is 32f (128x64). Center 64px (x=32..96) is the logical tile body.",
+  "enemies": {
+    "enemy_soldier": {
+      "display_name": "帝国槍兵",
+      "weapon_family": "lance",
+      "dir": "res://assets/sprites/enemies/enemy_soldier/",
+      "meta": "res://assets/sprites/enemies/enemy_soldier/enemy_soldier_sprite_meta.json",
+      "attack_32f_fps": 30.0,
+      "released_frame": 18,
+      "hit_frame": 18
+    },
+    "enemy_fighter": {
+      "display_name": "帝国斧戦士",
+      "weapon_family": "axe",
+      "dir": "res://assets/sprites/enemies/enemy_fighter/",
+      "meta": "res://assets/sprites/enemies/enemy_fighter/enemy_fighter_sprite_meta.json",
+      "attack_32f_fps": 26.0,
+      "released_frame": 20,
+      "hit_frame": 20
+    },
+    "enemy_armor": {
+      "display_name": "帝国重装騎士",
+      "weapon_family": "axe",
+      "dir": "res://assets/sprites/enemies/enemy_armor/",
+      "meta": "res://assets/sprites/enemies/enemy_armor/enemy_armor_sprite_meta.json",
+      "attack_32f_fps": 22.0,
+      "released_frame": 21,
+      "hit_frame": 21
+    },
+    "enemy_mercenary": {
+      "display_name": "帝国傭兵",
+      "weapon_family": "sword",
+      "dir": "res://assets/sprites/enemies/enemy_mercenary/",
+      "meta": "res://assets/sprites/enemies/enemy_mercenary/enemy_mercenary_sprite_meta.json",
+      "attack_32f_fps": 30.0,
+      "released_frame": 18,
+      "hit_frame": 18
+    },
+    "enemy_myrmidon": {
+      "display_name": "帝国剣士",
+      "weapon_family": "sword",
+      "dir": "res://assets/sprites/enemies/enemy_myrmidon/",
+      "meta": "res://assets/sprites/enemies/enemy_myrmidon/enemy_myrmidon_sprite_meta.json",
+      "attack_32f_fps": 32.0,
+      "released_frame": 18,
+      "hit_frame": 18
+    },
+    "enemy_archer": {
+      "display_name": "帝国弓兵",
+      "weapon_family": "bow",
+      "dir": "res://assets/sprites/enemies/enemy_archer/",
+      "meta": "res://assets/sprites/enemies/enemy_archer/enemy_archer_sprite_meta.json",
+      "attack_32f_fps": 24.0,
+      "released_frame": 20,
+      "hit_frame": 25
+    },
+    "enemy_mage": {
+      "display_name": "帝国魔道士",
+      "weapon_family": "tome",
+      "dir": "res://assets/sprites/enemies/enemy_mage/",
+      "meta": "res://assets/sprites/enemies/enemy_mage/enemy_mage_sprite_meta.json",
+      "attack_32f_fps": 16.0,
+      "released_frame": 20,
+      "hit_frame": 25
+    },
+    "enemy_cleric": {
+      "display_name": "帝国従軍司祭",
+      "weapon_family": "staff",
+      "dir": "res://assets/sprites/enemies/enemy_cleric/",
+      "meta": "res://assets/sprites/enemies/enemy_cleric/enemy_cleric_sprite_meta.json",
+      "attack_32f_fps": 18.0,
+      "released_frame": 19,
+      "hit_frame": 21
+    },
+    "enemy_boss": {
+      "display_name": "帝国砦守備隊長",
+      "weapon_family": "axe",
+      "dir": "res://assets/sprites/enemies/enemy_boss/",
+      "meta": "res://assets/sprites/enemies/enemy_boss/enemy_boss_sprite_meta.json",
+      "attack_32f_fps": 21.0,
+      "released_frame": 20,
+      "hit_frame": 20
+    }
+  }
+}

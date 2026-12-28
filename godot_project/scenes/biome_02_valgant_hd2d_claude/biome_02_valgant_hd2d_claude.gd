@@ -318,7 +318,7 @@ func _hurt(u: Unit, amount: int) -> void:
 
 
 func _on_canvas(p: Vector3) -> Vector2:
-	return eye.camera.unproject_position(p) * panel.size.x / float(get_window().size.x)
+	return eye.camera.unproject_position(p) * panel.size.x / float(maxi(1, picture.world.size.x))
 
 
 # --- tiles ---------------------------------------------------------------------------------------------------------------------
@@ -445,7 +445,10 @@ func _tell() -> void:
 	state["tiles"] = {"on": tiles_on, "note": "青：移動　赤：攻撃" if tiles_on else "切"}
 	state["cut"] = {"on": stage.is_open("gate"), "note": {"auto": "自動", "open": "常に開く", "full": "常に全体"}[_cut_mode]}
 	state["light"] = {"on": low, "note": "入" if low else "切"}
-	panel.update(state, PackedStringArray(["%s　／　1段＝%.1fm・4段" % [HOUR_NAMES[hour_id], board.step], "%d FPS　／　%d×%d 原寸" % [_fps, picture.world.size.x, picture.world.size.y]]))
+	var res_tag: String = "%d×%d 原寸" % [picture.world.size.x, picture.world.size.y]
+	if picture.world.size != get_window().size:
+		res_tag = "3D %d×%d" % [picture.world.size.x, picture.world.size.y]
+	panel.update(state, PackedStringArray(["%s　／　1段＝%.1fm・4段" % [HOUR_NAMES[hour_id], board.step], "%d FPS　／　%s" % [_fps, res_tag]]))
 
 
 ## The gatehouse and the furnace open at the ground floor when the play behind them has to be seen: tiles on, or the camera

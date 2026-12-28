@@ -1,0 +1,46 @@
+{
+  "character_id": "alma",
+  "display_name": "アルマ・フェルナー",
+  "archetype": "studio_64_hybrid_chappy",
+  "cell_size": [
+    64,
+    64
+  ],
+  "foot_y": 60,
+  "facing_default": "SE",
+  "mirror_for_left_sw": true,
+  "sheets": {
+    "idle_14f": {
+      "file": "alma_idle_se_14f.png",
+      "hframes": 14,
+      "vframes": 1,
+      "fps": 9.0,
+      "loop": true
+    },
+    "walk_14f": {
+      "file": "alma_walk_se_14f.png",
+      "hframes": 14,
+      "vframes": 1,
+      "fps": 18.0,
+      "loop": true
+    },
+    "attack_14f": {
+      "file": "alma_attack_se_14f.png",
+      "hframes": 14,
+      "vframes": 1,
+      "fps": 7.0,
+      "loop": false,
+      "released_frame": 7,
+      "hit_frame": 10
+    },
+    "attack_32f": {
+      "file": "alma_attack_se_32f.png",
+      "hframes": 32,
+      "vframes": 1,
+      "fps": 16.0,
+      "loop": false,
+      "released_frame": 20,
+      "hit_frame": 25
+    }
+  }
+}

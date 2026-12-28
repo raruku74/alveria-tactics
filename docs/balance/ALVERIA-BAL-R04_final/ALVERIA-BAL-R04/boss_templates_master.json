@@ -1,0 +1,6356 @@
+{
+ "_meta": {
+  "id": "ALVERIA-BAL-R04",
+  "file": "boss_templates_master.json",
+  "version": "1.1",
+  "version_note": "1.1 は決定の記録だけを足した版。数値は 1.0 と同じ",
+  "date": "2026-12-25",
+  "approval": "boss_rules の2つの規則は採用候補（正式承認ではない）。能力・HP・盾の枚数などの数値は未承認の提案。くわしくは approval_status",
+  "approval_status": {
+   "source": "2026-12-25 16:30 JST ラルクの回答",
+   "approved": [
+    {
+     "item": "中間案の3武器",
+     "values": {
+      "javelin": {
+       "might": 4,
+       "hit": 70
+      },
+      "hand_axe": {
+       "might": 5,
+       "hit": 65
+      },
+      "meteor": {
+       "might": 8,
+       "hit": 60,
+       "weight": 18
+      }
+     },
+     "note": "承認の文面は「中間案：手槍4／手斧5／メティオ8」で、威力だけが書かれている。命中と重さは比較表の中間案の値（メティオの命中60・重さ18は、同日14:09のラルクの文面にもある）",
+     "applied": "稼働中の weapons.json には未反映。反映はラルクが行う"
+    },
+    {
+     "item": "スキル＋装備の回避の合計は+15まで",
+     "note": "森や砦などの地形回避は別枠で、そのまま足す",
+     "applied": "Godotへの実装は未確認"
+    }
+   ],
+   "adoption_candidate": [
+    {
+     "item": "妨害杖の命中式",
+     "note": "表示命中 = 杖の命中 +（使い手の魔力 − 相手の魔防）×4、上限80・下限0。杖の命中5〜8とセット。Godotに実装するまで、敵に妨害杖は持たせない（ラルク了承）"
+    },
+    {
+     "item": "ボスの新ルール2つ",
+     "note": "盾は1戦闘で1人1枚まで／盾が残る間は被ダメージ半減・特効×3なし。Godotには未実装",
+     "confirmed_premises": [
+      {
+       "text": "盾が残っていても、特効武器で盾を1枚削ること自体は有効。SHIELD BREAK!!（全破壊）で、被ダメージ半減も特効無効も両方解除される",
+       "simulation": "模擬戦の計算と同じ。13型×3章で、特効を含む692組を確かめ、違いは0。最後の1枚を割った一撃そのものは半減のままで、次の一撃から両方が解除されて×1.5になる"
+      },
+      {
+       "text": "戦闘予測UIに「盾防御中（半減・特効無効）」を明記する",
+       "simulation": "表示の決まりなので、模擬戦の対象外。未実装"
+      }
+     ]
+    }
+   ],
+   "unapproved_proposal": [
+    "ボスの能力とHPの表、盾の枚数（小3・章4・大5）、弱点、護衛、AI、「盾の構え」という名前［仮］"
+   ],
+   "reading_note": "回答には「敵・ボス・勢力設計もバッチリ」とあるが、個々の数値の正式承認とは書かれていないので、上の一覧より広げて読まない"
+  },
+  "based_on": [
+   "SPEC.md",
+   "公開設定",
+   "ALVERIA-BAL-R03"
+  ],
+  "not_read": "【秘匿】ストーリー は開いていない。どの国がどの章で敵になるかは書いていない",
+  "name_note": "［仮］が付く名前は補った仮の名前",
+  "how_to_use": [
+   "stats_by_level の行を、ボスのレベル（章ボスは味方の想定レベル+3、小ボスは+2）で引く",
+   "HPは boss_rules の2つの規則が動く前提で決めた。規則が入るまでは取り込まない",
+   "第1章のボスは稼働中のまま変えない。テンプレートは第2章から"
+  ],
+  "drift_test": "敵の伸びと同じく0.95／1.05を掛け、HPも同じ割合で動かして検証した",
+  "added_fields": [
+   "boss_rules",
+   "boss_skills",
+   "requires",
+   "shields",
+   "weaknesses",
+   "offset_curve",
+   "escorts",
+   "signal",
+   "how_to_beat",
+   "stats_by_level",
+   "monster_family",
+   "comparison"
+  ],
+  "do_not_import": [
+   "この表のHPだけを、boss_rules なしで入れること（3人で倒されたままになる）",
+   "大ボスの奥義（予告つき範囲攻撃）。まだ数値の検証をしていない"
+  ],
+  "assumptions": [
+   "1ターンに味方1人が1回ずつ攻撃する",
+   "味方に一番有利な編成と順番で計算した上限の値。実際の撃破率はこれより低い",
+   "全部割れた盾は次のターンに全部戻る。減っただけの盾は戻らない（SPECに書かれていない仮定）",
+   "護衛の攻撃と、ボスの回復は入れていない"
+  ]
+ },
+ "boss_rules_note": {
+  "shield_cap_per_combat": {
+   "name": "盾は1人1枚",
+   "text": "味方1人の1戦闘で削れる盾は1枚まで。連撃や追撃でも2枚目は削れない",
+   "status": "採用候補（2026-12-25 ラルク。正式承認ではない）。未実装。既存の籠手の shield_cap と同じ仕組みを、ボス側に持たせる"
+  },
+  "boss_shield_stance": {
+   "name": "盾の構え［仮］",
+   "text": "盾が1枚でも残る間は、受けるダメージが半分（端数切り捨て）になり、特効の威力×3を受けない。特効でも盾は削れる。盾が0枚になると、半減も特効無効も、その場で両方止まる",
+   "forecast_ui": "戦闘予測に「盾防御中（半減・特効無効）」と明記する",
+   "status": "採用候補（2026-12-25 ラルク。正式承認ではない）。未実装。SPECの「ボスの固有パッシブを止める選択肢」を、全破壊した時に使う"
+  }
+ },
+ "boss_skills": {
+  "boss_shield_stance": {
+   "name": "盾の構え［仮］",
+   "condition": "shield_up",
+   "effect": {
+    "damage_taken": 0.5,
+    "ignore_effective": true
+   },
+   "status": "adoption_candidate",
+   "engine_status": "未実装。condition の shield_up が新しい"
+  }
+ },
+ "templates": {
+  "mini_sword": {
+   "name": "小ボス・剣",
+   "kind": "mini",
+   "base_template": "sword",
+   "class_by_tier": {
+    "1": "mercenary",
+    "2": "hero",
+    "3": "champion"
+   },
+   "weapon_family": "sword",
+   "weapon_by_tier": {
+    "1": "iron_sword",
+    "2": "steel_sword",
+    "3": "silver_sword"
+   },
+   "shields": 3,
+   "weaknesses": [
+    "thunder",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": 1,
+     "str": 2
+    },
+    "14": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": 1,
+     "str": 2
+    },
+    "18": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": 1
+    },
+    "40": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": 1
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "lance",
+     "count": 1,
+     "place": "左右どちらかに隣接"
+    },
+    {
+     "template": "bow",
+     "count": 1,
+     "place": "後ろ1〜2マス"
+    }
+   ],
+   "ai": "guard_hold",
+   "how_to_beat": "雷か戦技で盾を3枚割り、1.5倍の一撃で倒す。4人がかりが目安",
+   "known_weakness": "2人では盾を割り切れないので、少人数の別働隊には荷が重い",
+   "signal": "盾3枚の表示",
+   "skills": [],
+   "stats_by_level": {
+    "2": {
+     "str": 11,
+     "mag": 0,
+     "skl": 12,
+     "spd": 12,
+     "lck": 7,
+     "def": 7,
+     "res": 3,
+     "hp": 28
+    },
+    "3": {
+     "str": 11,
+     "mag": 0,
+     "skl": 13,
+     "spd": 12,
+     "lck": 7,
+     "def": 7,
+     "res": 3,
+     "hp": 28
+    },
+    "4": {
+     "str": 12,
+     "mag": 0,
+     "skl": 13,
+     "spd": 13,
+     "lck": 8,
+     "def": 8,
+     "res": 4,
+     "hp": 28
+    },
+    "5": {
+     "str": 12,
+     "mag": 0,
+     "skl": 14,
+     "spd": 13,
+     "lck": 8,
+     "def": 9,
+     "res": 4,
+     "hp": 28
+    },
+    "6": {
+     "str": 13,
+     "mag": 1,
+     "skl": 15,
+     "spd": 14,
+     "lck": 8,
+     "def": 9,
+     "res": 4,
+     "hp": 28
+    },
+    "7": {
+     "str": 13,
+     "mag": 1,
+     "skl": 16,
+     "spd": 14,
+     "lck": 8,
+     "def": 10,
+     "res": 4,
+     "hp": 30
+    },
+    "8": {
+     "str": 14,
+     "mag": 1,
+     "skl": 16,
+     "spd": 15,
+     "lck": 9,
+     "def": 11,
+     "res": 5,
+     "hp": 31
+    },
+    "9": {
+     "str": 14,
+     "mag": 1,
+     "skl": 17,
+     "spd": 15,
+     "lck": 9,
+     "def": 11,
+     "res": 5,
+     "hp": 31
+    },
+    "10": {
+     "str": 15,
+     "mag": 1,
+     "skl": 18,
+     "spd": 16,
+     "lck": 9,
+     "def": 12,
+     "res": 5,
+     "hp": 33
+    },
+    "11": {
+     "str": 16,
+     "mag": 1,
+     "skl": 19,
+     "spd": 17,
+     "lck": 9,
+     "def": 13,
+     "res": 5,
+     "hp": 34
+    },
+    "12": {
+     "str": 16,
+     "mag": 1,
+     "skl": 19,
+     "spd": 17,
+     "lck": 9,
+     "def": 13,
+     "res": 6,
+     "hp": 34
+    },
+    "13": {
+     "str": 17,
+     "mag": 1,
+     "skl": 20,
+     "spd": 18,
+     "lck": 9,
+     "def": 14,
+     "res": 6,
+     "hp": 41
+    },
+    "14": {
+     "str": 17,
+     "mag": 1,
+     "skl": 20,
+     "spd": 18,
+     "lck": 9,
+     "def": 14,
+     "res": 6,
+     "hp": 47
+    },
+    "15": {
+     "str": 20,
+     "mag": 1,
+     "skl": 21,
+     "spd": 20,
+     "lck": 9,
+     "def": 15,
+     "res": 7,
+     "hp": 49
+    },
+    "16": {
+     "str": 20,
+     "mag": 1,
+     "skl": 22,
+     "spd": 20,
+     "lck": 9,
+     "def": 15,
+     "res": 8,
+     "hp": 50
+    },
+    "17": {
+     "str": 21,
+     "mag": 1,
+     "skl": 22,
+     "spd": 21,
+     "lck": 9,
+     "def": 15,
+     "res": 9,
+     "hp": 52
+    },
+    "18": {
+     "str": 20,
+     "mag": 1,
+     "skl": 23,
+     "spd": 21,
+     "lck": 10,
+     "def": 16,
+     "res": 9,
+     "hp": 52
+    },
+    "19": {
+     "str": 21,
+     "mag": 1,
+     "skl": 23,
+     "spd": 22,
+     "lck": 10,
+     "def": 16,
+     "res": 10,
+     "hp": 54
+    },
+    "20": {
+     "str": 22,
+     "mag": 1,
+     "skl": 24,
+     "spd": 22,
+     "lck": 10,
+     "def": 16,
+     "res": 11,
+     "hp": 55
+    },
+    "21": {
+     "str": 23,
+     "mag": 1,
+     "skl": 25,
+     "spd": 22,
+     "lck": 10,
+     "def": 17,
+     "res": 11,
+     "hp": 56
+    },
+    "22": {
+     "str": 24,
+     "mag": 1,
+     "skl": 26,
+     "spd": 22,
+     "lck": 10,
+     "def": 17,
+     "res": 12,
+     "hp": 56
+    },
+    "23": {
+     "str": 24,
+     "mag": 1,
+     "skl": 27,
+     "spd": 23,
+     "lck": 11,
+     "def": 18,
+     "res": 12,
+     "hp": 56
+    },
+    "24": {
+     "str": 25,
+     "mag": 1,
+     "skl": 28,
+     "spd": 23,
+     "lck": 11,
+     "def": 19,
+     "res": 12,
+     "hp": 56
+    },
+    "25": {
+     "str": 26,
+     "mag": 2,
+     "skl": 29,
+     "spd": 23,
+     "lck": 11,
+     "def": 19,
+     "res": 13,
+     "hp": 57
+    },
+    "26": {
+     "str": 27,
+     "mag": 2,
+     "skl": 30,
+     "spd": 23,
+     "lck": 11,
+     "def": 20,
+     "res": 13,
+     "hp": 58
+    },
+    "27": {
+     "str": 27,
+     "mag": 2,
+     "skl": 31,
+     "spd": 24,
+     "lck": 12,
+     "def": 21,
+     "res": 13,
+     "hp": 58
+    },
+    "28": {
+     "str": 28,
+     "mag": 2,
+     "skl": 32,
+     "spd": 24,
+     "lck": 12,
+     "def": 21,
+     "res": 14,
+     "hp": 60
+    },
+    "29": {
+     "str": 29,
+     "mag": 2,
+     "skl": 33,
+     "spd": 24,
+     "lck": 12,
+     "def": 22,
+     "res": 14,
+     "hp": 61
+    },
+    "30": {
+     "str": 31,
+     "mag": 2,
+     "skl": 35,
+     "spd": 24,
+     "lck": 12,
+     "def": 23,
+     "res": 15,
+     "hp": 68
+    },
+    "31": {
+     "str": 32,
+     "mag": 2,
+     "skl": 36,
+     "spd": 25,
+     "lck": 12,
+     "def": 23,
+     "res": 15,
+     "hp": 74
+    },
+    "32": {
+     "str": 33,
+     "mag": 2,
+     "skl": 37,
+     "spd": 25,
+     "lck": 13,
+     "def": 23,
+     "res": 16,
+     "hp": 79
+    },
+    "33": {
+     "str": 33,
+     "mag": 2,
+     "skl": 38,
+     "spd": 26,
+     "lck": 13,
+     "def": 24,
+     "res": 16,
+     "hp": 83
+    },
+    "34": {
+     "str": 34,
+     "mag": 2,
+     "skl": 39,
+     "spd": 26,
+     "lck": 14,
+     "def": 24,
+     "res": 17,
+     "hp": 84
+    },
+    "35": {
+     "str": 35,
+     "mag": 2,
+     "skl": 40,
+     "spd": 27,
+     "lck": 14,
+     "def": 24,
+     "res": 17,
+     "hp": 84
+    },
+    "36": {
+     "str": 36,
+     "mag": 2,
+     "skl": 41,
+     "spd": 27,
+     "lck": 14,
+     "def": 24,
+     "res": 17,
+     "hp": 84
+    },
+    "37": {
+     "str": 36,
+     "mag": 2,
+     "skl": 42,
+     "spd": 28,
+     "lck": 14,
+     "def": 25,
+     "res": 17,
+     "hp": 85
+    },
+    "38": {
+     "str": 37,
+     "mag": 3,
+     "skl": 42,
+     "spd": 28,
+     "lck": 15,
+     "def": 25,
+     "res": 17,
+     "hp": 85
+    },
+    "39": {
+     "str": 37,
+     "mag": 3,
+     "skl": 43,
+     "spd": 29,
+     "lck": 15,
+     "def": 26,
+     "res": 17,
+     "hp": 85
+    },
+    "40": {
+     "str": 38,
+     "mag": 3,
+     "skl": 44,
+     "spd": 29,
+     "lck": 15,
+     "def": 26,
+     "res": 17,
+     "hp": 85
+    }
+   }
+  },
+  "mini_axe": {
+   "name": "小ボス・斧",
+   "kind": "mini",
+   "base_template": "axe",
+   "class_by_tier": {
+    "1": "fighter",
+    "2": "warrior",
+    "3": "axe_hero"
+   },
+   "weapon_family": "axe",
+   "weapon_by_tier": {
+    "1": "iron_axe",
+    "2": "steel_axe",
+    "3": "silver_axe"
+   },
+   "shields": 3,
+   "weaknesses": [
+    "wind",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "str": 1
+    },
+    "14": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "str": 1
+    },
+    "23": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "str": 2
+    },
+    "27": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "str": 4
+    },
+    "35": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "str": 5
+    },
+    "40": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "str": 6
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "sword",
+     "count": 1,
+     "place": "左右どちらかに隣接"
+    },
+    {
+     "template": "bow",
+     "count": 1,
+     "place": "後ろ1〜2マス"
+    }
+   ],
+   "ai": "range_trigger",
+   "how_to_beat": "剣か風で盾を割る。命中が低いので速い役が前に立てる",
+   "known_weakness": "速い剣士に受けられると攻撃が当たりにくい",
+   "signal": "盾3枚の表示",
+   "skills": [],
+   "stats_by_level": {
+    "2": {
+     "str": 11,
+     "mag": 0,
+     "skl": 9,
+     "spd": 7,
+     "lck": 6,
+     "def": 6,
+     "res": 2,
+     "hp": 49
+    },
+    "3": {
+     "str": 11,
+     "mag": 0,
+     "skl": 10,
+     "spd": 8,
+     "lck": 6,
+     "def": 6,
+     "res": 2,
+     "hp": 49
+    },
+    "4": {
+     "str": 12,
+     "mag": 0,
+     "skl": 10,
+     "spd": 8,
+     "lck": 6,
+     "def": 7,
+     "res": 3,
+     "hp": 49
+    },
+    "5": {
+     "str": 12,
+     "mag": 0,
+     "skl": 11,
+     "spd": 9,
+     "lck": 6,
+     "def": 7,
+     "res": 3,
+     "hp": 49
+    },
+    "6": {
+     "str": 13,
+     "mag": 1,
+     "skl": 11,
+     "spd": 9,
+     "lck": 7,
+     "def": 8,
+     "res": 3,
+     "hp": 51
+    },
+    "7": {
+     "str": 13,
+     "mag": 1,
+     "skl": 12,
+     "spd": 10,
+     "lck": 7,
+     "def": 8,
+     "res": 3,
+     "hp": 52
+    },
+    "8": {
+     "str": 14,
+     "mag": 1,
+     "skl": 12,
+     "spd": 10,
+     "lck": 7,
+     "def": 9,
+     "res": 4,
+     "hp": 53
+    },
+    "9": {
+     "str": 14,
+     "mag": 1,
+     "skl": 13,
+     "spd": 11,
+     "lck": 7,
+     "def": 9,
+     "res": 4,
+     "hp": 53
+    },
+    "10": {
+     "str": 15,
+     "mag": 1,
+     "skl": 13,
+     "spd": 11,
+     "lck": 7,
+     "def": 10,
+     "res": 4,
+     "hp": 54
+    },
+    "11": {
+     "str": 16,
+     "mag": 1,
+     "skl": 14,
+     "spd": 11,
+     "lck": 7,
+     "def": 11,
+     "res": 4,
+     "hp": 55
+    },
+    "12": {
+     "str": 17,
+     "mag": 1,
+     "skl": 15,
+     "spd": 12,
+     "lck": 8,
+     "def": 11,
+     "res": 5,
+     "hp": 61
+    },
+    "13": {
+     "str": 18,
+     "mag": 1,
+     "skl": 16,
+     "spd": 12,
+     "lck": 8,
+     "def": 12,
+     "res": 5,
+     "hp": 66
+    },
+    "14": {
+     "str": 19,
+     "mag": 1,
+     "skl": 17,
+     "spd": 12,
+     "lck": 8,
+     "def": 12,
+     "res": 5,
+     "hp": 71
+    },
+    "15": {
+     "str": 22,
+     "mag": 1,
+     "skl": 19,
+     "spd": 13,
+     "lck": 9,
+     "def": 14,
+     "res": 5,
+     "hp": 78
+    },
+    "16": {
+     "str": 23,
+     "mag": 1,
+     "skl": 20,
+     "spd": 13,
+     "lck": 9,
+     "def": 14,
+     "res": 5,
+     "hp": 86
+    },
+    "17": {
+     "str": 23,
+     "mag": 1,
+     "skl": 21,
+     "spd": 14,
+     "lck": 10,
+     "def": 14,
+     "res": 5,
+     "hp": 93
+    },
+    "18": {
+     "str": 24,
+     "mag": 1,
+     "skl": 22,
+     "spd": 14,
+     "lck": 10,
+     "def": 15,
+     "res": 6,
+     "hp": 93
+    },
+    "19": {
+     "str": 25,
+     "mag": 1,
+     "skl": 23,
+     "spd": 15,
+     "lck": 11,
+     "def": 15,
+     "res": 6,
+     "hp": 93
+    },
+    "20": {
+     "str": 26,
+     "mag": 1,
+     "skl": 24,
+     "spd": 15,
+     "lck": 11,
+     "def": 15,
+     "res": 6,
+     "hp": 93
+    },
+    "21": {
+     "str": 27,
+     "mag": 1,
+     "skl": 25,
+     "spd": 15,
+     "lck": 11,
+     "def": 16,
+     "res": 6,
+     "hp": 95
+    },
+    "22": {
+     "str": 27,
+     "mag": 1,
+     "skl": 26,
+     "spd": 16,
+     "lck": 11,
+     "def": 17,
+     "res": 7,
+     "hp": 96
+    },
+    "23": {
+     "str": 28,
+     "mag": 1,
+     "skl": 26,
+     "spd": 16,
+     "lck": 11,
+     "def": 17,
+     "res": 7,
+     "hp": 97
+    },
+    "24": {
+     "str": 29,
+     "mag": 1,
+     "skl": 27,
+     "spd": 17,
+     "lck": 11,
+     "def": 18,
+     "res": 7,
+     "hp": 97
+    },
+    "25": {
+     "str": 30,
+     "mag": 1,
+     "skl": 28,
+     "spd": 17,
+     "lck": 12,
+     "def": 19,
+     "res": 8,
+     "hp": 97
+    },
+    "26": {
+     "str": 31,
+     "mag": 1,
+     "skl": 29,
+     "spd": 18,
+     "lck": 12,
+     "def": 20,
+     "res": 8,
+     "hp": 97
+    },
+    "27": {
+     "str": 32,
+     "mag": 1,
+     "skl": 29,
+     "spd": 18,
+     "lck": 12,
+     "def": 20,
+     "res": 8,
+     "hp": 97
+    },
+    "28": {
+     "str": 32,
+     "mag": 1,
+     "skl": 30,
+     "spd": 19,
+     "lck": 12,
+     "def": 21,
+     "res": 9,
+     "hp": 97
+    },
+    "29": {
+     "str": 33,
+     "mag": 1,
+     "skl": 31,
+     "spd": 19,
+     "lck": 12,
+     "def": 22,
+     "res": 9,
+     "hp": 97
+    },
+    "30": {
+     "str": 33,
+     "mag": 1,
+     "skl": 32,
+     "spd": 20,
+     "lck": 12,
+     "def": 25,
+     "res": 10,
+     "hp": 97
+    },
+    "31": {
+     "str": 35,
+     "mag": 1,
+     "skl": 33,
+     "spd": 21,
+     "lck": 12,
+     "def": 25,
+     "res": 10,
+     "hp": 100
+    },
+    "32": {
+     "str": 36,
+     "mag": 1,
+     "skl": 33,
+     "spd": 22,
+     "lck": 12,
+     "def": 25,
+     "res": 10,
+     "hp": 102
+    },
+    "33": {
+     "str": 37,
+     "mag": 2,
+     "skl": 34,
+     "spd": 22,
+     "lck": 13,
+     "def": 26,
+     "res": 10,
+     "hp": 104
+    },
+    "34": {
+     "str": 38,
+     "mag": 2,
+     "skl": 34,
+     "spd": 23,
+     "lck": 13,
+     "def": 26,
+     "res": 10,
+     "hp": 104
+    },
+    "35": {
+     "str": 39,
+     "mag": 2,
+     "skl": 35,
+     "spd": 24,
+     "lck": 13,
+     "def": 26,
+     "res": 10,
+     "hp": 104
+    },
+    "36": {
+     "str": 39,
+     "mag": 2,
+     "skl": 36,
+     "spd": 24,
+     "lck": 13,
+     "def": 26,
+     "res": 10,
+     "hp": 108
+    },
+    "37": {
+     "str": 40,
+     "mag": 2,
+     "skl": 37,
+     "spd": 24,
+     "lck": 13,
+     "def": 26,
+     "res": 10,
+     "hp": 122
+    },
+    "38": {
+     "str": 41,
+     "mag": 2,
+     "skl": 37,
+     "spd": 25,
+     "lck": 14,
+     "def": 26,
+     "res": 11,
+     "hp": 136
+    },
+    "39": {
+     "str": 42,
+     "mag": 2,
+     "skl": 38,
+     "spd": 25,
+     "lck": 14,
+     "def": 26,
+     "res": 11,
+     "hp": 139
+    },
+    "40": {
+     "str": 42,
+     "mag": 2,
+     "skl": 39,
+     "spd": 25,
+     "lck": 14,
+     "def": 26,
+     "res": 11,
+     "hp": 139
+    }
+   }
+  },
+  "mini_mage": {
+   "name": "小ボス・魔道士",
+   "kind": "mini",
+   "base_template": "mage",
+   "class_by_tier": {
+    "1": "mage",
+    "2": "sage",
+    "3": "great_sage"
+   },
+   "weapon_family": "fire",
+   "weapon_by_tier": {
+    "1": "fire_tome",
+    "2": "blaze_tome",
+    "3": "volganon"
+   },
+   "shields": 3,
+   "weaknesses": [
+    "gauntlet",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "def": 1,
+     "mag": -1
+    },
+    "29": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "def": 1,
+     "mag": -1
+    },
+    "30": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "def": 1,
+     "mag": -3
+    },
+    "35": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "def": 1
+    },
+    "40": {
+     "skl": 2,
+     "lck": 5,
+     "res": 1,
+     "spd": -1,
+     "def": 1
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "armor",
+     "count": 1,
+     "place": "左右どちらかに隣接"
+    },
+    {
+     "template": "lance",
+     "count": 1,
+     "place": "後ろ1〜2マス"
+    }
+   ],
+   "ai": "squad_linked",
+   "how_to_beat": "格闘か戦技で盾を割る。隣に寄れば倒せる",
+   "known_weakness": "魔防の高い天馬騎士に受けられる",
+   "signal": "盾3枚の表示",
+   "skills": [],
+   "stats_by_level": {
+    "2": {
+     "str": 2,
+     "mag": 8,
+     "skl": 12,
+     "spd": 10,
+     "lck": 7,
+     "def": 4,
+     "res": 7,
+     "hp": 52
+    },
+    "3": {
+     "str": 2,
+     "mag": 8,
+     "skl": 12,
+     "spd": 10,
+     "lck": 7,
+     "def": 4,
+     "res": 7,
+     "hp": 52
+    },
+    "4": {
+     "str": 2,
+     "mag": 9,
+     "skl": 13,
+     "spd": 11,
+     "lck": 8,
+     "def": 5,
+     "res": 8,
+     "hp": 52
+    },
+    "5": {
+     "str": 2,
+     "mag": 10,
+     "skl": 14,
+     "spd": 12,
+     "lck": 8,
+     "def": 5,
+     "res": 8,
+     "hp": 52
+    },
+    "6": {
+     "str": 3,
+     "mag": 10,
+     "skl": 14,
+     "spd": 12,
+     "lck": 8,
+     "def": 5,
+     "res": 9,
+     "hp": 52
+    },
+    "7": {
+     "str": 3,
+     "mag": 11,
+     "skl": 15,
+     "spd": 13,
+     "lck": 8,
+     "def": 5,
+     "res": 9,
+     "hp": 54
+    },
+    "8": {
+     "str": 3,
+     "mag": 12,
+     "skl": 16,
+     "spd": 14,
+     "lck": 9,
+     "def": 6,
+     "res": 10,
+     "hp": 56
+    },
+    "9": {
+     "str": 3,
+     "mag": 12,
+     "skl": 16,
+     "spd": 14,
+     "lck": 9,
+     "def": 6,
+     "res": 10,
+     "hp": 56
+    },
+    "10": {
+     "str": 3,
+     "mag": 13,
+     "skl": 17,
+     "spd": 15,
+     "lck": 9,
+     "def": 6,
+     "res": 11,
+     "hp": 59
+    },
+    "11": {
+     "str": 3,
+     "mag": 13,
+     "skl": 18,
+     "spd": 16,
+     "lck": 9,
+     "def": 6,
+     "res": 12,
+     "hp": 61
+    },
+    "12": {
+     "str": 3,
+     "mag": 13,
+     "skl": 20,
+     "spd": 17,
+     "lck": 10,
+     "def": 7,
+     "res": 13,
+     "hp": 61
+    },
+    "13": {
+     "str": 3,
+     "mag": 13,
+     "skl": 21,
+     "spd": 17,
+     "lck": 10,
+     "def": 7,
+     "res": 13,
+     "hp": 71
+    },
+    "14": {
+     "str": 3,
+     "mag": 13,
+     "skl": 22,
+     "spd": 18,
+     "lck": 10,
+     "def": 7,
+     "res": 14,
+     "hp": 80
+    },
+    "15": {
+     "str": 3,
+     "mag": 13,
+     "skl": 26,
+     "spd": 20,
+     "lck": 11,
+     "def": 7,
+     "res": 16,
+     "hp": 87
+    },
+    "16": {
+     "str": 3,
+     "mag": 14,
+     "skl": 27,
+     "spd": 21,
+     "lck": 11,
+     "def": 7,
+     "res": 17,
+     "hp": 94
+    },
+    "17": {
+     "str": 3,
+     "mag": 15,
+     "skl": 28,
+     "spd": 22,
+     "lck": 11,
+     "def": 7,
+     "res": 18,
+     "hp": 101
+    },
+    "18": {
+     "str": 3,
+     "mag": 15,
+     "skl": 28,
+     "spd": 22,
+     "lck": 11,
+     "def": 7,
+     "res": 19,
+     "hp": 101
+    },
+    "19": {
+     "str": 3,
+     "mag": 16,
+     "skl": 29,
+     "spd": 23,
+     "lck": 11,
+     "def": 7,
+     "res": 20,
+     "hp": 105
+    },
+    "20": {
+     "str": 3,
+     "mag": 17,
+     "skl": 30,
+     "spd": 24,
+     "lck": 11,
+     "def": 7,
+     "res": 21,
+     "hp": 109
+    },
+    "21": {
+     "str": 3,
+     "mag": 18,
+     "skl": 30,
+     "spd": 24,
+     "lck": 11,
+     "def": 8,
+     "res": 22,
+     "hp": 109
+    },
+    "22": {
+     "str": 3,
+     "mag": 18,
+     "skl": 30,
+     "spd": 24,
+     "lck": 11,
+     "def": 8,
+     "res": 22,
+     "hp": 109
+    },
+    "23": {
+     "str": 3,
+     "mag": 19,
+     "skl": 30,
+     "spd": 24,
+     "lck": 12,
+     "def": 9,
+     "res": 23,
+     "hp": 109
+    },
+    "24": {
+     "str": 3,
+     "mag": 19,
+     "skl": 30,
+     "spd": 24,
+     "lck": 12,
+     "def": 9,
+     "res": 24,
+     "hp": 109
+    },
+    "25": {
+     "str": 4,
+     "mag": 20,
+     "skl": 30,
+     "spd": 24,
+     "lck": 12,
+     "def": 10,
+     "res": 24,
+     "hp": 111
+    },
+    "26": {
+     "str": 4,
+     "mag": 20,
+     "skl": 30,
+     "spd": 24,
+     "lck": 12,
+     "def": 10,
+     "res": 25,
+     "hp": 112
+    },
+    "27": {
+     "str": 4,
+     "mag": 21,
+     "skl": 30,
+     "spd": 24,
+     "lck": 13,
+     "def": 11,
+     "res": 26,
+     "hp": 114
+    },
+    "28": {
+     "str": 4,
+     "mag": 21,
+     "skl": 30,
+     "spd": 24,
+     "lck": 13,
+     "def": 11,
+     "res": 26,
+     "hp": 116
+    },
+    "29": {
+     "str": 4,
+     "mag": 22,
+     "skl": 30,
+     "spd": 24,
+     "lck": 13,
+     "def": 12,
+     "res": 27,
+     "hp": 118
+    },
+    "30": {
+     "str": 4,
+     "mag": 24,
+     "skl": 31,
+     "spd": 24,
+     "lck": 14,
+     "def": 14,
+     "res": 29,
+     "hp": 118
+    },
+    "31": {
+     "str": 4,
+     "mag": 26,
+     "skl": 31,
+     "spd": 24,
+     "lck": 14,
+     "def": 14,
+     "res": 30,
+     "hp": 126
+    },
+    "32": {
+     "str": 4,
+     "mag": 26,
+     "skl": 31,
+     "spd": 24,
+     "lck": 15,
+     "def": 15,
+     "res": 30,
+     "hp": 133
+    },
+    "33": {
+     "str": 5,
+     "mag": 28,
+     "skl": 31,
+     "spd": 24,
+     "lck": 15,
+     "def": 15,
+     "res": 31,
+     "hp": 134
+    },
+    "34": {
+     "str": 5,
+     "mag": 28,
+     "skl": 31,
+     "spd": 24,
+     "lck": 16,
+     "def": 16,
+     "res": 31,
+     "hp": 134
+    },
+    "35": {
+     "str": 5,
+     "mag": 30,
+     "skl": 31,
+     "spd": 24,
+     "lck": 16,
+     "def": 16,
+     "res": 32,
+     "hp": 134
+    },
+    "36": {
+     "str": 5,
+     "mag": 31,
+     "skl": 32,
+     "spd": 24,
+     "lck": 16,
+     "def": 16,
+     "res": 33,
+     "hp": 135
+    },
+    "37": {
+     "str": 5,
+     "mag": 32,
+     "skl": 32,
+     "spd": 25,
+     "lck": 17,
+     "def": 16,
+     "res": 33,
+     "hp": 138
+    },
+    "38": {
+     "str": 6,
+     "mag": 32,
+     "skl": 33,
+     "spd": 25,
+     "lck": 17,
+     "def": 17,
+     "res": 34,
+     "hp": 141
+    },
+    "39": {
+     "str": 6,
+     "mag": 33,
+     "skl": 33,
+     "spd": 26,
+     "lck": 18,
+     "def": 17,
+     "res": 34,
+     "hp": 147
+    },
+    "40": {
+     "str": 6,
+     "mag": 34,
+     "skl": 34,
+     "spd": 26,
+     "lck": 18,
+     "def": 17,
+     "res": 35,
+     "hp": 147
+    }
+   }
+  },
+  "chapter_armor": {
+   "name": "章ボス・重装",
+   "kind": "chapter",
+   "base_template": "armor",
+   "class_by_tier": {
+    "1": "armor_knight",
+    "2": "general",
+    "3": "marshal"
+   },
+   "weapon_family": "lance",
+   "weapon_by_tier": {
+    "1": "iron_lance",
+    "2": "steel_lance",
+    "3": "silver_lance"
+   },
+   "shields": 4,
+   "weaknesses": [
+    "fire",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 6,
+     "lck": 6,
+     "res": 3,
+     "def": -4,
+     "str": 4
+    },
+    "18": {
+     "skl": 6,
+     "lck": 6,
+     "res": 3,
+     "def": -4,
+     "str": 4
+    },
+    "40": {
+     "skl": 6,
+     "lck": 6,
+     "res": 3,
+     "def": -4,
+     "str": 8
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "lance",
+     "count": 2,
+     "place": "左右に隣接。隣接守備のスキルを持つ"
+    },
+    {
+     "template": "staff",
+     "count": 1,
+     "place": "後ろ2マス"
+    }
+   ],
+   "ai": "guard_hold",
+   "how_to_beat": "炎か重装特効で盾を割る。特効は盾を削れるが、×3の威力は全部割った後だけ",
+   "known_weakness": "動かないので、遠距離魔法と長弓で時間をかけて削られる",
+   "signal": "盾4枚＋「盾の構え」の印。全破壊で印が消える",
+   "skills": [
+    "general_mastery"
+   ],
+   "stats_by_level": {
+    "2": {
+     "str": 13,
+     "mag": 0,
+     "skl": 13,
+     "spd": 5,
+     "lck": 7,
+     "def": 8,
+     "res": 4,
+     "hp": 47
+    },
+    "3": {
+     "str": 13,
+     "mag": 0,
+     "skl": 14,
+     "spd": 6,
+     "lck": 7,
+     "def": 8,
+     "res": 4,
+     "hp": 47
+    },
+    "4": {
+     "str": 14,
+     "mag": 0,
+     "skl": 14,
+     "spd": 6,
+     "lck": 7,
+     "def": 9,
+     "res": 5,
+     "hp": 47
+    },
+    "5": {
+     "str": 14,
+     "mag": 0,
+     "skl": 14,
+     "spd": 6,
+     "lck": 7,
+     "def": 9,
+     "res": 5,
+     "hp": 47
+    },
+    "6": {
+     "str": 15,
+     "mag": 1,
+     "skl": 15,
+     "spd": 7,
+     "lck": 8,
+     "def": 10,
+     "res": 5,
+     "hp": 47
+    },
+    "7": {
+     "str": 15,
+     "mag": 1,
+     "skl": 15,
+     "spd": 7,
+     "lck": 8,
+     "def": 10,
+     "res": 5,
+     "hp": 56
+    },
+    "8": {
+     "str": 16,
+     "mag": 1,
+     "skl": 15,
+     "spd": 7,
+     "lck": 8,
+     "def": 11,
+     "res": 6,
+     "hp": 57
+    },
+    "9": {
+     "str": 16,
+     "mag": 1,
+     "skl": 16,
+     "spd": 8,
+     "lck": 8,
+     "def": 11,
+     "res": 6,
+     "hp": 57
+    },
+    "10": {
+     "str": 17,
+     "mag": 1,
+     "skl": 16,
+     "spd": 8,
+     "lck": 8,
+     "def": 12,
+     "res": 6,
+     "hp": 57
+    },
+    "11": {
+     "str": 18,
+     "mag": 1,
+     "skl": 17,
+     "spd": 9,
+     "lck": 8,
+     "def": 13,
+     "res": 6,
+     "hp": 58
+    },
+    "12": {
+     "str": 19,
+     "mag": 1,
+     "skl": 17,
+     "spd": 9,
+     "lck": 9,
+     "def": 13,
+     "res": 7,
+     "hp": 58
+    },
+    "13": {
+     "str": 19,
+     "mag": 1,
+     "skl": 18,
+     "spd": 10,
+     "lck": 9,
+     "def": 14,
+     "res": 7,
+     "hp": 60
+    },
+    "14": {
+     "str": 20,
+     "mag": 1,
+     "skl": 18,
+     "spd": 10,
+     "lck": 9,
+     "def": 14,
+     "res": 7,
+     "hp": 81
+    },
+    "15": {
+     "str": 22,
+     "mag": 1,
+     "skl": 19,
+     "spd": 11,
+     "lck": 10,
+     "def": 15,
+     "res": 8,
+     "hp": 86
+    },
+    "16": {
+     "str": 23,
+     "mag": 1,
+     "skl": 19,
+     "spd": 11,
+     "lck": 10,
+     "def": 16,
+     "res": 8,
+     "hp": 92
+    },
+    "17": {
+     "str": 24,
+     "mag": 1,
+     "skl": 20,
+     "spd": 12,
+     "lck": 10,
+     "def": 16,
+     "res": 9,
+     "hp": 97
+    },
+    "18": {
+     "str": 24,
+     "mag": 1,
+     "skl": 20,
+     "spd": 12,
+     "lck": 10,
+     "def": 17,
+     "res": 9,
+     "hp": 102
+    },
+    "19": {
+     "str": 25,
+     "mag": 1,
+     "skl": 21,
+     "spd": 13,
+     "lck": 10,
+     "def": 17,
+     "res": 10,
+     "hp": 103
+    },
+    "20": {
+     "str": 26,
+     "mag": 1,
+     "skl": 21,
+     "spd": 13,
+     "lck": 10,
+     "def": 18,
+     "res": 10,
+     "hp": 103
+    },
+    "21": {
+     "str": 28,
+     "mag": 1,
+     "skl": 22,
+     "spd": 13,
+     "lck": 10,
+     "def": 19,
+     "res": 11,
+     "hp": 103
+    },
+    "22": {
+     "str": 28,
+     "mag": 1,
+     "skl": 22,
+     "spd": 13,
+     "lck": 10,
+     "def": 20,
+     "res": 11,
+     "hp": 103
+    },
+    "23": {
+     "str": 29,
+     "mag": 2,
+     "skl": 23,
+     "spd": 13,
+     "lck": 11,
+     "def": 21,
+     "res": 12,
+     "hp": 103
+    },
+    "24": {
+     "str": 29,
+     "mag": 2,
+     "skl": 24,
+     "spd": 13,
+     "lck": 11,
+     "def": 22,
+     "res": 12,
+     "hp": 103
+    },
+    "25": {
+     "str": 30,
+     "mag": 2,
+     "skl": 24,
+     "spd": 13,
+     "lck": 11,
+     "def": 23,
+     "res": 13,
+     "hp": 103
+    },
+    "26": {
+     "str": 30,
+     "mag": 2,
+     "skl": 25,
+     "spd": 13,
+     "lck": 11,
+     "def": 24,
+     "res": 13,
+     "hp": 103
+    },
+    "27": {
+     "str": 32,
+     "mag": 3,
+     "skl": 26,
+     "spd": 13,
+     "lck": 12,
+     "def": 25,
+     "res": 14,
+     "hp": 103
+    },
+    "28": {
+     "str": 32,
+     "mag": 3,
+     "skl": 26,
+     "spd": 13,
+     "lck": 12,
+     "def": 26,
+     "res": 14,
+     "hp": 103
+    },
+    "29": {
+     "str": 33,
+     "mag": 3,
+     "skl": 27,
+     "spd": 13,
+     "lck": 12,
+     "def": 27,
+     "res": 15,
+     "hp": 103
+    },
+    "30": {
+     "str": 35,
+     "mag": 4,
+     "skl": 29,
+     "spd": 13,
+     "lck": 13,
+     "def": 30,
+     "res": 17,
+     "hp": 103
+    },
+    "31": {
+     "str": 36,
+     "mag": 4,
+     "skl": 30,
+     "spd": 13,
+     "lck": 13,
+     "def": 31,
+     "res": 18,
+     "hp": 120
+    },
+    "32": {
+     "str": 37,
+     "mag": 4,
+     "skl": 30,
+     "spd": 13,
+     "lck": 13,
+     "def": 33,
+     "res": 18,
+     "hp": 125
+    },
+    "33": {
+     "str": 38,
+     "mag": 4,
+     "skl": 31,
+     "spd": 13,
+     "lck": 14,
+     "def": 34,
+     "res": 19,
+     "hp": 129
+    },
+    "34": {
+     "str": 38,
+     "mag": 4,
+     "skl": 31,
+     "spd": 13,
+     "lck": 14,
+     "def": 36,
+     "res": 19,
+     "hp": 129
+    },
+    "35": {
+     "str": 39,
+     "mag": 4,
+     "skl": 32,
+     "spd": 13,
+     "lck": 14,
+     "def": 37,
+     "res": 20,
+     "hp": 129
+    },
+    "36": {
+     "str": 39,
+     "mag": 4,
+     "skl": 33,
+     "spd": 13,
+     "lck": 14,
+     "def": 37,
+     "res": 21,
+     "hp": 129
+    },
+    "37": {
+     "str": 40,
+     "mag": 4,
+     "skl": 33,
+     "spd": 13,
+     "lck": 14,
+     "def": 38,
+     "res": 21,
+     "hp": 132
+    },
+    "38": {
+     "str": 41,
+     "mag": 4,
+     "skl": 34,
+     "spd": 14,
+     "lck": 15,
+     "def": 38,
+     "res": 22,
+     "hp": 133
+    },
+    "39": {
+     "str": 42,
+     "mag": 4,
+     "skl": 34,
+     "spd": 14,
+     "lck": 15,
+     "def": 39,
+     "res": 22,
+     "hp": 134
+    },
+    "40": {
+     "str": 42,
+     "mag": 4,
+     "skl": 35,
+     "spd": 14,
+     "lck": 15,
+     "def": 39,
+     "res": 23,
+     "hp": 135
+    }
+   }
+  },
+  "chapter_sword": {
+   "name": "章ボス・剣",
+   "kind": "chapter",
+   "base_template": "sword",
+   "class_by_tier": {
+    "1": "mercenary",
+    "2": "hero",
+    "3": "champion"
+   },
+   "weapon_family": "sword",
+   "weapon_by_tier": {
+    "1": "iron_sword",
+    "2": "steel_sword",
+    "3": "silver_sword"
+   },
+   "shields": 4,
+   "weaknesses": [
+    "thunder",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 3,
+     "lck": 6,
+     "res": 1,
+     "spd": 4,
+     "def": 2,
+     "str": 1
+    },
+    "14": {
+     "skl": 3,
+     "lck": 6,
+     "res": 1,
+     "spd": 4,
+     "def": 2,
+     "str": 1
+    },
+    "18": {
+     "skl": 3,
+     "lck": 6,
+     "res": 1,
+     "spd": 4,
+     "def": 2,
+     "str": -1
+    },
+    "28": {
+     "skl": 3,
+     "lck": 6,
+     "res": 1,
+     "spd": 4,
+     "def": 2,
+     "str": -1
+    },
+    "29": {
+     "skl": 3,
+     "lck": 6,
+     "res": 1,
+     "spd": 4,
+     "def": 2
+    },
+    "33": {
+     "skl": 3,
+     "lck": 6,
+     "res": 1,
+     "spd": 4,
+     "def": 2,
+     "str": -1
+    },
+    "40": {
+     "skl": 3,
+     "lck": 6,
+     "res": 1,
+     "spd": 4,
+     "def": 2,
+     "str": -1
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "sword",
+     "count": 1,
+     "place": "隣接"
+    },
+    {
+     "template": "bow",
+     "count": 2,
+     "place": "後ろ1〜2マス"
+    }
+   ],
+   "ai": "squad_linked",
+   "how_to_beat": "雷か槍で盾を割る。速いので追撃は期待しない",
+   "known_weakness": "重装に受けられると火力が落ちる",
+   "signal": "同上",
+   "skills": [
+    "hero_mastery"
+   ],
+   "stats_by_level": {
+    "2": {
+     "str": 10,
+     "mag": 0,
+     "skl": 13,
+     "spd": 15,
+     "lck": 8,
+     "def": 9,
+     "res": 3,
+     "hp": 37
+    },
+    "3": {
+     "str": 10,
+     "mag": 0,
+     "skl": 14,
+     "spd": 15,
+     "lck": 8,
+     "def": 9,
+     "res": 3,
+     "hp": 37
+    },
+    "4": {
+     "str": 11,
+     "mag": 0,
+     "skl": 14,
+     "spd": 16,
+     "lck": 9,
+     "def": 10,
+     "res": 4,
+     "hp": 37
+    },
+    "5": {
+     "str": 11,
+     "mag": 0,
+     "skl": 15,
+     "spd": 16,
+     "lck": 9,
+     "def": 11,
+     "res": 4,
+     "hp": 37
+    },
+    "6": {
+     "str": 12,
+     "mag": 1,
+     "skl": 16,
+     "spd": 17,
+     "lck": 9,
+     "def": 11,
+     "res": 4,
+     "hp": 37
+    },
+    "7": {
+     "str": 12,
+     "mag": 1,
+     "skl": 17,
+     "spd": 17,
+     "lck": 9,
+     "def": 12,
+     "res": 4,
+     "hp": 37
+    },
+    "8": {
+     "str": 13,
+     "mag": 1,
+     "skl": 17,
+     "spd": 18,
+     "lck": 10,
+     "def": 13,
+     "res": 5,
+     "hp": 37
+    },
+    "9": {
+     "str": 13,
+     "mag": 1,
+     "skl": 18,
+     "spd": 18,
+     "lck": 10,
+     "def": 13,
+     "res": 5,
+     "hp": 37
+    },
+    "10": {
+     "str": 14,
+     "mag": 1,
+     "skl": 19,
+     "spd": 19,
+     "lck": 10,
+     "def": 14,
+     "res": 5,
+     "hp": 39
+    },
+    "11": {
+     "str": 15,
+     "mag": 1,
+     "skl": 20,
+     "spd": 20,
+     "lck": 10,
+     "def": 15,
+     "res": 5,
+     "hp": 40
+    },
+    "12": {
+     "str": 15,
+     "mag": 1,
+     "skl": 20,
+     "spd": 20,
+     "lck": 10,
+     "def": 15,
+     "res": 6,
+     "hp": 40
+    },
+    "13": {
+     "str": 16,
+     "mag": 1,
+     "skl": 21,
+     "spd": 21,
+     "lck": 10,
+     "def": 16,
+     "res": 6,
+     "hp": 40
+    },
+    "14": {
+     "str": 16,
+     "mag": 1,
+     "skl": 21,
+     "spd": 21,
+     "lck": 10,
+     "def": 16,
+     "res": 6,
+     "hp": 60
+    },
+    "15": {
+     "str": 19,
+     "mag": 1,
+     "skl": 22,
+     "spd": 23,
+     "lck": 10,
+     "def": 17,
+     "res": 7,
+     "hp": 62
+    },
+    "16": {
+     "str": 19,
+     "mag": 1,
+     "skl": 23,
+     "spd": 23,
+     "lck": 10,
+     "def": 17,
+     "res": 8,
+     "hp": 64
+    },
+    "17": {
+     "str": 20,
+     "mag": 1,
+     "skl": 23,
+     "spd": 24,
+     "lck": 10,
+     "def": 17,
+     "res": 9,
+     "hp": 66
+    },
+    "18": {
+     "str": 19,
+     "mag": 1,
+     "skl": 24,
+     "spd": 24,
+     "lck": 11,
+     "def": 18,
+     "res": 9,
+     "hp": 68
+    },
+    "19": {
+     "str": 20,
+     "mag": 1,
+     "skl": 24,
+     "spd": 25,
+     "lck": 11,
+     "def": 18,
+     "res": 10,
+     "hp": 70
+    },
+    "20": {
+     "str": 21,
+     "mag": 1,
+     "skl": 25,
+     "spd": 25,
+     "lck": 11,
+     "def": 18,
+     "res": 11,
+     "hp": 71
+    },
+    "21": {
+     "str": 22,
+     "mag": 1,
+     "skl": 26,
+     "spd": 25,
+     "lck": 11,
+     "def": 19,
+     "res": 11,
+     "hp": 71
+    },
+    "22": {
+     "str": 23,
+     "mag": 1,
+     "skl": 27,
+     "spd": 25,
+     "lck": 11,
+     "def": 19,
+     "res": 12,
+     "hp": 71
+    },
+    "23": {
+     "str": 23,
+     "mag": 1,
+     "skl": 28,
+     "spd": 26,
+     "lck": 12,
+     "def": 20,
+     "res": 12,
+     "hp": 72
+    },
+    "24": {
+     "str": 24,
+     "mag": 1,
+     "skl": 29,
+     "spd": 26,
+     "lck": 12,
+     "def": 21,
+     "res": 12,
+     "hp": 72
+    },
+    "25": {
+     "str": 25,
+     "mag": 2,
+     "skl": 30,
+     "spd": 26,
+     "lck": 12,
+     "def": 21,
+     "res": 13,
+     "hp": 72
+    },
+    "26": {
+     "str": 26,
+     "mag": 2,
+     "skl": 31,
+     "spd": 26,
+     "lck": 12,
+     "def": 22,
+     "res": 13,
+     "hp": 73
+    },
+    "27": {
+     "str": 26,
+     "mag": 2,
+     "skl": 32,
+     "spd": 27,
+     "lck": 13,
+     "def": 23,
+     "res": 13,
+     "hp": 73
+    },
+    "28": {
+     "str": 27,
+     "mag": 2,
+     "skl": 33,
+     "spd": 27,
+     "lck": 13,
+     "def": 23,
+     "res": 14,
+     "hp": 73
+    },
+    "29": {
+     "str": 29,
+     "mag": 2,
+     "skl": 34,
+     "spd": 27,
+     "lck": 13,
+     "def": 24,
+     "res": 14,
+     "hp": 74
+    },
+    "30": {
+     "str": 31,
+     "mag": 2,
+     "skl": 36,
+     "spd": 27,
+     "lck": 13,
+     "def": 25,
+     "res": 15,
+     "hp": 74
+    },
+    "31": {
+     "str": 32,
+     "mag": 2,
+     "skl": 37,
+     "spd": 28,
+     "lck": 13,
+     "def": 25,
+     "res": 15,
+     "hp": 92
+    },
+    "32": {
+     "str": 32,
+     "mag": 2,
+     "skl": 38,
+     "spd": 28,
+     "lck": 14,
+     "def": 25,
+     "res": 16,
+     "hp": 107
+    },
+    "33": {
+     "str": 32,
+     "mag": 2,
+     "skl": 39,
+     "spd": 29,
+     "lck": 14,
+     "def": 26,
+     "res": 16,
+     "hp": 122
+    },
+    "34": {
+     "str": 33,
+     "mag": 2,
+     "skl": 40,
+     "spd": 29,
+     "lck": 15,
+     "def": 26,
+     "res": 17,
+     "hp": 123
+    },
+    "35": {
+     "str": 34,
+     "mag": 2,
+     "skl": 41,
+     "spd": 30,
+     "lck": 15,
+     "def": 26,
+     "res": 17,
+     "hp": 125
+    },
+    "36": {
+     "str": 35,
+     "mag": 2,
+     "skl": 42,
+     "spd": 30,
+     "lck": 15,
+     "def": 26,
+     "res": 17,
+     "hp": 127
+    },
+    "37": {
+     "str": 35,
+     "mag": 2,
+     "skl": 43,
+     "spd": 31,
+     "lck": 15,
+     "def": 27,
+     "res": 17,
+     "hp": 128
+    },
+    "38": {
+     "str": 36,
+     "mag": 3,
+     "skl": 43,
+     "spd": 31,
+     "lck": 16,
+     "def": 27,
+     "res": 17,
+     "hp": 130
+    },
+    "39": {
+     "str": 36,
+     "mag": 3,
+     "skl": 44,
+     "spd": 32,
+     "lck": 16,
+     "def": 28,
+     "res": 17,
+     "hp": 131
+    },
+    "40": {
+     "str": 37,
+     "mag": 3,
+     "skl": 45,
+     "spd": 32,
+     "lck": 16,
+     "def": 28,
+     "res": 17,
+     "hp": 135
+    }
+   }
+  },
+  "chapter_cavalry": {
+   "name": "章ボス・騎馬",
+   "kind": "chapter",
+   "base_template": "cavalry",
+   "class_by_tier": {
+    "1": "cavalier",
+    "2": "paladin",
+    "3": "gold_knight"
+   },
+   "weapon_family": "lance",
+   "weapon_by_tier": {
+    "1": "iron_lance",
+    "2": "steel_lance",
+    "3": "silver_lance"
+   },
+   "shields": 4,
+   "weaknesses": [
+    "ice",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 3,
+     "lck": 6,
+     "res": 3,
+     "spd": 4,
+     "def": 4
+    },
+    "13": {
+     "skl": 3,
+     "lck": 6,
+     "res": 3,
+     "spd": 4,
+     "def": 4
+    },
+    "14": {
+     "skl": 3,
+     "lck": 6,
+     "res": 3,
+     "spd": 4,
+     "def": 4,
+     "str": 1
+    },
+    "18": {
+     "skl": 3,
+     "lck": 6,
+     "res": 3,
+     "spd": 4,
+     "def": 4,
+     "str": 2
+    },
+    "29": {
+     "skl": 3,
+     "lck": 6,
+     "res": 3,
+     "spd": 4,
+     "def": 4,
+     "str": 5
+    },
+    "33": {
+     "skl": 3,
+     "lck": 6,
+     "res": 3,
+     "spd": 4,
+     "def": 4,
+     "str": 4
+    },
+    "40": {
+     "skl": 3,
+     "lck": 6,
+     "res": 3,
+     "spd": 4,
+     "def": 4,
+     "str": 5
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "cavalry",
+     "count": 2,
+     "place": "小隊連動"
+    }
+   ],
+   "ai": "charge",
+   "how_to_beat": "氷か騎馬特効で盾を割る。通路をふさいで足を止める",
+   "known_weakness": "突撃してくるので、待ち伏せで先手を取られやすい",
+   "signal": "同上",
+   "skills": [
+    "paladin_mastery"
+   ],
+   "stats_by_level": {
+    "2": {
+     "str": 9,
+     "mag": 0,
+     "skl": 13,
+     "spd": 15,
+     "lck": 8,
+     "def": 11,
+     "res": 4,
+     "hp": 32
+    },
+    "3": {
+     "str": 9,
+     "mag": 0,
+     "skl": 13,
+     "spd": 15,
+     "lck": 8,
+     "def": 11,
+     "res": 5,
+     "hp": 32
+    },
+    "4": {
+     "str": 10,
+     "mag": 0,
+     "skl": 14,
+     "spd": 16,
+     "lck": 9,
+     "def": 12,
+     "res": 5,
+     "hp": 32
+    },
+    "5": {
+     "str": 10,
+     "mag": 0,
+     "skl": 14,
+     "spd": 16,
+     "lck": 9,
+     "def": 12,
+     "res": 5,
+     "hp": 32
+    },
+    "6": {
+     "str": 11,
+     "mag": 1,
+     "skl": 15,
+     "spd": 17,
+     "lck": 9,
+     "def": 13,
+     "res": 6,
+     "hp": 32
+    },
+    "7": {
+     "str": 11,
+     "mag": 1,
+     "skl": 15,
+     "spd": 17,
+     "lck": 9,
+     "def": 13,
+     "res": 6,
+     "hp": 32
+    },
+    "8": {
+     "str": 12,
+     "mag": 1,
+     "skl": 16,
+     "spd": 18,
+     "lck": 10,
+     "def": 14,
+     "res": 6,
+     "hp": 32
+    },
+    "9": {
+     "str": 12,
+     "mag": 1,
+     "skl": 16,
+     "spd": 18,
+     "lck": 10,
+     "def": 14,
+     "res": 7,
+     "hp": 32
+    },
+    "10": {
+     "str": 13,
+     "mag": 1,
+     "skl": 17,
+     "spd": 19,
+     "lck": 10,
+     "def": 15,
+     "res": 7,
+     "hp": 33
+    },
+    "11": {
+     "str": 14,
+     "mag": 1,
+     "skl": 18,
+     "spd": 20,
+     "lck": 10,
+     "def": 16,
+     "res": 8,
+     "hp": 33
+    },
+    "12": {
+     "str": 14,
+     "mag": 1,
+     "skl": 18,
+     "spd": 20,
+     "lck": 11,
+     "def": 16,
+     "res": 8,
+     "hp": 33
+    },
+    "13": {
+     "str": 15,
+     "mag": 1,
+     "skl": 19,
+     "spd": 21,
+     "lck": 11,
+     "def": 17,
+     "res": 9,
+     "hp": 34
+    },
+    "14": {
+     "str": 16,
+     "mag": 1,
+     "skl": 19,
+     "spd": 21,
+     "lck": 11,
+     "def": 17,
+     "res": 9,
+     "hp": 56
+    },
+    "15": {
+     "str": 18,
+     "mag": 1,
+     "skl": 20,
+     "spd": 22,
+     "lck": 11,
+     "def": 19,
+     "res": 11,
+     "hp": 58
+    },
+    "16": {
+     "str": 20,
+     "mag": 1,
+     "skl": 21,
+     "spd": 22,
+     "lck": 11,
+     "def": 19,
+     "res": 12,
+     "hp": 61
+    },
+    "17": {
+     "str": 20,
+     "mag": 1,
+     "skl": 22,
+     "spd": 23,
+     "lck": 11,
+     "def": 19,
+     "res": 13,
+     "hp": 63
+    },
+    "18": {
+     "str": 21,
+     "mag": 1,
+     "skl": 22,
+     "spd": 23,
+     "lck": 12,
+     "def": 20,
+     "res": 13,
+     "hp": 65
+    },
+    "19": {
+     "str": 21,
+     "mag": 1,
+     "skl": 23,
+     "spd": 24,
+     "lck": 12,
+     "def": 20,
+     "res": 14,
+     "hp": 66
+    },
+    "20": {
+     "str": 23,
+     "mag": 1,
+     "skl": 24,
+     "spd": 24,
+     "lck": 12,
+     "def": 20,
+     "res": 15,
+     "hp": 67
+    },
+    "21": {
+     "str": 24,
+     "mag": 1,
+     "skl": 25,
+     "spd": 24,
+     "lck": 12,
+     "def": 21,
+     "res": 15,
+     "hp": 67
+    },
+    "22": {
+     "str": 24,
+     "mag": 1,
+     "skl": 25,
+     "spd": 25,
+     "lck": 12,
+     "def": 21,
+     "res": 16,
+     "hp": 67
+    },
+    "23": {
+     "str": 25,
+     "mag": 1,
+     "skl": 26,
+     "spd": 25,
+     "lck": 13,
+     "def": 22,
+     "res": 16,
+     "hp": 68
+    },
+    "24": {
+     "str": 26,
+     "mag": 1,
+     "skl": 26,
+     "spd": 26,
+     "lck": 13,
+     "def": 22,
+     "res": 17,
+     "hp": 68
+    },
+    "25": {
+     "str": 27,
+     "mag": 2,
+     "skl": 27,
+     "spd": 26,
+     "lck": 13,
+     "def": 23,
+     "res": 17,
+     "hp": 68
+    },
+    "26": {
+     "str": 27,
+     "mag": 2,
+     "skl": 27,
+     "spd": 27,
+     "lck": 13,
+     "def": 23,
+     "res": 18,
+     "hp": 69
+    },
+    "27": {
+     "str": 28,
+     "mag": 2,
+     "skl": 28,
+     "spd": 27,
+     "lck": 14,
+     "def": 24,
+     "res": 18,
+     "hp": 69
+    },
+    "28": {
+     "str": 29,
+     "mag": 2,
+     "skl": 28,
+     "spd": 28,
+     "lck": 14,
+     "def": 24,
+     "res": 19,
+     "hp": 69
+    },
+    "29": {
+     "str": 30,
+     "mag": 2,
+     "skl": 29,
+     "spd": 28,
+     "lck": 14,
+     "def": 25,
+     "res": 19,
+     "hp": 69
+    },
+    "30": {
+     "str": 32,
+     "mag": 2,
+     "skl": 30,
+     "spd": 28,
+     "lck": 15,
+     "def": 27,
+     "res": 20,
+     "hp": 69
+    },
+    "31": {
+     "str": 33,
+     "mag": 2,
+     "skl": 31,
+     "spd": 28,
+     "lck": 15,
+     "def": 27,
+     "res": 20,
+     "hp": 86
+    },
+    "32": {
+     "str": 33,
+     "mag": 2,
+     "skl": 32,
+     "spd": 29,
+     "lck": 16,
+     "def": 27,
+     "res": 20,
+     "hp": 91
+    },
+    "33": {
+     "str": 33,
+     "mag": 2,
+     "skl": 34,
+     "spd": 29,
+     "lck": 16,
+     "def": 28,
+     "res": 21,
+     "hp": 95
+    },
+    "34": {
+     "str": 34,
+     "mag": 2,
+     "skl": 35,
+     "spd": 30,
+     "lck": 17,
+     "def": 28,
+     "res": 21,
+     "hp": 96
+    },
+    "35": {
+     "str": 35,
+     "mag": 2,
+     "skl": 36,
+     "spd": 30,
+     "lck": 17,
+     "def": 28,
+     "res": 21,
+     "hp": 97
+    },
+    "36": {
+     "str": 36,
+     "mag": 2,
+     "skl": 37,
+     "spd": 31,
+     "lck": 17,
+     "def": 28,
+     "res": 21,
+     "hp": 98
+    },
+    "37": {
+     "str": 37,
+     "mag": 2,
+     "skl": 37,
+     "spd": 31,
+     "lck": 17,
+     "def": 29,
+     "res": 21,
+     "hp": 99
+    },
+    "38": {
+     "str": 38,
+     "mag": 2,
+     "skl": 38,
+     "spd": 32,
+     "lck": 18,
+     "def": 29,
+     "res": 22,
+     "hp": 101
+    },
+    "39": {
+     "str": 38,
+     "mag": 2,
+     "skl": 38,
+     "spd": 32,
+     "lck": 18,
+     "def": 30,
+     "res": 22,
+     "hp": 103
+    },
+    "40": {
+     "str": 39,
+     "mag": 2,
+     "skl": 39,
+     "spd": 33,
+     "lck": 18,
+     "def": 30,
+     "res": 22,
+     "hp": 105
+    }
+   }
+  },
+  "chapter_mage": {
+   "name": "章ボス・魔道士",
+   "kind": "chapter",
+   "base_template": "mage",
+   "class_by_tier": {
+    "1": "mage",
+    "2": "sage",
+    "3": "great_sage"
+   },
+   "weapon_family": "fire",
+   "weapon_by_tier": {
+    "1": "fire_tome",
+    "2": "blaze_tome",
+    "3": "volganon"
+   },
+   "shields": 4,
+   "weaknesses": [
+    "gauntlet",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 3,
+     "lck": 6,
+     "res": 2,
+     "spd": -3,
+     "mag": -2
+    },
+    "24": {
+     "skl": 3,
+     "lck": 6,
+     "res": 2,
+     "spd": -3,
+     "mag": -2
+    },
+    "28": {
+     "skl": 3,
+     "lck": 6,
+     "res": 2,
+     "spd": -3,
+     "mag": -1
+    },
+    "30": {
+     "skl": 3,
+     "lck": 6,
+     "res": 2,
+     "spd": -3,
+     "mag": -4
+    },
+    "33": {
+     "skl": 3,
+     "lck": 6,
+     "res": 2,
+     "spd": -3,
+     "mag": -3
+    },
+    "36": {
+     "skl": 3,
+     "lck": 6,
+     "res": 2,
+     "spd": -3
+    },
+    "40": {
+     "skl": 3,
+     "lck": 6,
+     "res": 2,
+     "spd": -3,
+     "mag": 2
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "armor",
+     "count": 1,
+     "place": "前をふさぐ"
+    },
+    {
+     "template": "mage",
+     "count": 1,
+     "place": "隣"
+    }
+   ],
+   "ai": "range_trigger",
+   "how_to_beat": "格闘か、相性の良い魔法で盾を割る。物理に弱い",
+   "known_weakness": "護衛の重装を抜かれると一気に崩れる",
+   "signal": "同上",
+   "skills": [
+    "sage_mastery"
+   ],
+   "stats_by_level": {
+    "2": {
+     "str": 2,
+     "mag": 7,
+     "skl": 13,
+     "spd": 8,
+     "lck": 8,
+     "def": 3,
+     "res": 8,
+     "hp": 77
+    },
+    "3": {
+     "str": 2,
+     "mag": 7,
+     "skl": 13,
+     "spd": 8,
+     "lck": 8,
+     "def": 3,
+     "res": 8,
+     "hp": 77
+    },
+    "4": {
+     "str": 2,
+     "mag": 8,
+     "skl": 14,
+     "spd": 9,
+     "lck": 9,
+     "def": 4,
+     "res": 9,
+     "hp": 77
+    },
+    "5": {
+     "str": 2,
+     "mag": 9,
+     "skl": 15,
+     "spd": 10,
+     "lck": 9,
+     "def": 4,
+     "res": 9,
+     "hp": 77
+    },
+    "6": {
+     "str": 3,
+     "mag": 9,
+     "skl": 15,
+     "spd": 10,
+     "lck": 9,
+     "def": 4,
+     "res": 10,
+     "hp": 77
+    },
+    "7": {
+     "str": 3,
+     "mag": 10,
+     "skl": 16,
+     "spd": 11,
+     "lck": 9,
+     "def": 4,
+     "res": 10,
+     "hp": 78
+    },
+    "8": {
+     "str": 3,
+     "mag": 11,
+     "skl": 17,
+     "spd": 12,
+     "lck": 10,
+     "def": 5,
+     "res": 11,
+     "hp": 78
+    },
+    "9": {
+     "str": 3,
+     "mag": 11,
+     "skl": 17,
+     "spd": 12,
+     "lck": 10,
+     "def": 5,
+     "res": 11,
+     "hp": 78
+    },
+    "10": {
+     "str": 3,
+     "mag": 12,
+     "skl": 18,
+     "spd": 13,
+     "lck": 10,
+     "def": 5,
+     "res": 12,
+     "hp": 82
+    },
+    "11": {
+     "str": 3,
+     "mag": 12,
+     "skl": 19,
+     "spd": 14,
+     "lck": 10,
+     "def": 5,
+     "res": 13,
+     "hp": 83
+    },
+    "12": {
+     "str": 3,
+     "mag": 12,
+     "skl": 21,
+     "spd": 15,
+     "lck": 11,
+     "def": 6,
+     "res": 14,
+     "hp": 84
+    },
+    "13": {
+     "str": 3,
+     "mag": 12,
+     "skl": 22,
+     "spd": 15,
+     "lck": 11,
+     "def": 6,
+     "res": 14,
+     "hp": 88
+    },
+    "14": {
+     "str": 3,
+     "mag": 12,
+     "skl": 23,
+     "spd": 16,
+     "lck": 11,
+     "def": 6,
+     "res": 15,
+     "hp": 102
+    },
+    "15": {
+     "str": 3,
+     "mag": 12,
+     "skl": 27,
+     "spd": 18,
+     "lck": 12,
+     "def": 6,
+     "res": 17,
+     "hp": 113
+    },
+    "16": {
+     "str": 3,
+     "mag": 13,
+     "skl": 28,
+     "spd": 19,
+     "lck": 12,
+     "def": 6,
+     "res": 18,
+     "hp": 123
+    },
+    "17": {
+     "str": 3,
+     "mag": 14,
+     "skl": 29,
+     "spd": 20,
+     "lck": 12,
+     "def": 6,
+     "res": 19,
+     "hp": 134
+    },
+    "18": {
+     "str": 3,
+     "mag": 14,
+     "skl": 29,
+     "spd": 20,
+     "lck": 12,
+     "def": 6,
+     "res": 20,
+     "hp": 144
+    },
+    "19": {
+     "str": 3,
+     "mag": 15,
+     "skl": 30,
+     "spd": 21,
+     "lck": 12,
+     "def": 6,
+     "res": 21,
+     "hp": 147
+    },
+    "20": {
+     "str": 3,
+     "mag": 16,
+     "skl": 31,
+     "spd": 22,
+     "lck": 12,
+     "def": 6,
+     "res": 22,
+     "hp": 149
+    },
+    "21": {
+     "str": 3,
+     "mag": 17,
+     "skl": 31,
+     "spd": 22,
+     "lck": 12,
+     "def": 7,
+     "res": 23,
+     "hp": 151
+    },
+    "22": {
+     "str": 3,
+     "mag": 17,
+     "skl": 31,
+     "spd": 22,
+     "lck": 12,
+     "def": 7,
+     "res": 23,
+     "hp": 152
+    },
+    "23": {
+     "str": 3,
+     "mag": 18,
+     "skl": 31,
+     "spd": 22,
+     "lck": 13,
+     "def": 8,
+     "res": 24,
+     "hp": 156
+    },
+    "24": {
+     "str": 3,
+     "mag": 18,
+     "skl": 31,
+     "spd": 22,
+     "lck": 13,
+     "def": 8,
+     "res": 25,
+     "hp": 159
+    },
+    "25": {
+     "str": 4,
+     "mag": 19,
+     "skl": 31,
+     "spd": 22,
+     "lck": 13,
+     "def": 9,
+     "res": 25,
+     "hp": 161
+    },
+    "26": {
+     "str": 4,
+     "mag": 20,
+     "skl": 31,
+     "spd": 22,
+     "lck": 13,
+     "def": 9,
+     "res": 26,
+     "hp": 162
+    },
+    "27": {
+     "str": 4,
+     "mag": 21,
+     "skl": 31,
+     "spd": 22,
+     "lck": 14,
+     "def": 10,
+     "res": 27,
+     "hp": 163
+    },
+    "28": {
+     "str": 4,
+     "mag": 21,
+     "skl": 31,
+     "spd": 22,
+     "lck": 14,
+     "def": 10,
+     "res": 27,
+     "hp": 165
+    },
+    "29": {
+     "str": 4,
+     "mag": 21,
+     "skl": 31,
+     "spd": 22,
+     "lck": 14,
+     "def": 11,
+     "res": 28,
+     "hp": 165
+    },
+    "30": {
+     "str": 4,
+     "mag": 23,
+     "skl": 32,
+     "spd": 22,
+     "lck": 15,
+     "def": 13,
+     "res": 30,
+     "hp": 165
+    },
+    "31": {
+     "str": 4,
+     "mag": 24,
+     "skl": 32,
+     "spd": 22,
+     "lck": 15,
+     "def": 13,
+     "res": 31,
+     "hp": 180
+    },
+    "32": {
+     "str": 4,
+     "mag": 25,
+     "skl": 32,
+     "spd": 22,
+     "lck": 16,
+     "def": 14,
+     "res": 31,
+     "hp": 189
+    },
+    "33": {
+     "str": 5,
+     "mag": 26,
+     "skl": 32,
+     "spd": 22,
+     "lck": 16,
+     "def": 14,
+     "res": 32,
+     "hp": 198
+    },
+    "34": {
+     "str": 5,
+     "mag": 27,
+     "skl": 32,
+     "spd": 22,
+     "lck": 17,
+     "def": 15,
+     "res": 32,
+     "hp": 198
+    },
+    "35": {
+     "str": 5,
+     "mag": 29,
+     "skl": 32,
+     "spd": 22,
+     "lck": 17,
+     "def": 15,
+     "res": 33,
+     "hp": 200
+    },
+    "36": {
+     "str": 5,
+     "mag": 31,
+     "skl": 33,
+     "spd": 22,
+     "lck": 17,
+     "def": 15,
+     "res": 34,
+     "hp": 201
+    },
+    "37": {
+     "str": 5,
+     "mag": 33,
+     "skl": 33,
+     "spd": 23,
+     "lck": 18,
+     "def": 15,
+     "res": 34,
+     "hp": 206
+    },
+    "38": {
+     "str": 6,
+     "mag": 33,
+     "skl": 34,
+     "spd": 23,
+     "lck": 18,
+     "def": 16,
+     "res": 35,
+     "hp": 209
+    },
+    "39": {
+     "str": 6,
+     "mag": 35,
+     "skl": 34,
+     "spd": 24,
+     "lck": 19,
+     "def": 16,
+     "res": 35,
+     "hp": 211
+    },
+    "40": {
+     "str": 6,
+     "mag": 36,
+     "skl": 35,
+     "spd": 24,
+     "lck": 19,
+     "def": 16,
+     "res": 36,
+     "hp": 214
+    }
+   }
+  },
+  "chapter_flier": {
+   "name": "章ボス・飛行",
+   "kind": "chapter",
+   "base_template": "dragon",
+   "class_by_tier": {
+    "1": "dragon_knight",
+    "2": "dragon_master",
+    "3": "divine_dragon_knight"
+   },
+   "weapon_family": "lance",
+   "weapon_by_tier": {
+    "1": "iron_lance",
+    "2": "steel_lance",
+    "3": "silver_lance"
+   },
+   "shields": 4,
+   "weaknesses": [
+    "thunder",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 6,
+     "lck": 6,
+     "res": 3,
+     "spd": 1,
+     "def": -1,
+     "str": 1
+    },
+    "14": {
+     "skl": 6,
+     "lck": 6,
+     "res": 3,
+     "spd": 1,
+     "def": -1,
+     "str": 2
+    },
+    "24": {
+     "skl": 6,
+     "lck": 6,
+     "res": 3,
+     "spd": 1,
+     "def": -1,
+     "str": 2
+    },
+    "29": {
+     "skl": 6,
+     "lck": 6,
+     "res": 3,
+     "spd": 1,
+     "def": -1,
+     "str": 4
+    },
+    "40": {
+     "skl": 6,
+     "lck": 6,
+     "res": 3,
+     "spd": 1,
+     "def": -1,
+     "str": 5
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "dragon",
+     "count": 1,
+     "place": "小隊連動"
+    },
+    {
+     "template": "pegasus",
+     "count": 1,
+     "place": "小隊連動"
+    }
+   ],
+   "ai": "charge",
+   "how_to_beat": "弓・風・雷で盾を割る。弓の×3は全部割った後だけ",
+   "known_weakness": "弓が3人以上いる編成には早く倒される",
+   "signal": "同上",
+   "skills": [
+    "dragon_master_mastery"
+   ],
+   "stats_by_level": {
+    "2": {
+     "str": 11,
+     "mag": 0,
+     "skl": 13,
+     "spd": 9,
+     "lck": 7,
+     "def": 7,
+     "res": 4,
+     "hp": 42
+    },
+    "3": {
+     "str": 11,
+     "mag": 0,
+     "skl": 14,
+     "spd": 10,
+     "lck": 7,
+     "def": 7,
+     "res": 4,
+     "hp": 42
+    },
+    "4": {
+     "str": 12,
+     "mag": 0,
+     "skl": 14,
+     "spd": 10,
+     "lck": 7,
+     "def": 8,
+     "res": 5,
+     "hp": 42
+    },
+    "5": {
+     "str": 13,
+     "mag": 0,
+     "skl": 14,
+     "spd": 10,
+     "lck": 7,
+     "def": 9,
+     "res": 5,
+     "hp": 42
+    },
+    "6": {
+     "str": 13,
+     "mag": 1,
+     "skl": 15,
+     "spd": 11,
+     "lck": 8,
+     "def": 9,
+     "res": 5,
+     "hp": 42
+    },
+    "7": {
+     "str": 14,
+     "mag": 1,
+     "skl": 15,
+     "spd": 11,
+     "lck": 8,
+     "def": 10,
+     "res": 5,
+     "hp": 45
+    },
+    "8": {
+     "str": 16,
+     "mag": 1,
+     "skl": 15,
+     "spd": 11,
+     "lck": 8,
+     "def": 11,
+     "res": 6,
+     "hp": 45
+    },
+    "9": {
+     "str": 16,
+     "mag": 1,
+     "skl": 16,
+     "spd": 12,
+     "lck": 8,
+     "def": 11,
+     "res": 6,
+     "hp": 45
+    },
+    "10": {
+     "str": 17,
+     "mag": 1,
+     "skl": 16,
+     "spd": 12,
+     "lck": 8,
+     "def": 12,
+     "res": 6,
+     "hp": 45
+    },
+    "11": {
+     "str": 18,
+     "mag": 1,
+     "skl": 17,
+     "spd": 13,
+     "lck": 8,
+     "def": 13,
+     "res": 6,
+     "hp": 45
+    },
+    "12": {
+     "str": 18,
+     "mag": 2,
+     "skl": 17,
+     "spd": 13,
+     "lck": 9,
+     "def": 14,
+     "res": 7,
+     "hp": 45
+    },
+    "13": {
+     "str": 19,
+     "mag": 2,
+     "skl": 18,
+     "spd": 14,
+     "lck": 9,
+     "def": 14,
+     "res": 7,
+     "hp": 49
+    },
+    "14": {
+     "str": 19,
+     "mag": 2,
+     "skl": 18,
+     "spd": 14,
+     "lck": 9,
+     "def": 15,
+     "res": 7,
+     "hp": 68
+    },
+    "15": {
+     "str": 21,
+     "mag": 2,
+     "skl": 20,
+     "spd": 15,
+     "lck": 9,
+     "def": 17,
+     "res": 8,
+     "hp": 76
+    },
+    "16": {
+     "str": 22,
+     "mag": 2,
+     "skl": 21,
+     "spd": 15,
+     "lck": 9,
+     "def": 17,
+     "res": 8,
+     "hp": 84
+    },
+    "17": {
+     "str": 23,
+     "mag": 2,
+     "skl": 22,
+     "spd": 16,
+     "lck": 9,
+     "def": 18,
+     "res": 9,
+     "hp": 91
+    },
+    "18": {
+     "str": 23,
+     "mag": 2,
+     "skl": 22,
+     "spd": 16,
+     "lck": 10,
+     "def": 18,
+     "res": 9,
+     "hp": 99
+    },
+    "19": {
+     "str": 24,
+     "mag": 2,
+     "skl": 23,
+     "spd": 17,
+     "lck": 10,
+     "def": 19,
+     "res": 10,
+     "hp": 99
+    },
+    "20": {
+     "str": 25,
+     "mag": 2,
+     "skl": 24,
+     "spd": 17,
+     "lck": 10,
+     "def": 19,
+     "res": 10,
+     "hp": 99
+    },
+    "21": {
+     "str": 26,
+     "mag": 2,
+     "skl": 25,
+     "spd": 17,
+     "lck": 10,
+     "def": 20,
+     "res": 10,
+     "hp": 99
+    },
+    "22": {
+     "str": 26,
+     "mag": 2,
+     "skl": 25,
+     "spd": 18,
+     "lck": 11,
+     "def": 20,
+     "res": 11,
+     "hp": 101
+    },
+    "23": {
+     "str": 27,
+     "mag": 2,
+     "skl": 26,
+     "spd": 18,
+     "lck": 11,
+     "def": 21,
+     "res": 11,
+     "hp": 101
+    },
+    "24": {
+     "str": 28,
+     "mag": 2,
+     "skl": 26,
+     "spd": 18,
+     "lck": 11,
+     "def": 21,
+     "res": 11,
+     "hp": 101
+    },
+    "25": {
+     "str": 28,
+     "mag": 3,
+     "skl": 27,
+     "spd": 19,
+     "lck": 12,
+     "def": 22,
+     "res": 12,
+     "hp": 101
+    },
+    "26": {
+     "str": 30,
+     "mag": 3,
+     "skl": 27,
+     "spd": 19,
+     "lck": 12,
+     "def": 22,
+     "res": 12,
+     "hp": 101
+    },
+    "27": {
+     "str": 31,
+     "mag": 3,
+     "skl": 28,
+     "spd": 19,
+     "lck": 12,
+     "def": 23,
+     "res": 12,
+     "hp": 101
+    },
+    "28": {
+     "str": 32,
+     "mag": 3,
+     "skl": 28,
+     "spd": 20,
+     "lck": 13,
+     "def": 23,
+     "res": 13,
+     "hp": 101
+    },
+    "29": {
+     "str": 33,
+     "mag": 3,
+     "skl": 29,
+     "spd": 20,
+     "lck": 13,
+     "def": 24,
+     "res": 13,
+     "hp": 101
+    },
+    "30": {
+     "str": 34,
+     "mag": 3,
+     "skl": 29,
+     "spd": 21,
+     "lck": 14,
+     "def": 27,
+     "res": 14,
+     "hp": 101
+    },
+    "31": {
+     "str": 35,
+     "mag": 3,
+     "skl": 30,
+     "spd": 21,
+     "lck": 14,
+     "def": 27,
+     "res": 14,
+     "hp": 111
+    },
+    "32": {
+     "str": 36,
+     "mag": 3,
+     "skl": 30,
+     "spd": 22,
+     "lck": 14,
+     "def": 28,
+     "res": 14,
+     "hp": 129
+    },
+    "33": {
+     "str": 36,
+     "mag": 4,
+     "skl": 31,
+     "spd": 22,
+     "lck": 15,
+     "def": 28,
+     "res": 14,
+     "hp": 147
+    },
+    "34": {
+     "str": 37,
+     "mag": 4,
+     "skl": 31,
+     "spd": 23,
+     "lck": 15,
+     "def": 29,
+     "res": 14,
+     "hp": 166
+    },
+    "35": {
+     "str": 39,
+     "mag": 4,
+     "skl": 32,
+     "spd": 23,
+     "lck": 15,
+     "def": 29,
+     "res": 14,
+     "hp": 167
+    },
+    "36": {
+     "str": 40,
+     "mag": 4,
+     "skl": 32,
+     "spd": 23,
+     "lck": 15,
+     "def": 29,
+     "res": 14,
+     "hp": 167
+    },
+    "37": {
+     "str": 40,
+     "mag": 4,
+     "skl": 33,
+     "spd": 24,
+     "lck": 15,
+     "def": 30,
+     "res": 14,
+     "hp": 167
+    },
+    "38": {
+     "str": 41,
+     "mag": 5,
+     "skl": 33,
+     "spd": 24,
+     "lck": 16,
+     "def": 30,
+     "res": 15,
+     "hp": 167
+    },
+    "39": {
+     "str": 41,
+     "mag": 5,
+     "skl": 34,
+     "spd": 25,
+     "lck": 16,
+     "def": 31,
+     "res": 15,
+     "hp": 167
+    },
+    "40": {
+     "str": 42,
+     "mag": 5,
+     "skl": 34,
+     "spd": 25,
+     "lck": 16,
+     "def": 31,
+     "res": 15,
+     "hp": 176
+    }
+   }
+  },
+  "grand_general": {
+   "name": "大ボス・将",
+   "kind": "grand",
+   "base_template": "armor",
+   "class_by_tier": {
+    "1": "armor_knight",
+    "2": "general",
+    "3": "marshal"
+   },
+   "weapon_family": "lance",
+   "weapon_by_tier": {
+    "1": "iron_lance",
+    "2": "steel_lance",
+    "3": "silver_lance"
+   },
+   "shields": 5,
+   "weaknesses": [
+    "fire",
+    "thunder",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 7,
+     "spd": 2,
+     "lck": 8,
+     "res": 4,
+     "def": -4,
+     "str": 3
+    },
+    "28": {
+     "skl": 7,
+     "spd": 2,
+     "lck": 8,
+     "res": 4,
+     "def": -4,
+     "str": 4
+    },
+    "33": {
+     "skl": 7,
+     "spd": 2,
+     "lck": 8,
+     "res": 4,
+     "def": -4,
+     "str": 7
+    },
+    "40": {
+     "skl": 7,
+     "spd": 2,
+     "lck": 8,
+     "res": 4,
+     "def": -4,
+     "str": 9
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "armor",
+     "count": 2,
+     "place": "左右に隣接"
+    },
+    {
+     "template": "mage",
+     "count": 2,
+     "place": "後ろ"
+    }
+   ],
+   "ai": "guard_hold",
+   "how_to_beat": "2ターンかける。1ターン目に盾を減らし、2ターン目に割って倒す",
+   "known_weakness": "減った盾は戻らない決まりなので、毎ターン1枚ずつ削る遅い戦い方でも崩せる",
+   "signal": "盾5枚。奥義の攻撃範囲を1ターン前に表示",
+   "skills": [
+    "marshal_mastery"
+   ],
+   "stats_by_level": {
+    "2": {
+     "str": 12,
+     "mag": 0,
+     "skl": 14,
+     "spd": 7,
+     "lck": 9,
+     "def": 8,
+     "res": 5,
+     "hp": 69
+    },
+    "3": {
+     "str": 12,
+     "mag": 0,
+     "skl": 15,
+     "spd": 8,
+     "lck": 9,
+     "def": 8,
+     "res": 5,
+     "hp": 69
+    },
+    "4": {
+     "str": 13,
+     "mag": 0,
+     "skl": 15,
+     "spd": 8,
+     "lck": 9,
+     "def": 9,
+     "res": 6,
+     "hp": 69
+    },
+    "5": {
+     "str": 13,
+     "mag": 0,
+     "skl": 15,
+     "spd": 8,
+     "lck": 9,
+     "def": 9,
+     "res": 6,
+     "hp": 69
+    },
+    "6": {
+     "str": 14,
+     "mag": 1,
+     "skl": 16,
+     "spd": 9,
+     "lck": 10,
+     "def": 10,
+     "res": 6,
+     "hp": 69
+    },
+    "7": {
+     "str": 14,
+     "mag": 1,
+     "skl": 16,
+     "spd": 9,
+     "lck": 10,
+     "def": 10,
+     "res": 6,
+     "hp": 69
+    },
+    "8": {
+     "str": 15,
+     "mag": 1,
+     "skl": 16,
+     "spd": 9,
+     "lck": 10,
+     "def": 11,
+     "res": 7,
+     "hp": 69
+    },
+    "9": {
+     "str": 15,
+     "mag": 1,
+     "skl": 17,
+     "spd": 10,
+     "lck": 10,
+     "def": 11,
+     "res": 7,
+     "hp": 69
+    },
+    "10": {
+     "str": 16,
+     "mag": 1,
+     "skl": 17,
+     "spd": 10,
+     "lck": 10,
+     "def": 12,
+     "res": 7,
+     "hp": 69
+    },
+    "11": {
+     "str": 17,
+     "mag": 1,
+     "skl": 18,
+     "spd": 11,
+     "lck": 10,
+     "def": 13,
+     "res": 7,
+     "hp": 69
+    },
+    "12": {
+     "str": 18,
+     "mag": 1,
+     "skl": 18,
+     "spd": 11,
+     "lck": 11,
+     "def": 13,
+     "res": 8,
+     "hp": 69
+    },
+    "13": {
+     "str": 18,
+     "mag": 1,
+     "skl": 19,
+     "spd": 12,
+     "lck": 11,
+     "def": 14,
+     "res": 8,
+     "hp": 72
+    },
+    "14": {
+     "str": 19,
+     "mag": 1,
+     "skl": 19,
+     "spd": 12,
+     "lck": 11,
+     "def": 14,
+     "res": 8,
+     "hp": 104
+    },
+    "15": {
+     "str": 22,
+     "mag": 1,
+     "skl": 20,
+     "spd": 13,
+     "lck": 12,
+     "def": 15,
+     "res": 9,
+     "hp": 115
+    },
+    "16": {
+     "str": 23,
+     "mag": 1,
+     "skl": 20,
+     "spd": 13,
+     "lck": 12,
+     "def": 16,
+     "res": 9,
+     "hp": 126
+    },
+    "17": {
+     "str": 24,
+     "mag": 1,
+     "skl": 21,
+     "spd": 14,
+     "lck": 12,
+     "def": 16,
+     "res": 10,
+     "hp": 136
+    },
+    "18": {
+     "str": 24,
+     "mag": 1,
+     "skl": 21,
+     "spd": 14,
+     "lck": 12,
+     "def": 17,
+     "res": 10,
+     "hp": 147
+    },
+    "19": {
+     "str": 25,
+     "mag": 1,
+     "skl": 22,
+     "spd": 15,
+     "lck": 12,
+     "def": 17,
+     "res": 11,
+     "hp": 151
+    },
+    "20": {
+     "str": 26,
+     "mag": 1,
+     "skl": 22,
+     "spd": 15,
+     "lck": 12,
+     "def": 18,
+     "res": 11,
+     "hp": 152
+    },
+    "21": {
+     "str": 27,
+     "mag": 1,
+     "skl": 23,
+     "spd": 15,
+     "lck": 12,
+     "def": 19,
+     "res": 12,
+     "hp": 153
+    },
+    "22": {
+     "str": 27,
+     "mag": 1,
+     "skl": 23,
+     "spd": 15,
+     "lck": 12,
+     "def": 20,
+     "res": 12,
+     "hp": 155
+    },
+    "23": {
+     "str": 28,
+     "mag": 2,
+     "skl": 24,
+     "spd": 15,
+     "lck": 13,
+     "def": 21,
+     "res": 13,
+     "hp": 156
+    },
+    "24": {
+     "str": 28,
+     "mag": 2,
+     "skl": 25,
+     "spd": 15,
+     "lck": 13,
+     "def": 22,
+     "res": 13,
+     "hp": 156
+    },
+    "25": {
+     "str": 29,
+     "mag": 2,
+     "skl": 25,
+     "spd": 15,
+     "lck": 13,
+     "def": 23,
+     "res": 14,
+     "hp": 157
+    },
+    "26": {
+     "str": 29,
+     "mag": 2,
+     "skl": 26,
+     "spd": 15,
+     "lck": 13,
+     "def": 24,
+     "res": 14,
+     "hp": 174
+    },
+    "27": {
+     "str": 30,
+     "mag": 3,
+     "skl": 27,
+     "spd": 15,
+     "lck": 14,
+     "def": 25,
+     "res": 15,
+     "hp": 191
+    },
+    "28": {
+     "str": 30,
+     "mag": 3,
+     "skl": 27,
+     "spd": 15,
+     "lck": 14,
+     "def": 26,
+     "res": 15,
+     "hp": 191
+    },
+    "29": {
+     "str": 32,
+     "mag": 3,
+     "skl": 28,
+     "spd": 15,
+     "lck": 14,
+     "def": 27,
+     "res": 16,
+     "hp": 191
+    },
+    "30": {
+     "str": 34,
+     "mag": 4,
+     "skl": 30,
+     "spd": 15,
+     "lck": 15,
+     "def": 30,
+     "res": 18,
+     "hp": 191
+    },
+    "31": {
+     "str": 36,
+     "mag": 4,
+     "skl": 31,
+     "spd": 15,
+     "lck": 15,
+     "def": 31,
+     "res": 19,
+     "hp": 191
+    },
+    "32": {
+     "str": 36,
+     "mag": 4,
+     "skl": 31,
+     "spd": 15,
+     "lck": 15,
+     "def": 33,
+     "res": 19,
+     "hp": 202
+    },
+    "33": {
+     "str": 38,
+     "mag": 4,
+     "skl": 32,
+     "spd": 15,
+     "lck": 16,
+     "def": 34,
+     "res": 20,
+     "hp": 213
+    },
+    "34": {
+     "str": 38,
+     "mag": 4,
+     "skl": 32,
+     "spd": 15,
+     "lck": 16,
+     "def": 36,
+     "res": 20,
+     "hp": 214
+    },
+    "35": {
+     "str": 40,
+     "mag": 4,
+     "skl": 33,
+     "spd": 15,
+     "lck": 16,
+     "def": 37,
+     "res": 21,
+     "hp": 214
+    },
+    "36": {
+     "str": 40,
+     "mag": 4,
+     "skl": 34,
+     "spd": 15,
+     "lck": 16,
+     "def": 37,
+     "res": 22,
+     "hp": 214
+    },
+    "37": {
+     "str": 41,
+     "mag": 4,
+     "skl": 34,
+     "spd": 15,
+     "lck": 16,
+     "def": 38,
+     "res": 22,
+     "hp": 220
+    },
+    "38": {
+     "str": 41,
+     "mag": 4,
+     "skl": 35,
+     "spd": 16,
+     "lck": 17,
+     "def": 38,
+     "res": 23,
+     "hp": 224
+    },
+    "39": {
+     "str": 43,
+     "mag": 4,
+     "skl": 35,
+     "spd": 16,
+     "lck": 17,
+     "def": 39,
+     "res": 23,
+     "hp": 228
+    },
+    "40": {
+     "str": 43,
+     "mag": 4,
+     "skl": 36,
+     "spd": 16,
+     "lck": 17,
+     "def": 39,
+     "res": 24,
+     "hp": 230
+    }
+   }
+  },
+  "grand_sovereign": {
+   "name": "大ボス・剣の達人",
+   "kind": "grand",
+   "base_template": "sword",
+   "class_by_tier": {
+    "1": "mercenary",
+    "2": "hero",
+    "3": "champion"
+   },
+   "weapon_family": "sword",
+   "weapon_by_tier": {
+    "1": "iron_sword",
+    "2": "steel_sword",
+    "3": "silver_sword"
+   },
+   "shields": 5,
+   "weaknesses": [
+    "thunder",
+    "ice",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 4,
+     "spd": 3,
+     "lck": 8,
+     "res": 4,
+     "str": 1
+    },
+    "14": {
+     "skl": 4,
+     "spd": 3,
+     "lck": 8,
+     "res": 4,
+     "str": 1
+    },
+    "18": {
+     "skl": 4,
+     "spd": 3,
+     "lck": 8,
+     "res": 4,
+     "str": -2
+    },
+    "40": {
+     "skl": 4,
+     "spd": 3,
+     "lck": 8,
+     "res": 4,
+     "str": -2
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "template": "sword",
+     "count": 2,
+     "place": "隣接"
+    },
+    {
+     "template": "staff",
+     "count": 1,
+     "place": "後ろ"
+    }
+   ],
+   "ai": "squad_linked",
+   "how_to_beat": "雷・氷・戦技で盾を割る。2ターン前提",
+   "known_weakness": "重装の壁に弱い",
+   "signal": "同上",
+   "skills": [
+    "champion_mastery"
+   ],
+   "stats_by_level": {
+    "2": {
+     "str": 10,
+     "mag": 0,
+     "skl": 14,
+     "spd": 14,
+     "lck": 10,
+     "def": 7,
+     "res": 6,
+     "hp": 54
+    },
+    "3": {
+     "str": 10,
+     "mag": 0,
+     "skl": 15,
+     "spd": 14,
+     "lck": 10,
+     "def": 7,
+     "res": 6,
+     "hp": 54
+    },
+    "4": {
+     "str": 11,
+     "mag": 0,
+     "skl": 15,
+     "spd": 15,
+     "lck": 11,
+     "def": 8,
+     "res": 7,
+     "hp": 54
+    },
+    "5": {
+     "str": 11,
+     "mag": 0,
+     "skl": 16,
+     "spd": 15,
+     "lck": 11,
+     "def": 9,
+     "res": 7,
+     "hp": 54
+    },
+    "6": {
+     "str": 12,
+     "mag": 1,
+     "skl": 17,
+     "spd": 16,
+     "lck": 11,
+     "def": 9,
+     "res": 7,
+     "hp": 54
+    },
+    "7": {
+     "str": 12,
+     "mag": 1,
+     "skl": 18,
+     "spd": 16,
+     "lck": 11,
+     "def": 10,
+     "res": 7,
+     "hp": 54
+    },
+    "8": {
+     "str": 13,
+     "mag": 1,
+     "skl": 18,
+     "spd": 17,
+     "lck": 12,
+     "def": 11,
+     "res": 8,
+     "hp": 54
+    },
+    "9": {
+     "str": 13,
+     "mag": 1,
+     "skl": 19,
+     "spd": 17,
+     "lck": 12,
+     "def": 11,
+     "res": 8,
+     "hp": 54
+    },
+    "10": {
+     "str": 14,
+     "mag": 1,
+     "skl": 20,
+     "spd": 18,
+     "lck": 12,
+     "def": 12,
+     "res": 8,
+     "hp": 54
+    },
+    "11": {
+     "str": 15,
+     "mag": 1,
+     "skl": 21,
+     "spd": 19,
+     "lck": 12,
+     "def": 13,
+     "res": 8,
+     "hp": 54
+    },
+    "12": {
+     "str": 15,
+     "mag": 1,
+     "skl": 21,
+     "spd": 19,
+     "lck": 12,
+     "def": 13,
+     "res": 9,
+     "hp": 54
+    },
+    "13": {
+     "str": 16,
+     "mag": 1,
+     "skl": 22,
+     "spd": 20,
+     "lck": 12,
+     "def": 14,
+     "res": 9,
+     "hp": 56
+    },
+    "14": {
+     "str": 16,
+     "mag": 1,
+     "skl": 22,
+     "spd": 20,
+     "lck": 12,
+     "def": 14,
+     "res": 9,
+     "hp": 85
+    },
+    "15": {
+     "str": 18,
+     "mag": 1,
+     "skl": 23,
+     "spd": 22,
+     "lck": 12,
+     "def": 15,
+     "res": 10,
+     "hp": 90
+    },
+    "16": {
+     "str": 19,
+     "mag": 1,
+     "skl": 24,
+     "spd": 22,
+     "lck": 12,
+     "def": 15,
+     "res": 11,
+     "hp": 94
+    },
+    "17": {
+     "str": 19,
+     "mag": 1,
+     "skl": 24,
+     "spd": 23,
+     "lck": 12,
+     "def": 15,
+     "res": 12,
+     "hp": 99
+    },
+    "18": {
+     "str": 18,
+     "mag": 1,
+     "skl": 25,
+     "spd": 23,
+     "lck": 13,
+     "def": 16,
+     "res": 12,
+     "hp": 103
+    },
+    "19": {
+     "str": 19,
+     "mag": 1,
+     "skl": 25,
+     "spd": 24,
+     "lck": 13,
+     "def": 16,
+     "res": 13,
+     "hp": 103
+    },
+    "20": {
+     "str": 20,
+     "mag": 1,
+     "skl": 26,
+     "spd": 24,
+     "lck": 13,
+     "def": 16,
+     "res": 14,
+     "hp": 105
+    },
+    "21": {
+     "str": 21,
+     "mag": 1,
+     "skl": 27,
+     "spd": 24,
+     "lck": 13,
+     "def": 17,
+     "res": 14,
+     "hp": 106
+    },
+    "22": {
+     "str": 22,
+     "mag": 1,
+     "skl": 28,
+     "spd": 24,
+     "lck": 13,
+     "def": 17,
+     "res": 15,
+     "hp": 106
+    },
+    "23": {
+     "str": 22,
+     "mag": 1,
+     "skl": 29,
+     "spd": 25,
+     "lck": 14,
+     "def": 18,
+     "res": 15,
+     "hp": 107
+    },
+    "24": {
+     "str": 23,
+     "mag": 1,
+     "skl": 30,
+     "spd": 25,
+     "lck": 14,
+     "def": 19,
+     "res": 15,
+     "hp": 107
+    },
+    "25": {
+     "str": 24,
+     "mag": 2,
+     "skl": 31,
+     "spd": 25,
+     "lck": 14,
+     "def": 19,
+     "res": 16,
+     "hp": 107
+    },
+    "26": {
+     "str": 25,
+     "mag": 2,
+     "skl": 32,
+     "spd": 25,
+     "lck": 14,
+     "def": 20,
+     "res": 16,
+     "hp": 108
+    },
+    "27": {
+     "str": 25,
+     "mag": 2,
+     "skl": 33,
+     "spd": 26,
+     "lck": 15,
+     "def": 21,
+     "res": 16,
+     "hp": 108
+    },
+    "28": {
+     "str": 26,
+     "mag": 2,
+     "skl": 34,
+     "spd": 26,
+     "lck": 15,
+     "def": 21,
+     "res": 17,
+     "hp": 108
+    },
+    "29": {
+     "str": 27,
+     "mag": 2,
+     "skl": 35,
+     "spd": 26,
+     "lck": 15,
+     "def": 22,
+     "res": 17,
+     "hp": 111
+    },
+    "30": {
+     "str": 29,
+     "mag": 2,
+     "skl": 37,
+     "spd": 26,
+     "lck": 15,
+     "def": 23,
+     "res": 18,
+     "hp": 114
+    },
+    "31": {
+     "str": 30,
+     "mag": 2,
+     "skl": 38,
+     "spd": 27,
+     "lck": 15,
+     "def": 23,
+     "res": 18,
+     "hp": 140
+    },
+    "32": {
+     "str": 31,
+     "mag": 2,
+     "skl": 39,
+     "spd": 27,
+     "lck": 16,
+     "def": 23,
+     "res": 19,
+     "hp": 158
+    },
+    "33": {
+     "str": 31,
+     "mag": 2,
+     "skl": 40,
+     "spd": 28,
+     "lck": 16,
+     "def": 24,
+     "res": 19,
+     "hp": 176
+    },
+    "34": {
+     "str": 32,
+     "mag": 2,
+     "skl": 41,
+     "spd": 28,
+     "lck": 17,
+     "def": 24,
+     "res": 20,
+     "hp": 179
+    },
+    "35": {
+     "str": 33,
+     "mag": 2,
+     "skl": 42,
+     "spd": 29,
+     "lck": 17,
+     "def": 24,
+     "res": 20,
+     "hp": 184
+    },
+    "36": {
+     "str": 34,
+     "mag": 2,
+     "skl": 43,
+     "spd": 29,
+     "lck": 17,
+     "def": 24,
+     "res": 20,
+     "hp": 188
+    },
+    "37": {
+     "str": 34,
+     "mag": 2,
+     "skl": 44,
+     "spd": 30,
+     "lck": 17,
+     "def": 25,
+     "res": 20,
+     "hp": 188
+    },
+    "38": {
+     "str": 35,
+     "mag": 3,
+     "skl": 44,
+     "spd": 30,
+     "lck": 18,
+     "def": 25,
+     "res": 20,
+     "hp": 188
+    },
+    "39": {
+     "str": 35,
+     "mag": 3,
+     "skl": 45,
+     "spd": 31,
+     "lck": 18,
+     "def": 26,
+     "res": 20,
+     "hp": 188
+    },
+    "40": {
+     "str": 36,
+     "mag": 3,
+     "skl": 46,
+     "spd": 31,
+     "lck": 18,
+     "def": 26,
+     "res": 20,
+     "hp": 192
+    }
+   }
+  },
+  "grand_dragon": {
+   "name": "大型・魔竜",
+   "kind": "grand",
+   "monster_family": "drake",
+   "shields": 5,
+   "weaknesses": [
+    "light",
+    "ice",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 3,
+     "spd": 1,
+     "lck": 8,
+     "res": 2,
+     "str": -6
+    },
+    "18": {
+     "skl": 3,
+     "spd": 1,
+     "lck": 8,
+     "res": 2,
+     "str": -7
+    },
+    "40": {
+     "skl": 3,
+     "spd": 1,
+     "lck": 8,
+     "res": 2,
+     "str": -7
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "monster": "drake",
+     "count": 2,
+     "place": "左右2マス"
+    }
+   ],
+   "ai": "charge",
+   "how_to_beat": "光・氷・戦技で盾を割る。光の×3は全部割った後だけ",
+   "known_weakness": "魔法に弱いので魔道士が多い編成が有利",
+   "signal": "吐息の奥義の範囲を1ターン前に表示",
+   "skills": [],
+   "stats_by_level": {
+    "2": {
+     "str": 5,
+     "mag": 0,
+     "skl": 5,
+     "spd": 4,
+     "lck": 6,
+     "def": 4,
+     "res": 15,
+     "hp": 86
+    },
+    "3": {
+     "str": 6,
+     "mag": 0,
+     "skl": 6,
+     "spd": 5,
+     "lck": 6,
+     "def": 4,
+     "res": 16,
+     "hp": 86
+    },
+    "4": {
+     "str": 7,
+     "mag": 0,
+     "skl": 7,
+     "spd": 6,
+     "lck": 6,
+     "def": 4,
+     "res": 17,
+     "hp": 86
+    },
+    "5": {
+     "str": 8,
+     "mag": 0,
+     "skl": 7,
+     "spd": 6,
+     "lck": 6,
+     "def": 4,
+     "res": 18,
+     "hp": 86
+    },
+    "6": {
+     "str": 9,
+     "mag": 1,
+     "skl": 8,
+     "spd": 7,
+     "lck": 7,
+     "def": 4,
+     "res": 19,
+     "hp": 86
+    },
+    "7": {
+     "str": 10,
+     "mag": 1,
+     "skl": 9,
+     "spd": 7,
+     "lck": 7,
+     "def": 4,
+     "res": 20,
+     "hp": 86
+    },
+    "8": {
+     "str": 11,
+     "mag": 1,
+     "skl": 9,
+     "spd": 8,
+     "lck": 7,
+     "def": 4,
+     "res": 21,
+     "hp": 86
+    },
+    "9": {
+     "str": 12,
+     "mag": 1,
+     "skl": 10,
+     "spd": 8,
+     "lck": 7,
+     "def": 4,
+     "res": 22,
+     "hp": 86
+    },
+    "10": {
+     "str": 13,
+     "mag": 1,
+     "skl": 11,
+     "spd": 9,
+     "lck": 7,
+     "def": 4,
+     "res": 23,
+     "hp": 86
+    },
+    "11": {
+     "str": 13,
+     "mag": 1,
+     "skl": 12,
+     "spd": 10,
+     "lck": 7,
+     "def": 5,
+     "res": 24,
+     "hp": 86
+    },
+    "12": {
+     "str": 13,
+     "mag": 2,
+     "skl": 12,
+     "spd": 11,
+     "lck": 8,
+     "def": 5,
+     "res": 25,
+     "hp": 86
+    },
+    "13": {
+     "str": 14,
+     "mag": 2,
+     "skl": 13,
+     "spd": 11,
+     "lck": 8,
+     "def": 5,
+     "res": 26,
+     "hp": 92
+    },
+    "14": {
+     "str": 15,
+     "mag": 2,
+     "skl": 14,
+     "spd": 12,
+     "lck": 8,
+     "def": 5,
+     "res": 27,
+     "hp": 119
+    },
+    "15": {
+     "str": 15,
+     "mag": 2,
+     "skl": 18,
+     "spd": 16,
+     "lck": 8,
+     "def": 12,
+     "res": 29,
+     "hp": 120
+    },
+    "16": {
+     "str": 14,
+     "mag": 2,
+     "skl": 20,
+     "spd": 18,
+     "lck": 8,
+     "def": 16,
+     "res": 29,
+     "hp": 122
+    },
+    "17": {
+     "str": 15,
+     "mag": 2,
+     "skl": 21,
+     "spd": 19,
+     "lck": 8,
+     "def": 16,
+     "res": 30,
+     "hp": 123
+    },
+    "18": {
+     "str": 16,
+     "mag": 2,
+     "skl": 22,
+     "spd": 19,
+     "lck": 9,
+     "def": 17,
+     "res": 31,
+     "hp": 124
+    },
+    "19": {
+     "str": 17,
+     "mag": 2,
+     "skl": 22,
+     "spd": 19,
+     "lck": 9,
+     "def": 17,
+     "res": 32,
+     "hp": 125
+    },
+    "20": {
+     "str": 18,
+     "mag": 2,
+     "skl": 23,
+     "spd": 19,
+     "lck": 9,
+     "def": 17,
+     "res": 33,
+     "hp": 126
+    },
+    "21": {
+     "str": 19,
+     "mag": 2,
+     "skl": 24,
+     "spd": 20,
+     "lck": 9,
+     "def": 17,
+     "res": 34,
+     "hp": 127
+    },
+    "22": {
+     "str": 20,
+     "mag": 2,
+     "skl": 25,
+     "spd": 20,
+     "lck": 10,
+     "def": 17,
+     "res": 34,
+     "hp": 128
+    },
+    "23": {
+     "str": 21,
+     "mag": 2,
+     "skl": 25,
+     "spd": 20,
+     "lck": 10,
+     "def": 18,
+     "res": 35,
+     "hp": 130
+    },
+    "24": {
+     "str": 22,
+     "mag": 2,
+     "skl": 26,
+     "spd": 20,
+     "lck": 10,
+     "def": 18,
+     "res": 36,
+     "hp": 131
+    },
+    "25": {
+     "str": 23,
+     "mag": 3,
+     "skl": 26,
+     "spd": 20,
+     "lck": 11,
+     "def": 18,
+     "res": 37,
+     "hp": 132
+    },
+    "26": {
+     "str": 24,
+     "mag": 3,
+     "skl": 27,
+     "spd": 20,
+     "lck": 11,
+     "def": 18,
+     "res": 38,
+     "hp": 133
+    },
+    "27": {
+     "str": 25,
+     "mag": 3,
+     "skl": 28,
+     "spd": 21,
+     "lck": 11,
+     "def": 19,
+     "res": 38,
+     "hp": 134
+    },
+    "28": {
+     "str": 26,
+     "mag": 3,
+     "skl": 28,
+     "spd": 21,
+     "lck": 12,
+     "def": 19,
+     "res": 39,
+     "hp": 136
+    },
+    "29": {
+     "str": 27,
+     "mag": 3,
+     "skl": 29,
+     "spd": 21,
+     "lck": 12,
+     "def": 19,
+     "res": 40,
+     "hp": 137
+    },
+    "30": {
+     "str": 28,
+     "mag": 3,
+     "skl": 30,
+     "spd": 22,
+     "lck": 13,
+     "def": 22,
+     "res": 41,
+     "hp": 138
+    },
+    "31": {
+     "str": 29,
+     "mag": 3,
+     "skl": 31,
+     "spd": 22,
+     "lck": 13,
+     "def": 23,
+     "res": 41,
+     "hp": 148
+    },
+    "32": {
+     "str": 30,
+     "mag": 3,
+     "skl": 33,
+     "spd": 23,
+     "lck": 13,
+     "def": 23,
+     "res": 41,
+     "hp": 157
+    },
+    "33": {
+     "str": 31,
+     "mag": 4,
+     "skl": 34,
+     "spd": 23,
+     "lck": 14,
+     "def": 24,
+     "res": 41,
+     "hp": 166
+    },
+    "34": {
+     "str": 32,
+     "mag": 4,
+     "skl": 35,
+     "spd": 23,
+     "lck": 14,
+     "def": 24,
+     "res": 41,
+     "hp": 172
+    },
+    "35": {
+     "str": 33,
+     "mag": 4,
+     "skl": 37,
+     "spd": 23,
+     "lck": 14,
+     "def": 25,
+     "res": 41,
+     "hp": 175
+    },
+    "36": {
+     "str": 34,
+     "mag": 4,
+     "skl": 38,
+     "spd": 24,
+     "lck": 14,
+     "def": 25,
+     "res": 41,
+     "hp": 178
+    },
+    "37": {
+     "str": 35,
+     "mag": 4,
+     "skl": 39,
+     "spd": 24,
+     "lck": 14,
+     "def": 26,
+     "res": 41,
+     "hp": 181
+    },
+    "38": {
+     "str": 35,
+     "mag": 5,
+     "skl": 41,
+     "spd": 24,
+     "lck": 15,
+     "def": 26,
+     "res": 42,
+     "hp": 184
+    },
+    "39": {
+     "str": 36,
+     "mag": 5,
+     "skl": 42,
+     "spd": 25,
+     "lck": 15,
+     "def": 27,
+     "res": 42,
+     "hp": 187
+    },
+    "40": {
+     "str": 37,
+     "mag": 5,
+     "skl": 43,
+     "spd": 25,
+     "lck": 15,
+     "def": 27,
+     "res": 42,
+     "hp": 190
+    }
+   }
+  },
+  "grand_golem": {
+   "name": "大型・ゴーレム［仮］",
+   "kind": "grand",
+   "monster_family": "golem",
+   "shields": 5,
+   "weaknesses": [
+    "light",
+    "thunder",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 8,
+     "spd": 1,
+     "lck": 8,
+     "res": 3,
+     "def": -4,
+     "str": -4
+    },
+    "14": {
+     "skl": 8,
+     "spd": 1,
+     "lck": 8,
+     "res": 3,
+     "def": -4,
+     "str": -4
+    },
+    "18": {
+     "skl": 8,
+     "spd": 1,
+     "lck": 8,
+     "res": 3,
+     "def": -4,
+     "str": -6
+    },
+    "28": {
+     "skl": 8,
+     "spd": 1,
+     "lck": 8,
+     "res": 3,
+     "def": -4,
+     "str": -3
+    },
+    "31": {
+     "skl": 8,
+     "spd": 1,
+     "lck": 8,
+     "res": 3,
+     "def": -4,
+     "str": -4
+    },
+    "36": {
+     "skl": 8,
+     "spd": 1,
+     "lck": 8,
+     "res": 3,
+     "def": -4,
+     "str": -6
+    },
+    "40": {
+     "skl": 8,
+     "spd": 1,
+     "lck": 8,
+     "res": 3,
+     "def": -4,
+     "str": -8
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "monster": "skeleton",
+     "count": 3,
+     "place": "周囲2マス"
+    }
+   ],
+   "ai": "guard_hold",
+   "how_to_beat": "光か雷で盾を割る。物理は通りにくい",
+   "known_weakness": "足が遅く、離れて削られる。離れた相手への攻撃手段が要る",
+   "signal": "周囲1マスの叩きつけを1ターン前に表示",
+   "skills": [],
+   "stats_by_level": {
+    "2": {
+     "str": 8,
+     "mag": 0,
+     "skl": 9,
+     "spd": 2,
+     "lck": 0,
+     "def": 13,
+     "res": 0,
+     "hp": 93
+    },
+    "3": {
+     "str": 8,
+     "mag": 0,
+     "skl": 10,
+     "spd": 3,
+     "lck": 0,
+     "def": 13,
+     "res": 0,
+     "hp": 93
+    },
+    "4": {
+     "str": 9,
+     "mag": 0,
+     "skl": 10,
+     "spd": 3,
+     "lck": 0,
+     "def": 13,
+     "res": 0,
+     "hp": 93
+    },
+    "5": {
+     "str": 10,
+     "mag": 0,
+     "skl": 10,
+     "spd": 3,
+     "lck": 0,
+     "def": 13,
+     "res": 0,
+     "hp": 93
+    },
+    "6": {
+     "str": 11,
+     "mag": 1,
+     "skl": 11,
+     "spd": 4,
+     "lck": 1,
+     "def": 13,
+     "res": 0,
+     "hp": 93
+    },
+    "7": {
+     "str": 12,
+     "mag": 1,
+     "skl": 11,
+     "spd": 4,
+     "lck": 1,
+     "def": 14,
+     "res": 0,
+     "hp": 93
+    },
+    "8": {
+     "str": 13,
+     "mag": 1,
+     "skl": 11,
+     "spd": 4,
+     "lck": 1,
+     "def": 14,
+     "res": 0,
+     "hp": 93
+    },
+    "9": {
+     "str": 14,
+     "mag": 1,
+     "skl": 12,
+     "spd": 5,
+     "lck": 1,
+     "def": 14,
+     "res": 0,
+     "hp": 93
+    },
+    "10": {
+     "str": 15,
+     "mag": 1,
+     "skl": 12,
+     "spd": 5,
+     "lck": 1,
+     "def": 14,
+     "res": 0,
+     "hp": 93
+    },
+    "11": {
+     "str": 16,
+     "mag": 1,
+     "skl": 13,
+     "spd": 6,
+     "lck": 1,
+     "def": 15,
+     "res": 0,
+     "hp": 93
+    },
+    "12": {
+     "str": 17,
+     "mag": 1,
+     "skl": 13,
+     "spd": 6,
+     "lck": 2,
+     "def": 15,
+     "res": 0,
+     "hp": 93
+    },
+    "13": {
+     "str": 18,
+     "mag": 1,
+     "skl": 14,
+     "spd": 7,
+     "lck": 2,
+     "def": 15,
+     "res": 0,
+     "hp": 98
+    },
+    "14": {
+     "str": 19,
+     "mag": 1,
+     "skl": 14,
+     "spd": 7,
+     "lck": 2,
+     "def": 15,
+     "res": 0,
+     "hp": 122
+    },
+    "15": {
+     "str": 19,
+     "mag": 1,
+     "skl": 18,
+     "spd": 11,
+     "lck": 3,
+     "def": 18,
+     "res": 3,
+     "hp": 123
+    },
+    "16": {
+     "str": 17,
+     "mag": 1,
+     "skl": 20,
+     "spd": 14,
+     "lck": 3,
+     "def": 20,
+     "res": 10,
+     "hp": 124
+    },
+    "17": {
+     "str": 18,
+     "mag": 1,
+     "skl": 21,
+     "spd": 15,
+     "lck": 3,
+     "def": 20,
+     "res": 11,
+     "hp": 125
+    },
+    "18": {
+     "str": 17,
+     "mag": 1,
+     "skl": 22,
+     "spd": 16,
+     "lck": 3,
+     "def": 21,
+     "res": 11,
+     "hp": 126
+    },
+    "19": {
+     "str": 18,
+     "mag": 1,
+     "skl": 22,
+     "spd": 16,
+     "lck": 3,
+     "def": 21,
+     "res": 12,
+     "hp": 126
+    },
+    "20": {
+     "str": 20,
+     "mag": 1,
+     "skl": 23,
+     "spd": 17,
+     "lck": 3,
+     "def": 22,
+     "res": 12,
+     "hp": 127
+    },
+    "21": {
+     "str": 20,
+     "mag": 1,
+     "skl": 23,
+     "spd": 17,
+     "lck": 3,
+     "def": 23,
+     "res": 13,
+     "hp": 128
+    },
+    "22": {
+     "str": 21,
+     "mag": 1,
+     "skl": 24,
+     "spd": 17,
+     "lck": 3,
+     "def": 24,
+     "res": 14,
+     "hp": 129
+    },
+    "23": {
+     "str": 22,
+     "mag": 2,
+     "skl": 25,
+     "spd": 17,
+     "lck": 4,
+     "def": 24,
+     "res": 14,
+     "hp": 130
+    },
+    "24": {
+     "str": 23,
+     "mag": 2,
+     "skl": 26,
+     "spd": 17,
+     "lck": 4,
+     "def": 25,
+     "res": 15,
+     "hp": 131
+    },
+    "25": {
+     "str": 23,
+     "mag": 2,
+     "skl": 27,
+     "spd": 17,
+     "lck": 4,
+     "def": 26,
+     "res": 15,
+     "hp": 132
+    },
+    "26": {
+     "str": 24,
+     "mag": 2,
+     "skl": 28,
+     "spd": 18,
+     "lck": 4,
+     "def": 27,
+     "res": 16,
+     "hp": 133
+    },
+    "27": {
+     "str": 25,
+     "mag": 3,
+     "skl": 28,
+     "spd": 18,
+     "lck": 5,
+     "def": 28,
+     "res": 17,
+     "hp": 133
+    },
+    "28": {
+     "str": 26,
+     "mag": 3,
+     "skl": 29,
+     "spd": 18,
+     "lck": 5,
+     "def": 29,
+     "res": 17,
+     "hp": 134
+    },
+    "29": {
+     "str": 26,
+     "mag": 3,
+     "skl": 30,
+     "spd": 18,
+     "lck": 5,
+     "def": 30,
+     "res": 18,
+     "hp": 135
+    },
+    "30": {
+     "str": 28,
+     "mag": 4,
+     "skl": 32,
+     "spd": 18,
+     "lck": 6,
+     "def": 33,
+     "res": 20,
+     "hp": 136
+    },
+    "31": {
+     "str": 30,
+     "mag": 4,
+     "skl": 33,
+     "spd": 18,
+     "lck": 6,
+     "def": 35,
+     "res": 21,
+     "hp": 140
+    },
+    "32": {
+     "str": 32,
+     "mag": 4,
+     "skl": 34,
+     "spd": 18,
+     "lck": 6,
+     "def": 37,
+     "res": 22,
+     "hp": 143
+    },
+    "33": {
+     "str": 33,
+     "mag": 4,
+     "skl": 35,
+     "spd": 18,
+     "lck": 7,
+     "def": 39,
+     "res": 23,
+     "hp": 146
+    },
+    "34": {
+     "str": 35,
+     "mag": 4,
+     "skl": 35,
+     "spd": 18,
+     "lck": 7,
+     "def": 40,
+     "res": 24,
+     "hp": 152
+    },
+    "35": {
+     "str": 36,
+     "mag": 4,
+     "skl": 36,
+     "spd": 18,
+     "lck": 7,
+     "def": 42,
+     "res": 25,
+     "hp": 155
+    },
+    "36": {
+     "str": 37,
+     "mag": 4,
+     "skl": 37,
+     "spd": 18,
+     "lck": 7,
+     "def": 43,
+     "res": 26,
+     "hp": 157
+    },
+    "37": {
+     "str": 39,
+     "mag": 4,
+     "skl": 38,
+     "spd": 18,
+     "lck": 7,
+     "def": 44,
+     "res": 27,
+     "hp": 159
+    },
+    "38": {
+     "str": 40,
+     "mag": 4,
+     "skl": 38,
+     "spd": 19,
+     "lck": 8,
+     "def": 44,
+     "res": 28,
+     "hp": 162
+    },
+    "39": {
+     "str": 41,
+     "mag": 4,
+     "skl": 39,
+     "spd": 19,
+     "lck": 8,
+     "def": 45,
+     "res": 29,
+     "hp": 164
+    },
+    "40": {
+     "str": 42,
+     "mag": 4,
+     "skl": 40,
+     "spd": 19,
+     "lck": 8,
+     "def": 46,
+     "res": 30,
+     "hp": 166
+    }
+   }
+  },
+  "grand_wolf": {
+   "name": "大型・魔狼［仮］",
+   "kind": "grand",
+   "monster_family": "wolf",
+   "shields": 5,
+   "weaknesses": [
+    "light",
+    "fire",
+    "art"
+   ],
+   "offset_curve": {
+    "2": {
+     "skl": 2,
+     "lck": 8,
+     "res": 3
+    },
+    "14": {
+     "skl": 2,
+     "lck": 8,
+     "res": 3,
+     "str": 1
+    },
+    "18": {
+     "skl": 2,
+     "lck": 8,
+     "res": 3,
+     "str": 2
+    },
+    "28": {
+     "skl": 2,
+     "lck": 8,
+     "res": 3,
+     "str": 4
+    },
+    "30": {
+     "skl": 2,
+     "lck": 8,
+     "res": 3,
+     "str": 3
+    },
+    "33": {
+     "skl": 2,
+     "lck": 8,
+     "res": 3,
+     "str": 3
+    },
+    "40": {
+     "skl": 2,
+     "lck": 8,
+     "res": 3,
+     "str": 5
+    }
+   },
+   "boss_rules": {
+    "shield_cap_per_combat": 1,
+    "damage_taken_while_shielded": 0.5,
+    "ignore_effective_while_shielded": true,
+    "suspend_on_full_break": true,
+    "broken_shields_return": "next_turn"
+   },
+   "requires": [
+    "shield_cap_per_combat",
+    "boss_shield_stance"
+   ],
+   "escorts": [
+    {
+     "monster": "wolf",
+     "count": 2,
+     "place": "小隊連動"
+    }
+   ],
+   "ai": "squad_linked",
+   "how_to_beat": "光か炎で盾を割る。足が速いので後衛を囲んで守る",
+   "known_weakness": "守備が低い。盾が無くなると早い",
+   "signal": "跳びかかる相手を1ターン前に表示",
+   "skills": [],
+   "stats_by_level": {
+    "2": {
+     "str": 9,
+     "mag": 0,
+     "skl": 6,
+     "spd": 13,
+     "lck": 8,
+     "def": 2,
+     "res": 16,
+     "hp": 94
+    },
+    "3": {
+     "str": 9,
+     "mag": 0,
+     "skl": 6,
+     "spd": 13,
+     "lck": 8,
+     "def": 2,
+     "res": 17,
+     "hp": 94
+    },
+    "4": {
+     "str": 10,
+     "mag": 0,
+     "skl": 7,
+     "spd": 14,
+     "lck": 9,
+     "def": 2,
+     "res": 17,
+     "hp": 94
+    },
+    "5": {
+     "str": 10,
+     "mag": 0,
+     "skl": 7,
+     "spd": 14,
+     "lck": 9,
+     "def": 2,
+     "res": 17,
+     "hp": 94
+    },
+    "6": {
+     "str": 11,
+     "mag": 0,
+     "skl": 8,
+     "spd": 15,
+     "lck": 9,
+     "def": 2,
+     "res": 17,
+     "hp": 94
+    },
+    "7": {
+     "str": 12,
+     "mag": 0,
+     "skl": 9,
+     "spd": 16,
+     "lck": 9,
+     "def": 2,
+     "res": 18,
+     "hp": 94
+    },
+    "8": {
+     "str": 13,
+     "mag": 0,
+     "skl": 9,
+     "spd": 16,
+     "lck": 10,
+     "def": 2,
+     "res": 18,
+     "hp": 94
+    },
+    "9": {
+     "str": 14,
+     "mag": 0,
+     "skl": 10,
+     "spd": 17,
+     "lck": 10,
+     "def": 2,
+     "res": 18,
+     "hp": 94
+    },
+    "10": {
+     "str": 15,
+     "mag": 0,
+     "skl": 10,
+     "spd": 17,
+     "lck": 10,
+     "def": 2,
+     "res": 18,
+     "hp": 94
+    },
+    "11": {
+     "str": 15,
+     "mag": 0,
+     "skl": 11,
+     "spd": 18,
+     "lck": 10,
+     "def": 3,
+     "res": 19,
+     "hp": 94
+    },
+    "12": {
+     "str": 16,
+     "mag": 1,
+     "skl": 11,
+     "spd": 19,
+     "lck": 11,
+     "def": 3,
+     "res": 19,
+     "hp": 94
+    },
+    "13": {
+     "str": 16,
+     "mag": 1,
+     "skl": 12,
+     "spd": 19,
+     "lck": 11,
+     "def": 4,
+     "res": 19,
+     "hp": 98
+    },
+    "14": {
+     "str": 17,
+     "mag": 1,
+     "skl": 12,
+     "spd": 20,
+     "lck": 11,
+     "def": 4,
+     "res": 19,
+     "hp": 122
+    },
+    "15": {
+     "str": 18,
+     "mag": 1,
+     "skl": 12,
+     "spd": 21,
+     "lck": 12,
+     "def": 8,
+     "res": 25,
+     "hp": 123
+    },
+    "16": {
+     "str": 19,
+     "mag": 1,
+     "skl": 12,
+     "spd": 21,
+     "lck": 12,
+     "def": 10,
+     "res": 29,
+     "hp": 124
+    },
+    "17": {
+     "str": 19,
+     "mag": 1,
+     "skl": 13,
+     "spd": 21,
+     "lck": 12,
+     "def": 11,
+     "res": 30,
+     "hp": 125
+    },
+    "18": {
+     "str": 20,
+     "mag": 1,
+     "skl": 14,
+     "spd": 21,
+     "lck": 13,
+     "def": 12,
+     "res": 31,
+     "hp": 126
+    },
+    "19": {
+     "str": 20,
+     "mag": 1,
+     "skl": 16,
+     "spd": 22,
+     "lck": 13,
+     "def": 13,
+     "res": 32,
+     "hp": 127
+    },
+    "20": {
+     "str": 21,
+     "mag": 1,
+     "skl": 17,
+     "spd": 22,
+     "lck": 13,
+     "def": 14,
+     "res": 33,
+     "hp": 128
+    },
+    "21": {
+     "str": 22,
+     "mag": 1,
+     "skl": 18,
+     "spd": 23,
+     "lck": 13,
+     "def": 15,
+     "res": 33,
+     "hp": 129
+    },
+    "22": {
+     "str": 23,
+     "mag": 1,
+     "skl": 19,
+     "spd": 23,
+     "lck": 13,
+     "def": 15,
+     "res": 34,
+     "hp": 130
+    },
+    "23": {
+     "str": 23,
+     "mag": 1,
+     "skl": 20,
+     "spd": 23,
+     "lck": 14,
+     "def": 16,
+     "res": 35,
+     "hp": 131
+    },
+    "24": {
+     "str": 24,
+     "mag": 1,
+     "skl": 21,
+     "spd": 24,
+     "lck": 14,
+     "def": 17,
+     "res": 36,
+     "hp": 132
+    },
+    "25": {
+     "str": 24,
+     "mag": 2,
+     "skl": 22,
+     "spd": 24,
+     "lck": 14,
+     "def": 17,
+     "res": 37,
+     "hp": 133
+    },
+    "26": {
+     "str": 26,
+     "mag": 2,
+     "skl": 24,
+     "spd": 25,
+     "lck": 14,
+     "def": 18,
+     "res": 38,
+     "hp": 134
+    },
+    "27": {
+     "str": 26,
+     "mag": 2,
+     "skl": 25,
+     "spd": 25,
+     "lck": 15,
+     "def": 19,
+     "res": 39,
+     "hp": 135
+    },
+    "28": {
+     "str": 27,
+     "mag": 2,
+     "skl": 26,
+     "spd": 26,
+     "lck": 15,
+     "def": 19,
+     "res": 40,
+     "hp": 136
+    },
+    "29": {
+     "str": 27,
+     "mag": 2,
+     "skl": 27,
+     "spd": 26,
+     "lck": 15,
+     "def": 20,
+     "res": 41,
+     "hp": 137
+    },
+    "30": {
+     "str": 28,
+     "mag": 2,
+     "skl": 28,
+     "spd": 28,
+     "lck": 15,
+     "def": 21,
+     "res": 43,
+     "hp": 138
+    },
+    "31": {
+     "str": 30,
+     "mag": 2,
+     "skl": 28,
+     "spd": 28,
+     "lck": 15,
+     "def": 21,
+     "res": 43,
+     "hp": 152
+    },
+    "32": {
+     "str": 31,
+     "mag": 2,
+     "skl": 28,
+     "spd": 29,
+     "lck": 16,
+     "def": 21,
+     "res": 43,
+     "hp": 168
+    },
+    "33": {
+     "str": 32,
+     "mag": 2,
+     "skl": 28,
+     "spd": 29,
+     "lck": 16,
+     "def": 22,
+     "res": 43,
+     "hp": 184
+    },
+    "34": {
+     "str": 33,
+     "mag": 2,
+     "skl": 28,
+     "spd": 29,
+     "lck": 17,
+     "def": 22,
+     "res": 43,
+     "hp": 189
+    },
+    "35": {
+     "str": 35,
+     "mag": 2,
+     "skl": 28,
+     "spd": 30,
+     "lck": 17,
+     "def": 22,
+     "res": 43,
+     "hp": 193
+    },
+    "36": {
+     "str": 35,
+     "mag": 2,
+     "skl": 28,
+     "spd": 30,
+     "lck": 17,
+     "def": 22,
+     "res": 43,
+     "hp": 197
+    },
+    "37": {
+     "str": 36,
+     "mag": 2,
+     "skl": 29,
+     "spd": 30,
+     "lck": 17,
+     "def": 22,
+     "res": 44,
+     "hp": 201
+    },
+    "38": {
+     "str": 37,
+     "mag": 2,
+     "skl": 29,
+     "spd": 31,
+     "lck": 18,
+     "def": 23,
+     "res": 44,
+     "hp": 205
+    },
+    "39": {
+     "str": 38,
+     "mag": 2,
+     "skl": 29,
+     "spd": 31,
+     "lck": 18,
+     "def": 23,
+     "res": 44,
+     "hp": 209
+    },
+    "40": {
+     "str": 39,
+     "mag": 2,
+     "skl": 29,
+     "spd": 31,
+     "lck": 18,
+     "def": 23,
+     "res": 44,
+     "hp": 213
+    }
+   }
+  }
+ },
+ "comparison": []
+}

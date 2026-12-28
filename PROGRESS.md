@@ -1,8 +1,8 @@
 # Alveria Tactics — Project Progress (`PROGRESS.md`)
 
-Last Updated: `2026-12-23`
+Last Updated: `2026-12-27`
 
-## Current phase — Phase 1.5, Chapter 1 playable on the 3D diorama (awaiting Director review)
+## Current phase — Phase 2 Mobile Standard Locked on Real Galaxy S26 Ultra (120 FPS Verified) -> Ready for Playable True-HD-2D Chapter 1 Integration
 
 ### Completed
 - [x] PC hardware & storage verified (`i7-6700K / 24GB RAM / GTX 960`, `D:` drive 612 GB free)
@@ -62,7 +62,64 @@ Last Updated: `2026-12-23`
 - [x] **Protagonist Elias Lindenfeld Production Unit Assets Approved & Synced (`2026-12-23`)**:
   - Transparent portrait cutout verified (`tools/cutout_portrait.py` -> `godot_project/assets/portraits/elias_default.png`, `683×1024`, zero white halo/pockets)
   - Official `64×64px` pixel animation pack extracted (`tools/extract_elias_anims.py`, `0.00%` leak, ground-locked `foot_y=60`) and exported to `godot_project/assets/sprites/elias/`: `elias_ref1_se.png`, `elias_idle_se_4f.png` / `_8f.png`, `elias_walk_se_4f.png` / `_8f.png`, `elias_attack_se_4f.png` (pure steel blade, zero baked slash arcs for `Trail3D`), and `elias_sprite_meta.json` (1-frame `Down` deferred)
-  - Synced to Notion Master Note & `SPEC.md`. Next: **Phase 1.5 Integration** (connect Codex Phase 1 core battle engine into Claude Code's 3D `ch01_diorama`, wire Elias real sprites + portrait, and upgrade river water shader & lighting contrast)
+- [x] **Starting 6 Party Portraits (All 24 Lossless Expressions) & Pixel Sprites (`2026-12-24` Approved)**:
+  - All 6 starting heroes × 4 expressions = **24 lossless `1024×1536` PNGs** (`Alveria-Portraits-01.zip`) batch-cutout via `tools/cutout_portrait.py --batch` -> `godot_project/assets/portraits/<char>/` (`683×1024` RGBA, zero white halo) + `portraits_manifest.json`
+  - All 6 starting heroes `64×64px` `ref1` sprites verified & approved (`0.00%` leak, `56px` height locked via `tools/extract_ref1_batch.py`)
+  - **6/6 Full `Idle / Walk / Attack` animation packs approved & exported (Starting Squad 100% COMPLETE `2026-12-27`!)** (`0.00%` leak, `foot_y=60`): **Elias** (`sprites/elias/`), **Celia** (`sprites/celia/`), **Bern** (`sprites/bern/`), **Lutz** (`sprites/lutz/`), **Alma** (`sprites/alma/`, NB3-face preserved × Chappy hybrid rig `14f` idle/walk/attack + `32f` Snowflake Grimoire cast, `64×64` drop-in), **Therese** (`sprites/therese/`, NB3-face preserved × Chappy hybrid rig `14f` + `32f` White-Lily Staff cast, `64×64` drop-in)
+
+- [x] **Ch.1 Battle — Official Starting 6 Integration & 3-Pattern Crit Cut-In (`2026-12-24` Approved, commit `0806d0b` + `cast.json` default `"B"`)**:
+  - Wired all 6 starting heroes (`portraits_manifest.json` + auto-detected `assets/sprites/<char>/` with graceful fallback for missing clips) into `scenes/ch01_battle/` (zero edits to `scripts/core/`, `data/`, `tests/`, `assets/`); head-breaking gold-trimmed status cards + circular squad portraits verified (`docs/screenshots/ch01_battle/20_party_on_bridge.png`, `22_status_cards.jpg`)
+  - Built 3 distinct Crit Cut-In patterns (`A: 一閃`, `B: 黄昏の一幕`, `C: 斬鉄`) with live `P`-key preview panel (`Z/X/C` & `1-6`), 6-hero eye-framing verification, 16:9 + S26 Ultra (`1872×864`) layout verification, GTX 960 **94–110 FPS** (Low-Spec **212–247 FPS**)
+  - **Director Decision (`2026-12-24`)**: Adopted **Pattern B "Twilight Act" (`黄昏の一幕`)** as default Crit Cut-In (`cast.json` -> `"cutin": "B"`), with future tempo polish (~0.95s -> ~0.70s) planned during VFX integration; Pattern A for Arts/Ults; Pattern C reserved for ultra-rare moments.
+
+- [x] **Full Cast Portraits `#001–#032` (32 Characters / 50 Lossless Portraits Complete `2026-12-25`)**:
+  - Moved all 13 ZIPs (`Alveria-Portraits-007-008.zip` through `031-032.zip`, duplicate `031-032 (1).zip` cleaned) from `Downloads` -> `assets_raw/portraits/zips/`, unpacked all 26 lossless `1024×1536` PNGs -> `assets_raw/portraits/raw_highres/` (joining Starting 6 × 4 = 24 PNGs = **50 raw PNGs total**)
+  - Upgraded `tools/cutout_portrait.py` interior-pocket guard (`min_area >= 260px, min_c >= 251, chroma <= 4`) after catching white-fur/silver-armor puncture on Lieselotte; exported all **32 characters / 50 zero-halo `683×1024` RGBA PNGs** -> `godot_project/assets/portraits/<id>/` & updated `portraits_manifest.json` (`32` characters total)
+
+- [x] **Universal Imperial Army Enemy Sprites (All 9 Classes — Chappy `Empire_Battle` × Local Standardization Approved `2026-12-24`)**:
+  - Imported & standardized all 9 universal Imperial enemy animation packs via `tools/import_chappy_enemies.py` -> `godot_project/assets/sprites/enemies/<enemy_id>/` + `enemies_manifest.json` (`enemy_soldier`, `enemy_fighter`, `enemy_armor`, `enemy_mercenary`, `enemy_myrmidon`, `enemy_archer`, `enemy_mage`, `enemy_cleric`, `enemy_boss`)
+  - Unified spec across all 666 frames: `128×64` wide cells (center 64px logical tile body so long spears/axes/bows never clip), right-facing `SE` (`mirror_for_left_sw = true`), exact `foot_y = 60` (`feet_px = 4.0` matching Starting 6 heroes), `0` semi-transparent pixels (`0/255` hard alpha), `14f` Idle / `14f` Walk / `14f` Compat Attack + `32f` Dedicated Attack with per-class `fps` / `released_frame` / `hit_frame` metadata
+
+- [x] **Universal Riderless Mount Sprites — All 6 Generic Mount `ref1` Pixel Masters Approved (`2026-12-28`)**:
+  - Generated via Nano Banana 3 + native-pitch lossless extractor (`tools/extract_mounts.py`) from Chappy's 6 mount refs (`assets_raw/mounts/refs/`) -> exported to `godot_project/assets/sprites/mounts/` + `mounts_manifest.json` (`mount_01_warhorse`, `mount_02_pegasus`, `mount_03_imperial_wyvern` [四脚二翼], `mount_04_armored_warhorse`, `mount_05_dark_pegasus`, `mount_06_revenant_dragon` [四脚二翼])
+  - Unified spec: `144×96` hard-alpha (`0/255`, `0` semi-alpha, `0.0%` magenta leak), right-facing `SE`, exact `foot_y = 91`, pixel-identical saddle anchor `(67,25)` across all 4 equines, strictly 4-legs + 2-wings (`四脚二翼`) on both dragons; Chappy handoff ZIP archived at `assets_raw/mounts/Alveria_Mounts_Ref1_6Pack.zip`
+
+- [x] **Named Hero `64×64px` `ref1` Pixel Masters — Wave 2A Approved (`2026-12-28`, 4/4 COMPLETE -> 10/60 Heroes Done)**:
+  - `#007` Miriam (`miriam`), `#008` Rocco (`rocco`), `#010` Sakunosuke (`sakunosuke`), `#011` Finn (`finn`) generated via Nano Banana 3 + `tools/extract_ref1_wave.py` (`pitch=16.0`, exact `56px` height matching Elias, `foot_y=60`, `semi=0`, `leak=0.0%`) -> `godot_project/assets/sprites/<id>/<id>_ref1_se.png` + Chappy handoff ZIP `assets_raw/pixel_chars/Alveria_Ref1_wave2a_infantry4.zip`
+  - **Director Policy Approved (`2026-12-28`)**: All named heroes (including mounted/flying classes like Saran, Lieselotte, Arnaud) first get unified `64×64px` on-foot `ref1` masters so upper bodies/heads stay 100% consistent across Camp, events, dismounted states, class changes, and mounted composites.
+
+- [x] **Official Weapons, Magic, Staves, Personal Gear, Items & Regalia Catalog Locked (`2026-12-27` Approved & Synced across Notion + `SPEC.md` + `docs/balance/weapons_items_master_official.json`)**:
+  - Locked Elias's starting personal **`レイピア`** (Iron-tier Might + Cavalry & Armor effectiveness, Broken-repairable) & character personal gear rule (same-tier stats scaled to recruitment timing; Alma's Six-Petal Ice Tome, Therese's `白百合の杖`, Sakunosuke's `夕凪`, Satsuki's `花時雨`)
+  - Unified classic FE intuitive names (`リライブ / リカバー`, `エルファイアー / エルウインド / エルサンダー / エルアイス / シャイン`, `スレンドスピア / トマホーク / サンダーソード`), completed **All-6-Element Siege Magic (3–10)**: `メティオ / テンペスト / サンダーストーム / ヘイルストーム / パージ / スライム`, expanded items (`調合薬 / 特効薬 / 毒消し / たいまつ` + 9 Secret-Shop Doping items `天使の衣..ブーツ`), and finalized all 17 S-rank Regalia (`八重桜の霊薙刀` resolving Satsuki's `花時雨` name collision)
+- [x] **Galaxy S26 Ultra Playable True HD-2D Chapter 1 (`ch01_playable_hd2d`, `7890a4e`) & Campaign Engine (`scripts/campaign/`, `f87c8a7`) Real-Device Verified (`2026-12-27`)**:
+  - **Codex Campaign Meta-Loop Engine (`f87c8a7`)**: Pure data-driven GDScript (`16` new isolated files, 0 existing files touched); independently verified **`20 cases / 1,648 checks / 0 failures`** + core `47/1,989` = **`67 cases / 3,637 checks / 0 failures`** (full `ALVERIA-BAL-R03` catalog, Random 0-pin retry & Fixed growth, 3-tier promotion + first-time stat floor, `E→S` ranks, 5 skill slots, 5+1 inventory & breakage/regalia repair, limited-stock shop, `C–S` supports, versioned atomic save/suspend).
+  - **Playable Chapter 1 APK v3 (`builds/alveria_ch01_playable_v3.apk`, `186.7 MB`, `Alveria Ch01`, `BGM 11/11 + SE 97/97 + Fonts 7/7 + 6/6 Official Heroes + 9 Imperial Enemies`)**: Played start-to-finish by Director on real **Galaxy S26 Ultra** at default **`標準 900p / 60fps上限`** -> **ZERO overheating (stays cool!)**, **Auto-Suspend resume PASS**, positive overall feel!
+  - **Real-Device UX Backlog Captured**: (1) Add **Auto-End Turn (全員行動済み自動ターン終了) ON/OFF** toggle to Settings; (2) Redesign **Turn Rewind (時戻し) UI** for much clearer action-history readability & tap ergonomics; (3) Future production maps use monumental True HD-2D scale (`鉄壁の西門` / `潮待ちの鳥居道` standard) for crisp map readability & controls.
+- [x] **Galaxy S26 Ultra Real-Device APK Pipeline & Mobile Graphics Standard Locked (`2026-12-27`, APK v2 Verified 84–120 FPS Zero-Glitch)**:
+  - Permanently installed Godot 4.8 Android export templates, Adoptium OpenJDK 17 (`java-sdk-17`), Android SDK (`cmdline-tools`, `platform-tools`, `build-tools/36.1.0`, `platforms/android-36`), and debug keystore; built 3-in-1 touch verification launcher (`godot_project/scenes/galaxy_test_launcher/`) and signed `builds/alveria_s26_bench_v2.apk` (`210.8 MB`, `apksigner verify` v2/v3 PASS)
+  - Real Galaxy S26 Ultra (`3120×1440` OLED / Snapdragon 8 Elite Gen 5 / Adreno 840) verified results at `900p` 3D (`1950×900`) + native `3120×1440` UI: **Valgant Normal `120 FPS (8.3ms)`**, **4-Screen UI Suite `120 FPS (8.3ms)`**, **Mizunagi Normal (planar sea mirror ON!) `84–108 FPS (9.2–12.1ms)`**, zero rendering glitches
+  - Locked official Mobile Graphics Standard across Notion + `SPEC.md`: `900p` 3D default (`1080p / 900p / 720p` selectable, 2D UI always native), `60 FPS` mobile default cap (+ `120 FPS` option), Adreno GLES3 Safe Shader Law (`MSAA_DISABLED`, zero `hint_depth_texture` / `hint_screen_texture`, native `Environment.BG_SKY`, `2048/1024` shadows, off-board shadows off, `1/3` mirror)
+- [x] **Sound & Typography Master Pack v3 Physically Installed (`2026-12-27`, `ALVERIA-SOUND-R01`)**:
+  - Installed all **11 BGM OGGs**, **97 SE WAVs (79 slots)**, `sound_table.json` -> `godot_project/assets/audio/` and **5 font families (7 TTFs + OFLs)** -> `godot_project/assets/fonts/`; archived full documentation/tools/audition MP3s in `docs/sound/ALVERIA-SOUND-R01/` and raw SE sources in `assets_raw/sound/ALVERIA-SOUND-R01/raw/`
+- [x] **Official Visual Standard Upgraded to True 1080p HD-2D (`2026-12-26` Approved & Synced across Notion + `SPEC.md` + `PROGRESS.md`)**:
+  - Upgraded from `270p PixelGrid` miniature diorama (`765b5e7`) to authentic *Triangle Strategy* / *Octopath Traveler II* **1080p native 3D monumental architecture × ~1.0m grounded crisp pixel-art 2D characters + auto-cutaway (`H`)** after side-by-side verification on two opposite biomes:
+  - **02 Valgant Iron Gate True HD-2D (`godot_project/scenes/biome_02_valgant_hd2d_claude/`, commit `d975ff1`, QA 100/100)**: 5m iron gate, 15m towers, -13m misty gorge, Vulkan ray-traced lightmap, 12 real Tripo props + 10 `TripoSlots`, auto-cutaway (`H`), 0 errors, `check.gd` 29/29 PASS, core `tests/run_tests.gd` 47/1,989 PASS; GTX 960 (`1920×1080`, VSync off): Normal **108–128 FPS**, Low-Spec **141–170 FPS**
+  - **10 Mizunagi Torii Tide True HD-2D (`godot_project/scenes/biome_10_mizunagi_hd2d_duet/`, QA 99/100 visual)**: 7.8m Great Torii, 6.4m shrine, shimmering sea + planar mirror reflection, dynamic 3-stage tide + wave-line warnings, cherry petals, 0 errors; GTX 960 (`1920×1080`, VSync off): Normal **53.5–56.3 FPS** (4×MSAA + 4096 shadow + mirror), Low-Spec **118.5–129.8 FPS** -> locked balanced standard default (`MSAA 2×`, `2048` shadow, lighter mirror) for `80–100+ FPS`
+- [x] **4-Screen Shared UI Suite (`ui_showcase_claude`, `2026-12-25` QA 99/100, commits `95b57ac`, `f553340`)**:
+  - Self-contained prototype (`godot_project/scenes/ui_showcase_claude/ui_showcase_claude.tscn`) uniting FE Engage-style Battle Forecast & Attack-Order Timeline, Path of Radiance-style 32-Hero Camp Hub (expression switcher, 5+1 gear, 5 skills), 2-Speaker Bust Dialogue + Backlog, and Antique World Map Narration — verified at both PC 16:9 (`1920×1080`) and Galaxy S26 Ultra (`1872×864`, `>=48dp` touch targets); core `tests/run_tests.gd` **47 cases / 1,989 checks / 0 failures**
+- [x] **Sound & Typography Master Pack v3 (`ALVERIA-SOUND-R01`, `2026-12-25` Approved)**:
+  - All 79 SE slots (0 clipping, `<10ms` head trim), 11 BGM tracks (seamless loops + one-shot Victory/Game Over + separate Bright Daily & Somber dialogue themes, verified via `AUDITION_V3_DIFF.mp3`), and 5 fonts curated & Godot-4.8 verified via Claude Duet
+- [x] **Master Combat Balance & Enemy/Boss Audit (`ALVERIA-BAL-R03` & `R04`, `2026-12-25` Archived & Synced)**:
+  - Archived in `docs/balance/ALVERIA-BAL-R03_final/` (105 classes, 210 skills, 149 weapons/tomes/staves, 17 accessories, 7 items, 13 combat arts — 0 diffs against live `weapons.json`, locally reproduced via `balance_sim.py`) and `docs/balance/ALVERIA-BAL-R04_final/` (25-chapter enemy scaling curves, 13 boss templates, 11 faction doctrines, 6 monster families, ±5% growth robustness passing all 25 benchmarks)
+  - **Officially Approved (`2026-12-25`)**: Middle-ground 3 weapons (`Javelin Mt 4`, `Hand Axe Mt 5`, `Meteor Mt 8 / Hit 60 / Wt 18`) + Skill/Accessory Avoid bonus cap `+15` (Terrain Avoid separate). **Provisional Candidates**: Status Staff MAG-vs-RES hit formula; Boss max 1 shield/combat + 50% dmg & no `×3` effective while shielded (effective still breaks 1 shield; both lift on `SHIELD BREAK!!`, displayed in forecast UI)
+- [x] **10-Region Biome Visual Bible (`ALVERIA-BIOME-R01`) & Valgant 3D Stage Pilot (`biome_02_valgant_duet`, `2026-12-25` QA 99/100)**:
+  - Locked `1.0m` standard elevation step & scoped Valgant black-iron/red-banner palette to front-line fortresses/smelters (Aurelium stays gold/terracotta)
+  - Installed self-contained 20×26 4-tier stage (`godot_project/scenes/biome_02_valgant_duet/biome_02_valgant_duet.tscn`, 0 errors, 10 auto-lighting `tripo_slot_*` sockets, dynamic drawbridge & molten-iron pour + peek-through occlusion) and verified on GTX 960 (`1920×1080`, VSync off): Normal Day **324.4 FPS** (`3.08ms`), Normal Night + Molten Pour **369.2 FPS** (`2.71ms` / Low-Spec **408.9 FPS**), Full 20×26 Overview **260.4–260.9 FPS** (`max 6.66ms` / Low-Spec **344.2 FPS**). Wide-view anti-shimmer & daytime polish + Region 10 (`biome_10_mizunagi_duet`) in progress via Claude Duet
+
+- [x] **Codex VFX Batch 1 — 6 Physical Weapons + 2 Thrown + BREAK!! + 4 Mount Profiles (`2026-12-24`, commits `8b24ff2` / `6a0f90a`, QA 92/100 — awaiting final Director sign-off)**:
+  - Expanded `scripts/vfx/` & `scenes/vfx_lab/` with map-native 3D vector VFX (`sword_slash`, `lance_thrust`, `axe_cleave`, `bow_shot`, `shuriken_throw`, `brawl_combo`, `lance_throw`, `axe_throw`, `weapon_break` [12 3D shield shards + `BREAK!!`/`SHIELD BREAK!!`]) layered orthogonally with 4 `mount_type` approach profiles (`infantry`, `cavalry`, `pegasus`, `wyvern`) + elevation (`±1.0m`) & distance (`1–4` tiles) support
+  - GTX 960 1920×1080 (`batch1_benchmark.csv`): Normal **320.1 FPS avg** (`max 9.35ms` across 23,830 frames), Low-Spec **468.6 FPS avg** (`max 5.36ms` across 34,888 frames), **0 frames > 16.7ms** (1 one-off 118.9ms cold first-hit spike on Low-Spec BREAK did not reproduce across 12-run `--break-check`; preventable via `prepare()`)
+  - Minor polish notes for later integration: remove thin bottom straight guide line on `axe_cleave` still frame, soften flier dive ribbons once mount sprites arrive.
 
 - [x] **Phase 1.5 — Chapter 1 playable in 3D (`2026-12-23`, awaiting Director review)** — `godot_project/scenes/ch01_battle/ch01_battle.tscn` (launch by path; `project.godot` main scene unchanged). Guide: [README](godot_project/scenes/ch01_battle/README.md)
   - `BattlePrototype` runs with `external_board = true` inside `ch01_diorama.tscn` (`standalone = false`). `scripts/core/`, `data/`, `tests/` and `scenes/battle_prototype/` are untouched; `run_tests.gd`: 47 cases, 1,989 checks, 0 failures
@@ -87,8 +144,8 @@ Last Updated: `2026-12-23`
   - 拠点：装備の出し入れ、商店（購入・売却・修理）、輸送隊、スキル、転職条件、成長方式。勝利の成果を引き継ぎ、`user://ch01_playable_hd2d_campaign.json` に保存
   - Launch: `Godot_v4.8-stable_win64.exe --path godot_project res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn`
   - 検証：回帰 47/1,989 と 20/1,648、実入力の通し 1920×1080（7,636）と 1872×864 `--mobile-test`（7,627）、敗北・中断再開・記録消去、すべて失敗0・エラー0。`--mobile-test` で平均 118 fps（GTX 960）
-  - **要対応**：`export_presets.cfg` の `Android_Ch01` が `scripts/campaign/*` を除外している。APK を作る前に外す
-  - 未確認：Galaxy S26 Ultra 実機。成長率・経験値・所持金・報酬・品揃えは仮の数値。スキル効果と転職後のドット絵は未対応
+  - **APK v4 ビルド完了 (`builds/alveria_ch01_playable_v4.apk`, `186.79 MB`)**：`export_presets.cfg`（`Android_Ch01`）の `scripts/campaign/*` 除外を解除し、`version/code=4` で署名済み APK を生成・検証（`apksigner` v2/v3 PASS、`scripts/campaign/` 全10 `.gdc`＋3 JSON＋`campaign.json` 同梱確認、`project.godot` 差分ゼロ）
+  - 実機確認（Galaxy S26 Ultra・APK v4）：時戻し履歴＆自動ターン終了スムーズ、装備耐久・売却・ロスト回収まで実機動作 PASS → 戦闘中詳細・FE風ショップ・成長方式移設のフィードバックを次パッチ（`08ab383` / APK v5）へ反映済み
   - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 23〜31
 
 - [x] **第1章 縦貫デモの UX 仕上げ：ユニット詳細・新商店・成長方式の移設 (`godot_project/scenes/ch01_playable_hd2d/`, `2026-12-27`, 監督の試遊待ち)** — guide: [README](godot_project/scenes/ch01_playable_hd2d/README.md)
@@ -97,11 +154,12 @@ Last Updated: `2026-12-23`
   - 成長方式：拠点メニューから外し、新しい記録の古地図で選択。成長率は部隊編成と詳細シートで確認
   - Launch: `Godot_v4.8-stable_win64.exe --path godot_project res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn`
   - 検証：回帰 47/1,989 と 20/1,648、実入力の通し 1920×1080（17,591）と 1872×864 `--mobile-test`（17,567）、敗北・中断再開・記録消去と固定成長を両サイズ、すべて失敗0・エラー0。平均 81.4 fps / 115.7 fps、16.7ms超 0（GTX 960）
-  - 未確認：Galaxy S26 Ultra 実機（スマホの結果は PC での模擬）。今回の変更を入れた APK は未作成
+  - **APK v5 ビルド完了 (`builds/alveria_ch01_playable_v5.apk`, `186.85 MB`)**：`version/code=5` で署名済み APK を生成・検証（`apksigner` v2/v3 PASS、`shop.gdc`・`unit_sheet.gdc`・`roll.gdc`・`scripts/campaign/` 全10 `.gdc`＋3 JSON・BGM 11・SE 97・Fonts 7 同梱確認、`project.godot` 差分ゼロ）
+  - **実機確認（Galaxy S26 Ultra・APK v5 PASS）**：ユニット詳細シート「めっちゃよくなった」、新ショップも6人編成の現状は快適。**将来改善メモ**：仲間が増えた段階（15〜30人規模）では商店の上段横スクロールでキャラを探すのが大変になるため、出撃メンバー先頭表示＋グリッド選択ポップアップ方式へ調整する
   - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 32〜44
 
 ### Next Up (Phase 0 Remaining)
-- [ ] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify `prop_inspection_lab.tscn` APK on Galaxy S26 Ultra
+- [x] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify APK on Galaxy S26 Ultra (`2026-12-27` — verified `84–120 FPS` on `alveria_s26_bench_v2.apk`)
 - [ ] Connect GitHub Private repo remote (`origin`) and push `main`
 - [ ] **Tripo 3D Pro Asset Sprint (Pro 3,000 cr by `2027-01-17`)**:
   - Continue through `docs/alveria_prop_master_list.md` (v2 numbering: `#08`–`#87`, 80 props remaining; start with the priority S batch `#08`–`#25`) using unified `H3.0 (30 cr)` mode & 35–45° oblique reference art

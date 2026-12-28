@@ -1,0 +1,990 @@
+{
+ "se_sword_slash": {
+  "files": [
+   "res://assets/audio/se/battle/se_sword_slash.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_katana_slash": {
+  "files": [
+   "res://assets/audio/se/battle/se_katana_slash.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_spear_thrust": {
+  "files": [
+   "res://assets/audio/se/battle/se_spear_thrust.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_axe_heavy": {
+  "files": [
+   "res://assets/audio/se/battle/se_axe_heavy.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_bow_shoot": {
+  "files": [
+   "res://assets/audio/se/battle/se_bow_shoot.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_crossbow_shoot": {
+  "files": [
+   "res://assets/audio/se/battle/se_crossbow_shoot.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_shuriken_throw": {
+  "files": [
+   "res://assets/audio/se/battle/se_shuriken_throw.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_fist_punch": {
+  "files": [
+   "res://assets/audio/se/battle/se_fist_punch_1.wav",
+   "res://assets/audio/se/battle/se_fist_punch_2.wav",
+   "res://assets/audio/se/battle/se_fist_punch_3.wav",
+   "res://assets/audio/se/battle/se_fist_punch_4.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_fist_kick": {
+  "files": [
+   "res://assets/audio/se/battle/se_fist_kick_1.wav",
+   "res://assets/audio/se/battle/se_fist_kick_2.wav",
+   "res://assets/audio/se/battle/se_fist_kick_3.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_javelin_throw": {
+  "files": [
+   "res://assets/audio/se/battle/se_javelin_throw.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_handaxe_throw": {
+  "files": [
+   "res://assets/audio/se/battle/se_handaxe_throw.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_weapon_miss": {
+  "files": [
+   "res://assets/audio/se/battle/se_weapon_miss_1.wav",
+   "res://assets/audio/se/battle/se_weapon_miss_2.wav",
+   "res://assets/audio/se/battle/se_weapon_miss_3.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_combat_art": {
+  "files": [
+   "res://assets/audio/se/battle/se_combat_art.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_magic_cast": {
+  "files": [
+   "res://assets/audio/se/battle/se_magic_cast.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_fire_small": {
+  "files": [
+   "res://assets/audio/se/battle/se_fire_small.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_fire_large": {
+  "files": [
+   "res://assets/audio/se/battle/se_fire_large.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_wind_small": {
+  "files": [
+   "res://assets/audio/se/battle/se_wind_small.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_wind_large": {
+  "files": [
+   "res://assets/audio/se/battle/se_wind_large.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_thunder_small": {
+  "files": [
+   "res://assets/audio/se/battle/se_thunder_small.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_thunder_large": {
+  "files": [
+   "res://assets/audio/se/battle/se_thunder_large.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_ice_small": {
+  "files": [
+   "res://assets/audio/se/battle/se_ice_small.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_ice_large": {
+  "files": [
+   "res://assets/audio/se/battle/se_ice_large.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_light_small": {
+  "files": [
+   "res://assets/audio/se/battle/se_light_small.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_light_large": {
+  "files": [
+   "res://assets/audio/se/battle/se_light_large.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_dark_small": {
+  "files": [
+   "res://assets/audio/se/battle/se_dark_small.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_dark_large": {
+  "files": [
+   "res://assets/audio/se/battle/se_dark_large.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_dark_drain": {
+  "files": [
+   "res://assets/audio/se/battle/se_dark_drain.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_staff_heal": {
+  "files": [
+   "res://assets/audio/se/battle/se_staff_heal.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_staff_heal_area": {
+  "files": [
+   "res://assets/audio/se/battle/se_staff_heal_area.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_staff_cure": {
+  "files": [
+   "res://assets/audio/se/battle/se_staff_cure.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_staff_sleep": {
+  "files": [
+   "res://assets/audio/se/battle/se_staff_sleep.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_staff_silence": {
+  "files": [
+   "res://assets/audio/se/battle/se_staff_silence.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_staff_warp": {
+  "files": [
+   "res://assets/audio/se/battle/se_staff_warp.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_staff_shield": {
+  "files": [
+   "res://assets/audio/se/battle/se_staff_shield.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_debuff": {
+  "files": [
+   "res://assets/audio/se/battle/se_debuff.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_hit_flesh": {
+  "files": [
+   "res://assets/audio/se/battle/se_hit_flesh_1.wav",
+   "res://assets/audio/se/battle/se_hit_flesh_2.wav",
+   "res://assets/audio/se/battle/se_hit_flesh_3.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_hit_armor": {
+  "files": [
+   "res://assets/audio/se/battle/se_hit_armor_1.wav",
+   "res://assets/audio/se/battle/se_hit_armor_2.wav",
+   "res://assets/audio/se/battle/se_hit_armor_3.wav",
+   "res://assets/audio/se/battle/se_hit_armor_4.wav",
+   "res://assets/audio/se/battle/se_hit_armor_5.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_hit_nodamage": {
+  "files": [
+   "res://assets/audio/se/battle/se_hit_nodamage.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_effective_hit": {
+  "files": [
+   "res://assets/audio/se/battle/se_effective_hit.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_critical_flash": {
+  "files": [
+   "res://assets/audio/se/battle/se_critical_flash.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_critical_hit": {
+  "files": [
+   "res://assets/audio/se/battle/se_critical_hit.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_break": {
+  "files": [
+   "res://assets/audio/se/battle/se_break.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_shield_crack": {
+  "files": [
+   "res://assets/audio/se/battle/se_shield_crack.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_shield_break": {
+  "files": [
+   "res://assets/audio/se/battle/se_shield_break.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_unit_defeat": {
+  "files": [
+   "res://assets/audio/se/battle/se_unit_defeat.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_ally_lost": {
+  "files": [
+   "res://assets/audio/se/battle/se_ally_lost.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_weapon_broken": {
+  "files": [
+   "res://assets/audio/se/battle/se_weapon_broken.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.05,
+  "max_polyphony": 4,
+  "order": "random"
+ },
+ "se_level_up": {
+  "files": [
+   "res://assets/audio/se/battle/se_level_up.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "se_stat_up": {
+  "files": [
+   "res://assets/audio/se/battle/se_stat_up_1.wav",
+   "res://assets/audio/se/battle/se_stat_up_2.wav",
+   "res://assets/audio/se/battle/se_stat_up_3.wav",
+   "res://assets/audio/se/battle/se_stat_up_4.wav",
+   "res://assets/audio/se/battle/se_stat_up_5.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "sequence"
+ },
+ "se_class_change": {
+  "files": [
+   "res://assets/audio/se/battle/se_class_change.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_cursor_move": {
+  "files": [
+   "res://assets/audio/se/ui/ui_cursor_move.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_confirm": {
+  "files": [
+   "res://assets/audio/se/ui/ui_confirm.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_cancel": {
+  "files": [
+   "res://assets/audio/se/ui/ui_cancel.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_error": {
+  "files": [
+   "res://assets/audio/se/ui/ui_error.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_menu_open": {
+  "files": [
+   "res://assets/audio/se/ui/ui_menu_open.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_danger_toggle": {
+  "files": [
+   "res://assets/audio/se/ui/ui_danger_toggle.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_phase_player": {
+  "files": [
+   "res://assets/audio/se/ui/ui_phase_player.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_phase_enemy": {
+  "files": [
+   "res://assets/audio/se/ui/ui_phase_enemy.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_time_rewind": {
+  "files": [
+   "res://assets/audio/se/ui/ui_time_rewind.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "ui_item_get": {
+  "files": [
+   "res://assets/audio/se/ui/ui_item_get.wav"
+  ],
+  "bus": "UI",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "map_chest_open": {
+  "files": [
+   "res://assets/audio/se/map/map_chest_open.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "map_chest_close": {
+  "files": [
+   "res://assets/audio/se/map/map_chest_close.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "map_barricade_break": {
+  "files": [
+   "res://assets/audio/se/map/map_barricade_break.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "map_gate_break": {
+  "files": [
+   "res://assets/audio/se/map/map_gate_break.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 2,
+  "order": "random"
+ },
+ "map_foot_infantry": {
+  "files": [
+   "res://assets/audio/se/map/map_foot_infantry_1.wav",
+   "res://assets/audio/se/map/map_foot_infantry_2.wav",
+   "res://assets/audio/se/map/map_foot_infantry_3.wav",
+   "res://assets/audio/se/map/map_foot_infantry_4.wav",
+   "res://assets/audio/se/map/map_foot_infantry_5.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.08,
+  "max_polyphony": 6,
+  "order": "random"
+ },
+ "map_foot_stone": {
+  "files": [
+   "res://assets/audio/se/map/map_foot_stone_1.wav",
+   "res://assets/audio/se/map/map_foot_stone_2.wav",
+   "res://assets/audio/se/map/map_foot_stone_3.wav",
+   "res://assets/audio/se/map/map_foot_stone_4.wav",
+   "res://assets/audio/se/map/map_foot_stone_5.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.08,
+  "max_polyphony": 6,
+  "order": "random"
+ },
+ "map_foot_armor": {
+  "files": [
+   "res://assets/audio/se/map/map_foot_armor_1.wav",
+   "res://assets/audio/se/map/map_foot_armor_2.wav",
+   "res://assets/audio/se/map/map_foot_armor_3.wav",
+   "res://assets/audio/se/map/map_foot_armor_4.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.08,
+  "max_polyphony": 6,
+  "order": "random"
+ },
+ "map_foot_horse": {
+  "files": [
+   "res://assets/audio/se/map/map_foot_horse.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.08,
+  "max_polyphony": 6,
+  "order": "random"
+ },
+ "map_foot_flying": {
+  "files": [
+   "res://assets/audio/se/map/map_foot_flying.wav"
+  ],
+  "bus": "SE",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.08,
+  "max_polyphony": 6,
+  "order": "random"
+ },
+ "bgm_ch01_dusk_battle": {
+  "files": [
+   "res://assets/audio/bgm/bgm_ch01_dusk_battle.ogg"
+  ],
+  "bus": "BGM",
+  "loop": true,
+  "loop_offset": 36.2883277,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_battle_tense": {
+  "files": [
+   "res://assets/audio/bgm/bgm_battle_tense.ogg"
+  ],
+  "bus": "BGM",
+  "loop": true,
+  "loop_offset": 58.8653798,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_boss": {
+  "files": [
+   "res://assets/audio/bgm/bgm_boss.ogg"
+  ],
+  "bus": "BGM",
+  "loop": true,
+  "loop_offset": 92.0529762,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_camp": {
+  "files": [
+   "res://assets/audio/bgm/bgm_camp.ogg"
+  ],
+  "bus": "BGM",
+  "loop": true,
+  "loop_offset": 4.6988492,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_talk_somber": {
+  "files": [
+   "res://assets/audio/bgm/bgm_talk_somber.ogg"
+  ],
+  "bus": "BGM",
+  "loop": true,
+  "loop_offset": 78.5200057,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_council": {
+  "files": [
+   "res://assets/audio/bgm/bgm_council.ogg"
+  ],
+  "bus": "BGM",
+  "loop": true,
+  "loop_offset": 97.1807313,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_oldmap_narration": {
+  "files": [
+   "res://assets/audio/bgm/bgm_oldmap_narration.ogg"
+  ],
+  "bus": "BGM",
+  "loop": true,
+  "loop_offset": 31.4100057,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_sortie_prep": {
+  "files": [
+   "res://assets/audio/bgm/bgm_sortie_prep.ogg"
+  ],
+  "bus": "BGM",
+  "loop": true,
+  "loop_offset": 53.9664002,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_victory": {
+  "files": [
+   "res://assets/audio/bgm/bgm_victory.ogg"
+  ],
+  "bus": "BGM",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_gameover": {
+  "files": [
+   "res://assets/audio/bgm/bgm_gameover.ogg"
+  ],
+  "bus": "BGM",
+  "loop": false,
+  "loop_offset": 0.0,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ },
+ "bgm_talk_daily": {
+  "files": [
+   "res://assets/audio/bgm/bgm_talk_daily.ogg"
+  ],
+  "bus": "BGM",
+  "loop": true,
+  "loop_offset": 95.1568084,
+  "volume_db": 0.0,
+  "pitch_random": 1.0,
+  "max_polyphony": 1,
+  "order": "random"
+ }
+}

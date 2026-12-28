@@ -2,7 +2,7 @@
   "note": "Presentation-only cast list for the Chapter 1 battle scene. Rules and stats stay in res://data/.",
   "note_char": "char: name, portraits and theme colour from assets/portraits/portraits_manifest.json, sheets from assets/sprites/<char>/ (found automatically). sheet: stand-in used only while the character has no art.",
   "note_faces": "Pupils in the 683 x 1024 portrait, left and right on the picture; look: -1 faces left, 1 faces right; chin: its height, for equal head sizes; hair_mid: middle of the hair at eye level. They frame every cut-in, roster icon and card.",
-  "cutin": "C",
+  "cutin": "B",
   "units": {
     "protag_sword": {"char": "elias", "sheet": "ally_soldier"},
     "ally_lance": {"char": "celia", "sheet": "ally_soldier"},

@@ -24,5 +24,5 @@ Windows（GTX 960）と Galaxy S26 Ultra（横画面・タッチ）で、盤面�
 
 - 最終判断・試遊は監督、物語は ChatGPT、美術・仕様は Antigravity、実装は Codex / Claude Code が依頼ごとに分担する。企画原本は Notion「HD-2D タクティクスRPG 制作マスターノート（個人開発）」。**明示の依頼がない限り「【秘匿】ストーリー」を開かず、要約や露出もしない。**
 - `godot_project/` は Godot 4.8 Standard、静的型付き GDScript、`gl_compatibility` または `mobile`。戦闘・AI・成長・乱数・時戻しは描画や UI に依存しない `scripts/core/` に置く。データは JSON / Resource、表示と演出は `scripts/presentation/`・`scripts/vfx/`・`scenes/`。
-- 270p PixelGrid のキャラクターは 2D ドットの `Sprite3D`。不透明カットアウトは `depth_draw_opaque` と `if (alb.a < 0.5) discard;` を使う。`ALPHA` は 1.0 でも透明描画に回るため代入しない。
+- 描画標準は **原寸 HD-2D（PC `1080p` / Android 標準 `900p`・UIは常に端末原寸、スマホ既定 `60 fps` 上限＋`120 fps` 設定可）**。実寸巨大建築 3D × ~1.0m 接地ドット絵 2D キャラ（不透明カットアウトは `depth_draw_opaque` と `if (alb.a < 0.5) discard;` を使い `ALPHA` は代入しない）＋自動断面カット。**Android（`gl_compatibility` / Adreno GLES3）では 3D `SubViewport` を `MSAA_DISABLED` 固定・`hint_depth_texture` / `hint_screen_texture` 不使用・空ドームは `Environment.BG_SKY`・影地図 `2048`（軽量 `1024`）を必須規約とする**（詳細：[SPEC.md](SPEC.md) §1）。
 - 1 マスは 1 m 四方。地形・小物は [Tripo 3D 制作基準 §3](docs/alveria_prop_master_list.md)、ドット絵は `.agents/skills/nb3-pixel-character-craft/` を参照。**`assets_raw/maps/alveria_world_map_v4_master.jpg` は編集禁止。**

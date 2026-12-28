@@ -1,0 +1,421 @@
+{
+ "_meta": {
+   "id": "ALVERIA-BAL-R03",
+   "version": "final_v3",
+   "date": "2026-12-25",
+   "approval": "未承認（ラルクの確認前）",
+   "status_legend": {
+     "engine_current": "稼働中の data/*.json の値のまま",
+     "proposal_changes_current": "稼働値から変える提案",
+     "proposal": "今回足した装備・数値。未承認"
+   },
+   "name_source_legend": {
+     "spec": "公開仕様にある名前",
+     "engine_current": "稼働中データの名前",
+     "supplement": "今回補った名前。［仮］は特に仮称"
+   },
+   "price_note": "価格は仕様にないため全部が提案。売値は買値の50%×残り耐久の割合（確定仕様）",
+   "added_fields": [
+     "category",
+     "price",
+     "shop",
+     "name_source",
+     "status",
+     "class_only",
+     "magic_weapon",
+     "drain",
+     "push",
+     "stationary_might",
+     "inflicts",
+     "description",
+     "type"
+   ],
+   "engine_check_needed": [
+     "family が sword/lance/axe で kind が magic の武器",
+     "闇魔道書の pierce（魔防に効かせる）",
+     "debuff.str 以外の複数能力",
+     "drain",
+     "push",
+     "stationary_might",
+     "inflicts（睡眠・沈黙）",
+     "bonus の hit/avoid/crit/mov",
+     "skills の新しい condition と bonus の might/crit_avoid"
+   ],
+   "staff_hit_formula": {
+     "status": "adoption_candidate",
+     "formula": "表示命中 = 杖の命中 +（使用者の魔力 − 対象の魔防）×4。上限80、下限0",
+     "note": "採用候補（2026-12-25 ラルク。正式承認ではない）。Godotに実装するまで、敵に妨害杖は持たせない。2RNで判定し、回避地形は効かない。weapons 本体の妨害杖の命中は、式なしでそのまま使う値"
+   },
+   "battle_rules": {
+     "triangles": [
+       [
+         "sword",
+         "axe",
+         "lance"
+       ],
+       [
+         "fire",
+         "wind",
+         "thunder"
+       ],
+       [
+         "anima",
+         "light",
+         "dark"
+       ]
+     ],
+     "groups": {
+       "fire": "anima",
+       "wind": "anima",
+       "thunder": "anima",
+       "ice": "anima"
+     },
+     "triangle_might": 1,
+     "triangle_hit": 15,
+     "high_damage": 1,
+     "high_hit": 10,
+     "low_hit": -5,
+     "double_threshold": 4,
+     "effective_multiplier": 3,
+     "critical_multiplier": 3,
+     "shield_break_multiplier": 1.5,
+     "max_items": 5,
+     "max_arts": 3,
+     "rank_thresholds": {
+       "E": 0,
+       "D": 20,
+       "C": 60,
+       "B": 130,
+       "A": 250,
+       "S": 430
+     },
+     "family_titles": {
+       "sword": "剣",
+       "axe": "斧",
+       "lance": "槍",
+       "bow": "弓",
+       "crossbow": "弩",
+       "gauntlet": "格闘",
+       "hidden": "暗器",
+       "staff": "杖",
+       "combat_art": "戦技",
+       "fire": "炎",
+       "wind": "風",
+       "thunder": "雷",
+       "ice": "氷",
+       "anima": "理",
+       "light": "光",
+       "dark": "闇"
+     },
+     "trait_titles": {
+       "flier": "飛行",
+       "cavalry": "騎馬",
+       "armor": "重装",
+       "monster": "魔物"
+     }
+   },
+   "economy": {
+     "status": "assumption",
+     "chapters": 25,
+     "start_gold": 3000,
+     "reward_base": 1800,
+     "reward_per_chapter": 310,
+     "chest_gold_base": 400,
+     "chest_gold_per_chapter": 60,
+     "sell_and_drop_rate": 0.12,
+     "note": "章数25は仕様の20〜30章の中央。収入は仕様にないため全部が仮定"
+   },
+   "candidates": {
+     "note": "稼働中の値を変える案。weapons の本体には入れていない。中間案の3武器と回避ボーナスの上限は正式承認済み（2026-12-25 ラルク）。weapons.json への反映はラルクが行うので、本体は稼働中の値のまま。妨害杖の命中式と命中5〜8は採用候補。極端案は比較用。freeze_staff・sleep_staff・silence_staff・draw_staff の命中5〜8は、妨害杖の命中式（staff_hit_formula）を実装した時だけ入れる。式がないとほぼ当たらない",
+     "mid": {
+       "name": "中間案",
+       "status": "approved",
+       "decided": "2026-12-25 ラルク「正式承認」（ALVERIA-BAL-R04 の最終判定の後）",
+       "approved_items": [
+         "javelin",
+         "hand_axe",
+         "meteor"
+       ],
+       "note": "正式承認の文面は「中間案：手槍4／手斧5／メティオ8」で、威力だけが書かれている。手槍70・手斧65・メティオ60の命中とメティオの重さ18は、比較表の中間案の値。妨害杖4本の命中5〜8は正式承認ではなく、命中式とセットの採用候補",
+       "staff_formula": true,
+       "weapons": {
+         "javelin": {
+           "might": 4,
+           "hit": 70
+         },
+         "hand_axe": {
+           "might": 5,
+           "hit": 65
+         },
+         "meteor": {
+           "might": 8,
+           "hit": 60,
+           "weight": 18
+         },
+         "freeze_staff": {
+           "hit": 8
+         },
+         "sleep_staff": {
+           "hit": 5
+         },
+         "silence_staff": {
+           "hit": 5
+         },
+         "draw_staff": {
+           "hit": 5
+         }
+       }
+     },
+     "extreme": {
+       "name": "極端案",
+       "status": "comparison_only",
+       "staff_formula": true,
+       "weapons": {
+         "javelin": {
+           "might": 3,
+           "hit": 70
+         },
+         "hand_axe": {
+           "might": 4,
+           "hit": 65
+         },
+         "meteor": {
+           "might": 6,
+           "hit": 65
+         },
+         "bolting": {
+           "might": 4,
+           "hit": 60
+         },
+         "purge": {
+           "might": 4,
+           "hit": 65
+         },
+         "freeze_staff": {
+           "hit": 8
+         },
+         "sleep_staff": {
+           "hit": 5
+         },
+         "silence_staff": {
+           "hit": 5
+         },
+         "draw_staff": {
+           "hit": 5
+         }
+       }
+     },
+     "avoid_bonus_cap": {
+       "name": "回避ボーナス合計の上限",
+       "status": "approved",
+       "decided": "2026-12-25 ラルク「正式承認」。地形回避は別枠",
+       "value": 15,
+       "applies_to": [
+         "skill",
+         "equipment"
+       ],
+       "excludes": [
+         "terrain",
+         "speed",
+         "luck"
+       ],
+       "formula": "回避 = 攻速×2 + 幸運 + 地形回避 + min(スキルの回避 + 装備の回避, 15)",
+       "note": "森や砦などの地形回避は別枠でそのまま足す。「地形にいる時に回避+5」のスキルは、スキル側として上限に含める"
+     }
+   }
+ },
+ "weapons": {
+  "training_sword": {"name": "訓練剣", "family": "sword", "kind": "physical", "rank": "E", "might": 3, "hit": 100, "crit": 0, "weight": 3, "min": 1, "max": 1, "uses": 45, "category": "standard", "price": 240, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "iron_sword": {"name": "鉄の剣", "family": "sword", "kind": "physical", "rank": "D", "might": 5, "hit": 95, "crit": 0, "weight": 5, "min": 1, "max": 1, "uses": 40, "category": "standard", "price": 480, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "steel_sword": {"name": "鋼の剣", "family": "sword", "kind": "physical", "rank": "C", "might": 9, "hit": 90, "crit": 0, "weight": 8, "min": 1, "max": 1, "uses": 35, "category": "standard", "price": 840, "shop": "unlimited", "name_source": "spec", "status": "proposal"},
+  "armorslayer": {"name": "アーマーキラー", "family": "sword", "kind": "physical", "rank": "C", "might": 7, "hit": 90, "crit": 0, "weight": 8, "min": 1, "max": 1, "uses": 18, "effective": ["armor"], "category": "effective", "price": 1260, "shop": "limited", "name_source": "engine_current", "status": "engine_current"},
+  "killer_sword": {"name": "必殺の剣", "family": "sword", "kind": "physical", "rank": "C", "might": 7, "hit": 90, "crit": 30, "weight": 7, "min": 1, "max": 1, "uses": 20, "category": "killer", "price": 1300, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "silver_sword": {"name": "銀の剣", "family": "sword", "kind": "physical", "rank": "B", "might": 12, "hit": 90, "crit": 0, "weight": 8, "min": 1, "max": 1, "uses": 25, "category": "standard", "price": 1750, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "brave_sword": {"name": "勇者の剣", "family": "sword", "kind": "physical", "rank": "B", "might": 5, "hit": 85, "crit": 0, "weight": 9, "min": 1, "max": 1, "uses": 20, "double_initiation": true, "brave": true, "category": "brave", "price": 2400, "shop": "limited", "name_source": "spec", "status": "engine_current"},
+  "storm_sword": {"name": "雷光の剣", "family": "sword", "kind": "magic", "rank": "B", "might": 7, "hit": 80, "crit": 0, "weight": 9, "min": 1, "max": 2, "uses": 20, "magic_weapon": true, "category": "magic_weapon", "price": 1900, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "royal_sword": {"name": "王鋼の剣", "family": "sword", "kind": "physical", "rank": "A", "might": 14, "hit": 90, "crit": 5, "weight": 9, "min": 1, "max": 1, "uses": 20, "category": "standard", "price": 2600, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "flying_blade_sword": {"name": "飛刃の剣", "family": "sword", "kind": "physical", "rank": "A", "might": 9, "hit": 80, "crit": 0, "weight": 10, "min": 1, "max": 2, "uses": 18, "category": "indirect", "price": 2700, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "regalia": {"name": "王家の剣", "family": "sword", "kind": "physical", "rank": "S", "might": 14, "hit": 95, "crit": 10, "weight": 7, "min": 1, "max": 1, "uses": 25, "broken_might": 1, "category": "regalia", "price": 0, "shop": "none", "name_source": "engine_current", "status": "engine_current"},
+  "wooden_katana": {"name": "訓練刀", "family": "sword", "kind": "physical", "rank": "E", "might": 4, "hit": 100, "crit": 0, "weight": 3, "min": 1, "max": 1, "uses": 45, "bonus": {"spd": 1, "def": -1, "res": -1}, "category": "standard", "price": 260, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "katana": {"name": "鉄の刀", "family": "sword", "kind": "physical", "rank": "D", "might": 6, "hit": 95, "crit": 0, "weight": 5, "min": 1, "max": 1, "uses": 40, "bonus": {"spd": 1, "def": -1, "res": -1}, "category": "standard", "price": 520, "shop": "unlimited", "name_source": "supplement", "status": "engine_current"},
+  "steel_katana": {"name": "鋼の刀", "family": "sword", "kind": "physical", "rank": "C", "might": 10, "hit": 90, "crit": 0, "weight": 8, "min": 1, "max": 1, "uses": 35, "bonus": {"spd": 1, "def": -1, "res": -1}, "category": "standard", "price": 900, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "killer_katana": {"name": "閃きの刀", "family": "sword", "kind": "physical", "rank": "C", "might": 8, "hit": 90, "crit": 30, "weight": 7, "min": 1, "max": 1, "uses": 20, "bonus": {"spd": 1, "def": -1, "res": -1}, "category": "killer", "price": 1380, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "silver_katana": {"name": "銀の刀", "family": "sword", "kind": "physical", "rank": "B", "might": 13, "hit": 90, "crit": 0, "weight": 8, "min": 1, "max": 1, "uses": 25, "bonus": {"spd": 1, "def": -1, "res": -1}, "category": "standard", "price": 1850, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "brave_katana": {"name": "双燕の刀", "family": "sword", "kind": "physical", "rank": "B", "might": 6, "hit": 85, "crit": 0, "weight": 9, "min": 1, "max": 1, "uses": 20, "double_initiation": true, "brave": true, "bonus": {"spd": 1, "def": -1, "res": -1}, "category": "brave", "price": 2500, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "royal_katana": {"name": "玉鋼の刀", "family": "sword", "kind": "physical", "rank": "A", "might": 15, "hit": 90, "crit": 5, "weight": 9, "min": 1, "max": 1, "uses": 20, "bonus": {"spd": 1, "def": -1, "res": -1}, "category": "standard", "price": 2700, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "wind_katana": {"name": "風薙の刀", "family": "sword", "kind": "physical", "rank": "A", "might": 10, "hit": 80, "crit": 0, "weight": 10, "min": 1, "max": 2, "uses": 18, "bonus": {"spd": 1, "def": -1, "res": -1}, "category": "indirect", "price": 2800, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "regalia_katana": {"name": "八潮の霊刀［仮］", "family": "sword", "kind": "physical", "rank": "S", "might": 16, "hit": 95, "crit": 10, "weight": 9, "min": 1, "max": 1, "uses": 25, "broken_might": 1, "bonus": {"spd": 1, "def": -1, "res": -1}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_lance": {"name": "訓練槍", "family": "lance", "kind": "physical", "rank": "E", "might": 5, "hit": 90, "crit": 0, "weight": 5, "min": 1, "max": 1, "uses": 45, "category": "standard", "price": 250, "shop": "unlimited", "name_source": "spec", "status": "proposal"},
+  "iron_lance": {"name": "鉄の槍", "family": "lance", "kind": "physical", "rank": "D", "might": 7, "hit": 85, "crit": 0, "weight": 7, "min": 1, "max": 1, "uses": 40, "category": "standard", "price": 500, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "steel_lance": {"name": "鋼の槍", "family": "lance", "kind": "physical", "rank": "C", "might": 10, "hit": 80, "crit": 0, "weight": 10, "min": 1, "max": 1, "uses": 35, "category": "standard", "price": 870, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "javelin": {"name": "手槍", "family": "lance", "kind": "physical", "rank": "C", "might": 5, "hit": 75, "crit": 0, "weight": 9, "min": 1, "max": 2, "uses": 20, "no_follow": true, "no_crit": true, "category": "indirect", "price": 800, "shop": "limited", "name_source": "spec", "status": "engine_current"},
+  "horseslayer": {"name": "ナイトキラー", "family": "lance", "kind": "physical", "rank": "C", "might": 8, "hit": 80, "crit": 0, "weight": 9, "min": 1, "max": 1, "uses": 18, "effective": ["cavalry"], "category": "effective", "price": 1260, "shop": "limited", "name_source": "engine_current", "status": "engine_current"},
+  "killer_lance": {"name": "必殺の槍", "family": "lance", "kind": "physical", "rank": "C", "might": 9, "hit": 80, "crit": 30, "weight": 9, "min": 1, "max": 1, "uses": 20, "category": "killer", "price": 1340, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "silver_lance": {"name": "銀の槍", "family": "lance", "kind": "physical", "rank": "B", "might": 12, "hit": 80, "crit": 0, "weight": 10, "min": 1, "max": 1, "uses": 25, "category": "standard", "price": 1800, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "brave_lance": {"name": "勇者の槍", "family": "lance", "kind": "physical", "rank": "B", "might": 7, "hit": 75, "crit": 0, "weight": 11, "min": 1, "max": 1, "uses": 20, "double_initiation": true, "brave": true, "category": "brave", "price": 2450, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "flame_lance": {"name": "焔纏いの槍", "family": "lance", "kind": "magic", "rank": "B", "might": 9, "hit": 75, "crit": 0, "weight": 10, "min": 1, "max": 2, "uses": 20, "magic_weapon": true, "category": "magic_weapon", "price": 1900, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "royal_lance": {"name": "王鋼の槍", "family": "lance", "kind": "physical", "rank": "A", "might": 15, "hit": 80, "crit": 5, "weight": 12, "min": 1, "max": 1, "uses": 20, "category": "standard", "price": 2650, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "sky_spear": {"name": "穿空の投槍", "family": "lance", "kind": "physical", "rank": "A", "might": 9, "hit": 75, "crit": 0, "weight": 11, "min": 1, "max": 2, "uses": 18, "category": "indirect", "price": 2700, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "regalia_lance": {"name": "白峰の神槍［仮］", "family": "lance", "kind": "physical", "rank": "S", "might": 18, "hit": 85, "crit": 10, "weight": 11, "min": 1, "max": 1, "uses": 25, "broken_might": 1, "bonus": {"def": 3}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_naginata": {"name": "訓練薙刀", "family": "lance", "kind": "physical", "rank": "E", "might": 4, "hit": 90, "crit": 0, "weight": 5, "min": 1, "max": 1, "uses": 45, "bonus": {"def": 1, "res": 1}, "category": "standard", "price": 270, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "naginata": {"name": "鉄の薙刀", "family": "lance", "kind": "physical", "rank": "D", "might": 6, "hit": 85, "crit": 0, "weight": 7, "min": 1, "max": 1, "uses": 40, "bonus": {"def": 1, "res": 1}, "category": "standard", "price": 540, "shop": "unlimited", "name_source": "supplement", "status": "engine_current"},
+  "steel_naginata": {"name": "鋼の薙刀", "family": "lance", "kind": "physical", "rank": "C", "might": 9, "hit": 80, "crit": 0, "weight": 10, "min": 1, "max": 1, "uses": 35, "bonus": {"def": 1, "res": 1}, "category": "standard", "price": 930, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "horse_naginata": {"name": "馬止めの薙刀", "family": "lance", "kind": "physical", "rank": "C", "might": 7, "hit": 80, "crit": 0, "weight": 9, "min": 1, "max": 1, "uses": 18, "effective": ["cavalry"], "bonus": {"def": 1, "res": 1}, "category": "effective", "price": 1300, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "silver_naginata": {"name": "銀の薙刀", "family": "lance", "kind": "physical", "rank": "B", "might": 11, "hit": 80, "crit": 0, "weight": 10, "min": 1, "max": 1, "uses": 25, "bonus": {"def": 1, "res": 1}, "category": "standard", "price": 1900, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "brave_naginata": {"name": "重ね花の薙刀", "family": "lance", "kind": "physical", "rank": "B", "might": 6, "hit": 75, "crit": 0, "weight": 11, "min": 1, "max": 1, "uses": 20, "double_initiation": true, "brave": true, "bonus": {"def": 1, "res": 1}, "category": "brave", "price": 2550, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "royal_naginata": {"name": "玉鋼の薙刀", "family": "lance", "kind": "physical", "rank": "A", "might": 14, "hit": 80, "crit": 5, "weight": 12, "min": 1, "max": 1, "uses": 20, "bonus": {"def": 1, "res": 1}, "category": "standard", "price": 2750, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "regalia_naginata": {"name": "花時雨の霊薙刀［仮］", "family": "lance", "kind": "physical", "rank": "S", "might": 17, "hit": 85, "crit": 10, "weight": 11, "min": 1, "max": 1, "uses": 25, "broken_might": 1, "bonus": {"def": 1, "res": 1}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_axe": {"name": "訓練斧", "family": "axe", "kind": "physical", "rank": "E", "might": 7, "hit": 80, "crit": 0, "weight": 7, "min": 1, "max": 1, "uses": 45, "category": "standard", "price": 250, "shop": "unlimited", "name_source": "spec", "status": "proposal"},
+  "iron_axe": {"name": "鉄の斧", "family": "axe", "kind": "physical", "rank": "D", "might": 9, "hit": 75, "crit": 0, "weight": 9, "min": 1, "max": 1, "uses": 40, "category": "standard", "price": 500, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "steel_axe": {"name": "鋼の斧", "family": "axe", "kind": "physical", "rank": "C", "might": 12, "hit": 75, "crit": 0, "weight": 12, "min": 1, "max": 1, "uses": 35, "category": "standard", "price": 870, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "hand_axe": {"name": "手斧", "family": "axe", "kind": "physical", "rank": "C", "might": 6, "hit": 70, "crit": 0, "weight": 10, "min": 1, "max": 2, "uses": 20, "no_follow": true, "no_crit": true, "category": "indirect", "price": 800, "shop": "limited", "name_source": "spec", "status": "engine_current"},
+  "armor_hammer": {"name": "破甲の戦鎚", "family": "axe", "kind": "physical", "rank": "C", "might": 15, "hit": 60, "crit": 0, "weight": 12, "min": 1, "max": 1, "uses": 18, "effective": ["armor"], "category": "effective", "price": 1260, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "horse_axe": {"name": "断馬の斧", "family": "axe", "kind": "physical", "rank": "C", "might": 10, "hit": 70, "crit": 0, "weight": 12, "min": 1, "max": 1, "uses": 18, "effective": ["cavalry"], "category": "effective", "price": 1260, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "killer_axe": {"name": "必殺の斧", "family": "axe", "kind": "physical", "rank": "C", "might": 11, "hit": 75, "crit": 30, "weight": 10, "min": 1, "max": 1, "uses": 20, "category": "killer", "price": 1340, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "silver_axe": {"name": "銀の斧", "family": "axe", "kind": "physical", "rank": "B", "might": 14, "hit": 75, "crit": 0, "weight": 12, "min": 1, "max": 1, "uses": 25, "category": "standard", "price": 1800, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "brave_axe": {"name": "勇者の斧", "family": "axe", "kind": "physical", "rank": "B", "might": 9, "hit": 65, "crit": 0, "weight": 13, "min": 1, "max": 1, "uses": 20, "double_initiation": true, "brave": true, "category": "brave", "price": 2450, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "gale_axe": {"name": "風裂の斧", "family": "axe", "kind": "magic", "rank": "B", "might": 11, "hit": 65, "crit": 0, "weight": 12, "min": 1, "max": 2, "uses": 20, "magic_weapon": true, "category": "magic_weapon", "price": 1900, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "royal_axe": {"name": "王鋼の斧", "family": "axe", "kind": "physical", "rank": "A", "might": 17, "hit": 75, "crit": 5, "weight": 14, "min": 1, "max": 1, "uses": 20, "category": "standard", "price": 2650, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "storm_throw_axe": {"name": "旋風の投斧", "family": "axe", "kind": "physical", "rank": "A", "might": 11, "hit": 65, "crit": 0, "weight": 13, "min": 1, "max": 2, "uses": 18, "category": "indirect", "price": 2700, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "regalia_axe": {"name": "巌砕の神斧［仮］", "family": "axe", "kind": "physical", "rank": "S", "might": 20, "hit": 80, "crit": 10, "weight": 13, "min": 1, "max": 1, "uses": 25, "broken_might": 1, "bonus": {"str": 3}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_bow": {"name": "訓練弓", "family": "bow", "kind": "physical", "rank": "E", "might": 4, "hit": 95, "crit": 0, "weight": 4, "min": 2, "max": 2, "uses": 45, "effective": ["flier"], "category": "standard", "price": 250, "shop": "unlimited", "name_source": "spec", "status": "proposal"},
+  "iron_bow": {"name": "鉄の弓", "family": "bow", "kind": "physical", "rank": "D", "might": 6, "hit": 90, "crit": 0, "weight": 6, "min": 2, "max": 2, "uses": 40, "effective": ["flier"], "category": "standard", "price": 500, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "steel_bow": {"name": "鋼の弓", "family": "bow", "kind": "physical", "rank": "C", "might": 8, "hit": 85, "crit": 0, "weight": 9, "min": 2, "max": 2, "uses": 35, "effective": ["flier"], "category": "standard", "price": 870, "shop": "unlimited", "name_source": "spec", "status": "proposal"},
+  "killer_bow": {"name": "必殺の弓", "family": "bow", "kind": "physical", "rank": "C", "might": 8, "hit": 85, "crit": 30, "weight": 8, "min": 2, "max": 2, "uses": 20, "effective": ["flier"], "category": "killer", "price": 1340, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "silver_bow": {"name": "銀の弓", "family": "bow", "kind": "physical", "rank": "B", "might": 10, "hit": 85, "crit": 0, "weight": 9, "min": 2, "max": 2, "uses": 25, "effective": ["flier"], "category": "standard", "price": 1800, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "longbow": {"name": "長弓", "family": "bow", "kind": "physical", "rank": "B", "might": 7, "hit": 75, "crit": 0, "weight": 8, "min": 2, "max": 3, "uses": 25, "effective": ["flier"], "category": "special", "price": 2000, "shop": "limited", "name_source": "spec", "status": "engine_current"},
+  "brave_bow": {"name": "勇者の弓", "family": "bow", "kind": "physical", "rank": "B", "might": 6, "hit": 80, "crit": 0, "weight": 10, "min": 2, "max": 2, "uses": 20, "double_initiation": true, "brave": true, "effective": ["flier"], "category": "brave", "price": 2450, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "royal_bow": {"name": "王鋼の弓", "family": "bow", "kind": "physical", "rank": "A", "might": 14, "hit": 85, "crit": 5, "weight": 11, "min": 2, "max": 2, "uses": 20, "effective": ["flier"], "category": "standard", "price": 2650, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "far_bow": {"name": "遠鳴りの弓", "family": "bow", "kind": "physical", "rank": "A", "might": 12, "hit": 75, "crit": 0, "weight": 12, "min": 2, "max": 3, "uses": 15, "effective": ["flier"], "category": "special", "price": 2900, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "regalia_bow": {"name": "星落としの神弓［仮］", "family": "bow", "kind": "physical", "rank": "S", "might": 17, "hit": 90, "crit": 10, "weight": 10, "min": 2, "max": 3, "uses": 25, "broken_might": 1, "effective": ["flier"], "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_yumi": {"name": "訓練和弓", "family": "bow", "kind": "physical", "rank": "E", "might": 5, "hit": 90, "crit": 0, "weight": 4, "min": 2, "max": 2, "uses": 45, "effective": ["flier"], "bonus": {"res": 1}, "category": "standard", "price": 270, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "yumi": {"name": "鉄の和弓", "family": "bow", "kind": "physical", "rank": "D", "might": 7, "hit": 85, "crit": 0, "weight": 6, "min": 2, "max": 2, "uses": 40, "effective": ["flier"], "bonus": {"res": 1}, "category": "standard", "price": 540, "shop": "unlimited", "name_source": "supplement", "status": "engine_current"},
+  "steel_yumi": {"name": "鋼の和弓", "family": "bow", "kind": "physical", "rank": "C", "might": 9, "hit": 80, "crit": 0, "weight": 9, "min": 2, "max": 2, "uses": 35, "effective": ["flier"], "bonus": {"res": 1}, "category": "standard", "price": 930, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "silver_yumi": {"name": "銀の和弓", "family": "bow", "kind": "physical", "rank": "B", "might": 11, "hit": 80, "crit": 0, "weight": 9, "min": 2, "max": 2, "uses": 25, "effective": ["flier"], "bonus": {"res": 1}, "category": "standard", "price": 1900, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "long_yumi": {"name": "遠的の和弓", "family": "bow", "kind": "physical", "rank": "B", "might": 8, "hit": 70, "crit": 0, "weight": 8, "min": 2, "max": 3, "uses": 25, "effective": ["flier"], "bonus": {"res": 1}, "category": "special", "price": 2100, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "royal_yumi": {"name": "重籐の和弓", "family": "bow", "kind": "physical", "rank": "A", "might": 15, "hit": 80, "crit": 5, "weight": 11, "min": 2, "max": 2, "uses": 20, "effective": ["flier"], "bonus": {"res": 1}, "category": "standard", "price": 2750, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "regalia_yumi": {"name": "木霊の霊弓［仮］", "family": "bow", "kind": "physical", "rank": "S", "might": 18, "hit": 85, "crit": 10, "weight": 10, "min": 2, "max": 3, "uses": 25, "broken_might": 1, "effective": ["flier"], "bonus": {"res": 1}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_crossbow": {"name": "訓練弩", "family": "crossbow", "kind": "physical", "rank": "E", "might": 6, "hit": 85, "crit": 0, "weight": 7, "min": 2, "max": 2, "uses": 45, "no_follow": true, "category": "standard", "price": 300, "shop": "unlimited", "name_source": "supplement", "class_only": ["crossbowman", "heavy_crossbow_general", "builder", "master_builder", "siege_engineer", "master_siege_engineer"], "status": "proposal"},
+  "iron_crossbow": {"name": "鉄の弩", "family": "crossbow", "kind": "physical", "rank": "D", "might": 9, "hit": 85, "crit": 0, "weight": 9, "min": 2, "max": 2, "uses": 35, "no_follow": true, "category": "standard", "price": 600, "shop": "unlimited", "name_source": "supplement", "class_only": ["crossbowman", "heavy_crossbow_general", "builder", "master_builder", "siege_engineer", "master_siege_engineer"], "status": "proposal"},
+  "steel_crossbow": {"name": "鋼の弩", "family": "crossbow", "kind": "physical", "rank": "C", "might": 12, "hit": 80, "crit": 0, "weight": 12, "min": 2, "max": 2, "uses": 30, "no_follow": true, "category": "standard", "price": 1000, "shop": "unlimited", "name_source": "supplement", "class_only": ["crossbowman", "heavy_crossbow_general", "builder", "master_builder", "siege_engineer", "master_siege_engineer"], "status": "proposal"},
+  "silver_crossbow": {"name": "銀の弩", "family": "crossbow", "kind": "physical", "rank": "B", "might": 15, "hit": 80, "crit": 0, "weight": 13, "min": 2, "max": 2, "uses": 25, "no_follow": true, "category": "standard", "price": 1950, "shop": "limited", "name_source": "supplement", "class_only": ["crossbowman", "heavy_crossbow_general", "builder", "master_builder", "siege_engineer", "master_siege_engineer"], "status": "proposal"},
+  "piercing_crossbow": {"name": "徹甲弩", "family": "crossbow", "kind": "physical", "rank": "B", "might": 11, "hit": 80, "crit": 0, "weight": 12, "min": 2, "max": 2, "uses": 25, "no_follow": true, "pierce": 0.5, "category": "special", "price": 2200, "shop": "limited", "name_source": "spec", "class_only": ["crossbowman", "heavy_crossbow_general", "builder", "master_builder", "siege_engineer", "master_siege_engineer"], "status": "engine_current"},
+  "siege_crossbow": {"name": "城塞の大弩", "family": "crossbow", "kind": "physical", "rank": "A", "might": 14, "hit": 75, "crit": 0, "weight": 16, "min": 2, "max": 3, "uses": 15, "no_follow": true, "stationary_might": 4, "category": "special", "price": 2900, "shop": "limited", "name_source": "spec", "class_only": ["crossbowman", "heavy_crossbow_general", "builder", "master_builder", "siege_engineer", "master_siege_engineer"], "status": "proposal"},
+  "regalia_crossbow": {"name": "白岩の神弩［仮］", "family": "crossbow", "kind": "physical", "rank": "S", "might": 19, "hit": 85, "crit": 5, "weight": 15, "min": 2, "max": 3, "uses": 25, "broken_might": 1, "no_follow": true, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "class_only": ["crossbowman", "heavy_crossbow_general", "builder", "master_builder", "siege_engineer", "master_siege_engineer"], "status": "proposal"},
+  "training_shuriken": {"name": "訓練手裏剣", "family": "hidden", "kind": "physical", "rank": "E", "might": 2, "hit": 95, "crit": 0, "weight": 2, "min": 1, "max": 2, "uses": 45, "debuff": {"def": 1}, "category": "standard", "price": 280, "shop": "unlimited", "name_source": "supplement", "class_only": ["shinobi", "jonin", "tomishu", "kage_leader"], "status": "proposal"},
+  "shuriken": {"name": "鉄の手裏剣", "family": "hidden", "kind": "physical", "rank": "D", "might": 4, "hit": 90, "crit": 0, "weight": 3, "min": 1, "max": 2, "uses": 40, "debuff": {"def": 3, "res": 2, "spd": 2}, "category": "standard", "price": 560, "shop": "unlimited", "name_source": "engine_current", "class_only": ["shinobi", "jonin", "tomishu", "kage_leader"], "status": "engine_current"},
+  "steel_shuriken": {"name": "鋼の手裏剣", "family": "hidden", "kind": "physical", "rank": "C", "might": 6, "hit": 90, "crit": 0, "weight": 5, "min": 1, "max": 2, "uses": 35, "debuff": {"def": 4, "res": 3, "spd": 2}, "category": "standard", "price": 980, "shop": "unlimited", "name_source": "supplement", "class_only": ["shinobi", "jonin", "tomishu", "kage_leader"], "status": "proposal"},
+  "numbing_needle": {"name": "痺れ針", "family": "hidden", "kind": "physical", "rank": "C", "might": 3, "hit": 95, "crit": 0, "weight": 2, "min": 1, "max": 2, "uses": 20, "debuff": {"spd": 4}, "category": "special", "price": 1300, "shop": "limited", "name_source": "supplement", "class_only": ["shinobi", "jonin", "tomishu", "kage_leader"], "status": "proposal"},
+  "silver_shuriken": {"name": "銀の手裏剣", "family": "hidden", "kind": "physical", "rank": "B", "might": 8, "hit": 90, "crit": 0, "weight": 5, "min": 1, "max": 2, "uses": 25, "debuff": {"def": 5, "res": 3, "spd": 3}, "category": "standard", "price": 2000, "shop": "limited", "name_source": "supplement", "class_only": ["shinobi", "jonin", "tomishu", "kage_leader"], "status": "proposal"},
+  "seal_kunai": {"name": "封魔の苦無", "family": "hidden", "kind": "physical", "rank": "B", "might": 5, "hit": 90, "crit": 0, "weight": 4, "min": 1, "max": 2, "uses": 20, "debuff": {"res": 6}, "category": "special", "price": 2100, "shop": "limited", "name_source": "supplement", "class_only": ["shinobi", "jonin", "tomishu", "kage_leader"], "status": "proposal"},
+  "royal_shuriken": {"name": "玉鋼の手裏剣", "family": "hidden", "kind": "physical", "rank": "A", "might": 10, "hit": 90, "crit": 5, "weight": 6, "min": 1, "max": 2, "uses": 20, "debuff": {"def": 5, "res": 4, "spd": 3}, "category": "standard", "price": 2850, "shop": "limited", "name_source": "supplement", "class_only": ["shinobi", "jonin", "tomishu", "kage_leader"], "status": "proposal"},
+  "shadow_shuriken": {"name": "影留めの手裏剣", "family": "hidden", "kind": "physical", "rank": "A", "might": 7, "hit": 90, "crit": 0, "weight": 5, "min": 1, "max": 2, "uses": 15, "debuff": {"spd": 5, "mov": 1}, "category": "special", "price": 2850, "shop": "limited", "name_source": "supplement", "class_only": ["shinobi", "jonin", "tomishu", "kage_leader"], "status": "proposal"},
+  "regalia_shuriken": {"name": "潮影の秘刃［仮］", "family": "hidden", "kind": "physical", "rank": "S", "might": 12, "hit": 95, "crit": 10, "weight": 5, "min": 1, "max": 2, "uses": 25, "broken_might": 1, "debuff": {"def": 6, "res": 6, "spd": 3}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "class_only": ["shinobi", "jonin", "tomishu", "kage_leader"], "status": "proposal"},
+  "training_gauntlets": {"name": "訓練籠手", "family": "gauntlet", "kind": "physical", "rank": "E", "might": 1, "hit": 90, "crit": 0, "weight": 1, "min": 1, "max": 1, "uses": 45, "double_initiation": true, "shield_cap": 1, "category": "standard", "price": 250, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "gauntlets": {"name": "鉄の籠手", "family": "gauntlet", "kind": "physical", "rank": "D", "might": 2, "hit": 85, "crit": 0, "weight": 2, "min": 1, "max": 1, "uses": 40, "double_initiation": true, "shield_cap": 1, "category": "standard", "price": 520, "shop": "unlimited", "name_source": "engine_current", "status": "engine_current"},
+  "steel_gauntlets": {"name": "鋼の籠手", "family": "gauntlet", "kind": "physical", "rank": "C", "might": 3, "hit": 85, "crit": 0, "weight": 4, "min": 1, "max": 1, "uses": 35, "double_initiation": true, "shield_cap": 1, "category": "standard", "price": 900, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "killer_gauntlets": {"name": "虎爪の籠手", "family": "gauntlet", "kind": "physical", "rank": "C", "might": 2, "hit": 80, "crit": 20, "weight": 3, "min": 1, "max": 1, "uses": 20, "double_initiation": true, "shield_cap": 1, "category": "killer", "price": 1340, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "silver_gauntlets": {"name": "銀の籠手", "family": "gauntlet", "kind": "physical", "rank": "B", "might": 4, "hit": 85, "crit": 0, "weight": 5, "min": 1, "max": 1, "uses": 25, "double_initiation": true, "shield_cap": 1, "category": "standard", "price": 1850, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "ward_gauntlets": {"name": "破魔の籠手", "family": "gauntlet", "kind": "physical", "rank": "B", "might": 3, "hit": 85, "crit": 0, "weight": 4, "min": 1, "max": 1, "uses": 20, "double_initiation": true, "shield_cap": 1, "bonus": {"res": 4}, "category": "special", "price": 1950, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "royal_gauntlets": {"name": "王鋼の籠手", "family": "gauntlet", "kind": "physical", "rank": "A", "might": 6, "hit": 85, "crit": 5, "weight": 6, "min": 1, "max": 1, "uses": 20, "double_initiation": true, "shield_cap": 1, "category": "standard", "price": 2700, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "regalia_gauntlets": {"name": "獅子心の神甲［仮］", "family": "gauntlet", "kind": "physical", "rank": "S", "might": 9, "hit": 90, "crit": 10, "weight": 5, "min": 1, "max": 1, "uses": 25, "broken_might": 1, "double_initiation": true, "shield_cap": 1, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_fire_tome": {"name": "炎の入門書", "family": "fire", "kind": "magic", "rank": "E", "might": 4, "hit": 90, "crit": 0, "weight": 5, "min": 1, "max": 2, "uses": 45, "burns_barricade": true, "category": "standard", "price": 300, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "fire_tome": {"name": "ファイアー", "family": "fire", "kind": "magic", "rank": "D", "might": 6, "hit": 90, "crit": 0, "weight": 6, "min": 1, "max": 2, "uses": 35, "burns_barricade": true, "category": "standard", "price": 520, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "blaze_tome": {"name": "爆炎の書", "family": "fire", "kind": "magic", "rank": "C", "might": 9, "hit": 85, "crit": 0, "weight": 8, "min": 1, "max": 2, "uses": 30, "burns_barricade": true, "category": "standard", "price": 1000, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "volganon": {"name": "ボルガノン", "family": "fire", "kind": "magic", "rank": "B", "might": 13, "hit": 75, "crit": 0, "weight": 11, "min": 1, "max": 2, "uses": 20, "burns_barricade": true, "category": "standard", "price": 2000, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "purgatory_tome": {"name": "煉獄の書", "family": "fire", "kind": "magic", "rank": "A", "might": 16, "hit": 75, "crit": 5, "weight": 13, "min": 1, "max": 2, "uses": 18, "burns_barricade": true, "category": "standard", "price": 2800, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "meteor": {"name": "メティオ", "family": "fire", "kind": "magic", "rank": "A", "might": 10, "hit": 75, "crit": 0, "weight": 15, "min": 3, "max": 10, "uses": 3, "no_follow": true, "burns_barricade": true, "category": "siege", "price": 3000, "shop": "limited", "name_source": "spec", "status": "engine_current"},
+  "regalia_fire": {"name": "始まりの炎典［仮］", "family": "fire", "kind": "magic", "rank": "S", "might": 18, "hit": 80, "crit": 5, "weight": 12, "min": 1, "max": 2, "uses": 25, "broken_might": 1, "burns_barricade": true, "bonus": {"mag": 2}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_wind_tome": {"name": "風の入門書", "family": "wind", "kind": "magic", "rank": "E", "might": 2, "hit": 95, "crit": 0, "weight": 2, "min": 1, "max": 2, "uses": 45, "effective": ["flier"], "category": "standard", "price": 300, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "wind_tome": {"name": "ウインド", "family": "wind", "kind": "magic", "rank": "D", "might": 4, "hit": 95, "crit": 0, "weight": 3, "min": 1, "max": 2, "uses": 40, "effective": ["flier"], "category": "standard", "price": 520, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "gale_tome": {"name": "烈風の書", "family": "wind", "kind": "magic", "rank": "C", "might": 7, "hit": 90, "crit": 0, "weight": 5, "min": 1, "max": 2, "uses": 32, "effective": ["flier"], "category": "standard", "price": 1000, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "tornado": {"name": "トルネード", "family": "wind", "kind": "magic", "rank": "B", "might": 9, "hit": 85, "crit": 0, "weight": 8, "min": 1, "max": 2, "uses": 22, "effective": ["flier"], "push": 1, "category": "special", "price": 2000, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "excalibur": {"name": "エクスカリバー", "family": "wind", "kind": "magic", "rank": "A", "might": 12, "hit": 90, "crit": 10, "weight": 7, "min": 1, "max": 2, "uses": 18, "effective": ["flier"], "category": "standard", "price": 2850, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "regalia_wind": {"name": "蒼天の風典［仮］", "family": "wind", "kind": "magic", "rank": "S", "might": 14, "hit": 95, "crit": 10, "weight": 6, "min": 1, "max": 2, "uses": 25, "broken_might": 1, "effective": ["flier"], "bonus": {"spd": 2}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_thunder_tome": {"name": "雷の入門書", "family": "thunder", "kind": "magic", "rank": "E", "might": 3, "hit": 85, "crit": 5, "weight": 6, "min": 1, "max": 2, "uses": 45, "category": "standard", "price": 300, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "thunder_tome": {"name": "サンダー", "family": "thunder", "kind": "magic", "rank": "D", "might": 5, "hit": 80, "crit": 10, "weight": 7, "min": 1, "max": 2, "uses": 30, "category": "standard", "price": 520, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "roaring_thunder_tome": {"name": "轟雷の書", "family": "thunder", "kind": "magic", "rank": "C", "might": 8, "hit": 80, "crit": 15, "weight": 9, "min": 1, "max": 2, "uses": 28, "category": "standard", "price": 1050, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "thoron": {"name": "トロン", "family": "thunder", "kind": "magic", "rank": "B", "might": 10, "hit": 75, "crit": 15, "weight": 11, "min": 1, "max": 3, "uses": 18, "category": "special", "price": 2300, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "heaven_thunder_tome": {"name": "天雷の書", "family": "thunder", "kind": "magic", "rank": "A", "might": 14, "hit": 75, "crit": 15, "weight": 12, "min": 1, "max": 2, "uses": 18, "category": "standard", "price": 2850, "shop": "limited", "name_source": "supplement", "status": "proposal"},
+  "bolting": {"name": "サンダーストーム", "family": "thunder", "kind": "magic", "rank": "A", "might": 6, "hit": 60, "crit": 0, "weight": 15, "min": 3, "max": 10, "uses": 3, "no_follow": true, "category": "siege", "price": 3000, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "regalia_thunder": {"name": "鳴神の雷典［仮］", "family": "thunder", "kind": "magic", "rank": "S", "might": 16, "hit": 80, "crit": 20, "weight": 11, "min": 1, "max": 2, "uses": 25, "broken_might": 1, "bonus": {"skl": 3}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_ice_tome": {"name": "氷の入門書", "family": "ice", "kind": "magic", "rank": "E", "might": 2, "hit": 90, "crit": 0, "weight": 4, "min": 1, "max": 2, "uses": 45, "debuff": {"mov": 1}, "category": "standard", "price": 300, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "ice_tome": {"name": "アイス", "family": "ice", "kind": "magic", "rank": "D", "might": 4, "hit": 85, "crit": 0, "weight": 5, "min": 1, "max": 2, "uses": 30, "debuff": {"mov": 2, "avoid": 10}, "category": "standard", "price": 520, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "blizzard": {"name": "ブリザード", "family": "ice", "kind": "magic", "rank": "C", "might": 7, "hit": 85, "crit": 0, "weight": 8, "min": 1, "max": 2, "uses": 26, "debuff": {"mov": 2, "avoid": 10}, "category": "standard", "price": 1100, "shop": "unlimited", "name_source": "spec", "status": "proposal"},
+  "fimbulvetr": {"name": "フィンブル", "family": "ice", "kind": "magic", "rank": "B", "might": 11, "hit": 80, "crit": 0, "weight": 10, "min": 1, "max": 2, "uses": 20, "debuff": {"mov": 3, "avoid": 10}, "category": "standard", "price": 2100, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "cocytus": {"name": "コキュートス", "family": "ice", "kind": "magic", "rank": "A", "might": 14, "hit": 75, "crit": 5, "weight": 12, "min": 1, "max": 2, "uses": 18, "debuff": {"mov": 3, "avoid": 15}, "category": "standard", "price": 2850, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "regalia_ice": {"name": "千湖の氷典［仮］", "family": "ice", "kind": "magic", "rank": "S", "might": 16, "hit": 80, "crit": 5, "weight": 11, "min": 1, "max": 2, "uses": 25, "broken_might": 1, "debuff": {"mov": 3, "avoid": 20}, "bonus": {"res": 3}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "training_light_tome": {"name": "光の入門書", "family": "light", "kind": "magic", "rank": "E", "might": 2, "hit": 100, "crit": 0, "weight": 3, "min": 1, "max": 2, "uses": 45, "effective": ["monster"], "category": "standard", "price": 300, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "light_tome": {"name": "ライト", "family": "light", "kind": "magic", "rank": "D", "might": 4, "hit": 100, "crit": 0, "weight": 4, "min": 1, "max": 2, "uses": 35, "effective": ["monster"], "category": "standard", "price": 520, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "holy_light_tome": {"name": "聖光の書", "family": "light", "kind": "magic", "rank": "C", "might": 7, "hit": 95, "crit": 5, "weight": 6, "min": 1, "max": 2, "uses": 30, "effective": ["monster"], "category": "standard", "price": 1050, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "divine_tome": {"name": "ディヴァイン", "family": "light", "kind": "magic", "rank": "B", "might": 10, "hit": 90, "crit": 10, "weight": 8, "min": 1, "max": 2, "uses": 20, "effective": ["monster"], "category": "standard", "price": 2100, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "aura_tome": {"name": "オーラ", "family": "light", "kind": "magic", "rank": "A", "might": 13, "hit": 85, "crit": 10, "weight": 10, "min": 1, "max": 2, "uses": 18, "effective": ["monster"], "category": "standard", "price": 2850, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "purge": {"name": "パージ", "family": "light", "kind": "magic", "rank": "A", "might": 6, "hit": 65, "crit": 0, "weight": 13, "min": 3, "max": 10, "uses": 3, "no_follow": true, "effective": ["monster"], "category": "siege", "price": 3000, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "regalia_light": {"name": "白百合の聖典［仮］", "family": "light", "kind": "magic", "rank": "S", "might": 15, "hit": 95, "crit": 10, "weight": 8, "min": 1, "max": 2, "uses": 25, "broken_might": 1, "effective": ["monster"], "bonus": {"res": 3}, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "mire_tome": {"name": "ミィル", "family": "dark", "kind": "magic", "rank": "E", "might": 4, "hit": 85, "crit": 0, "weight": 7, "min": 1, "max": 2, "uses": 45, "category": "standard", "price": 300, "shop": "unlimited", "name_source": "spec", "status": "proposal"},
+  "dark_tome": {"name": "ミアズマ", "family": "dark", "kind": "magic", "rank": "D", "might": 6, "hit": 80, "crit": 0, "weight": 8, "min": 1, "max": 2, "uses": 30, "debuff": {"res": 3}, "category": "standard", "price": 560, "shop": "unlimited", "name_source": "spec", "status": "engine_current"},
+  "abyss_tome": {"name": "深淵の書", "family": "dark", "kind": "magic", "rank": "C", "might": 11, "hit": 75, "crit": 0, "weight": 11, "min": 1, "max": 2, "uses": 28, "category": "standard", "price": 1100, "shop": "unlimited", "name_source": "supplement", "status": "proposal"},
+  "nosferatu_tome": {"name": "リザイア", "family": "dark", "kind": "magic", "rank": "C", "might": 8, "hit": 75, "crit": 0, "weight": 11, "min": 1, "max": 2, "uses": 18, "no_follow": true, "drain": 0.5, "category": "special", "price": 1600, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "luna_tome": {"name": "ルナ", "family": "dark", "kind": "magic", "rank": "B", "might": 7, "hit": 75, "crit": 5, "weight": 12, "min": 1, "max": 2, "uses": 18, "pierce": 0.5, "category": "special", "price": 2300, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "fenrir_tome": {"name": "フェンリル", "family": "dark", "kind": "magic", "rank": "A", "might": 15, "hit": 70, "crit": 0, "weight": 15, "min": 1, "max": 3, "uses": 15, "category": "standard", "price": 3000, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "regalia_dark": {"name": "宵闇の禁典［仮］", "family": "dark", "kind": "magic", "rank": "S", "might": 18, "hit": 75, "crit": 5, "weight": 14, "min": 1, "max": 2, "uses": 25, "broken_might": 1, "drain": 0.3, "category": "regalia", "price": 0, "shop": "none", "name_source": "supplement", "status": "proposal"},
+  "heal_staff": {"name": "ライブ", "family": "staff", "kind": "heal", "rank": "E", "might": 10, "hit": 100, "crit": 0, "weight": 2, "min": 1, "max": 1, "uses": 30, "category": "staff_heal", "price": 600, "shop": "unlimited", "name_source": "spec", "description": "隣の味方1人のHPを回復", "status": "engine_current"},
+  "mend_staff": {"name": "癒しの杖", "family": "staff", "kind": "heal", "rank": "D", "might": 18, "hit": 100, "crit": 0, "weight": 3, "min": 1, "max": 1, "uses": 20, "category": "staff_heal", "price": 1100, "shop": "unlimited", "name_source": "supplement", "description": "隣の味方1人のHPを多めに回復", "status": "proposal"},
+  "torch_staff": {"name": "トーチ", "family": "staff", "kind": "utility", "rank": "D", "might": 0, "hit": 100, "crit": 0, "weight": 3, "min": 1, "max": 6, "uses": 10, "category": "staff_utility", "price": 600, "shop": "limited", "name_source": "spec", "description": "濃霧の視界を広げる", "status": "proposal"},
+  "restore_staff": {"name": "レスト", "family": "staff", "kind": "utility", "rank": "C", "might": 0, "hit": 100, "crit": 0, "weight": 3, "min": 1, "max": 1, "uses": 10, "category": "staff_utility", "price": 1200, "shop": "limited", "name_source": "spec", "description": "状態異常を治す", "status": "proposal"},
+  "ward_staff": {"name": "マジックシールド", "family": "staff", "kind": "utility", "rank": "C", "might": 7, "hit": 100, "crit": 0, "weight": 3, "min": 1, "max": 1, "uses": 12, "category": "staff_utility", "price": 1100, "shop": "limited", "name_source": "spec", "description": "魔防+7、毎ターン1ずつ減る", "status": "proposal"},
+  "physic_staff": {"name": "リブロー", "family": "staff", "kind": "heal", "rank": "C", "might": 8, "hit": 100, "crit": 0, "weight": 4, "min": 1, "max": 5, "uses": 12, "category": "staff_heal", "price": 1700, "shop": "limited", "name_source": "spec", "description": "離れた味方1人のHPを回復", "status": "engine_current"},
+  "silence_staff": {"name": "サイレス", "family": "staff", "kind": "status", "rank": "B", "might": 0, "hit": 90, "crit": 0, "weight": 4, "min": 1, "max": 6, "uses": 3, "category": "staff_status", "price": 2200, "shop": "limited", "name_source": "spec", "description": "次の自分のターンの終わりまで魔法と杖を使えない", "status_turns": 1, "inflicts": "silence", "status": "proposal"},
+  "freeze_staff": {"name": "フリーズ", "family": "staff", "kind": "status", "rank": "C", "might": 0, "hit": 95, "crit": 0, "weight": 3, "min": 1, "max": 4, "uses": 3, "category": "staff_status", "price": 1700, "shop": "limited", "name_source": "spec", "description": "次の自分のターンの終わりまで移動できない", "debuff": {"mov": 99}, "status_turns": 1, "status": "engine_current"},
+  "rescue_staff": {"name": "レスキュー", "family": "staff", "kind": "tactical", "rank": "B", "might": 0, "hit": 100, "crit": 0, "weight": 4, "min": 1, "max": 6, "uses": 3, "category": "staff_tactical", "price": 2600, "shop": "limited", "name_source": "spec", "description": "離れた味方1人を隣に引き寄せる", "status": "proposal"},
+  "draw_staff": {"name": "ドロー", "family": "staff", "kind": "status", "rank": "A", "might": 0, "hit": 90, "crit": 0, "weight": 5, "min": 1, "max": 6, "uses": 3, "category": "staff_status", "price": 2600, "shop": "limited", "name_source": "spec", "description": "離れた敵1人を隣に引き寄せる", "status": "proposal"},
+  "sleep_staff": {"name": "スリープ", "family": "staff", "kind": "status", "rank": "A", "might": 0, "hit": 85, "crit": 0, "weight": 5, "min": 1, "max": 6, "uses": 3, "category": "staff_status", "price": 2800, "shop": "limited", "name_source": "spec", "description": "次の自分のターンの終わりまで行動できず、反撃できない。攻撃を受けると起きる", "status_turns": 1, "inflicts": "sleep", "status": "proposal"},
+  "hammerne_staff": {"name": "ハマーネ", "family": "staff", "kind": "utility", "rank": "A", "might": 0, "hit": 100, "crit": 0, "weight": 5, "min": 1, "max": 1, "uses": 2, "category": "staff_utility", "price": 3500, "shop": "limited", "name_source": "spec", "description": "一般の武器・魔道書・杖1つの耐久を全回復（勇者系・専用・S級は対象外）", "status": "proposal"},
+  "fortify_staff": {"name": "リザーブ", "family": "staff", "kind": "heal", "rank": "A", "might": 10, "hit": 100, "crit": 0, "weight": 5, "min": 1, "max": 6, "uses": 5, "category": "staff_heal", "price": 3200, "shop": "limited", "name_source": "spec", "description": "範囲内の味方全員のHPを回復", "status": "proposal"},
+  "warp_staff": {"name": "ワープ", "family": "staff", "kind": "tactical", "rank": "A", "might": 0, "hit": 100, "crit": 0, "weight": 5, "min": 1, "max": 1, "uses": 2, "category": "staff_tactical", "price": 4200, "shop": "limited", "name_source": "spec", "description": "隣の味方1人を8マス以内へ飛ばす", "status": "proposal"},
+  "regalia_staff": {"name": "陽だまりの神杖［仮］", "family": "staff", "kind": "heal", "rank": "S", "might": 20, "hit": 100, "crit": 0, "weight": 5, "min": 1, "max": 8, "uses": 20, "category": "staff_heal", "price": 0, "shop": "none", "name_source": "supplement", "description": "離れた味方1人のHPを大きく回復し、状態異常も治す", "broken_might": 1, "status": "proposal"}
+ },
+ "accessories": {
+  "buckler": {"name": "小盾", "bonus": {"def": 1}, "weight": 1, "type": "shield", "price": 600, "shop": "limited", "name_source": "engine_current", "status": "engine_current"},
+  "iron_shield": {"name": "鉄の盾", "bonus": {"def": 2}, "weight": 2, "type": "shield", "price": 1200, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "steel_shield": {"name": "鋼の盾", "bonus": {"def": 3}, "weight": 3, "type": "shield", "price": 2000, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "silver_shield": {"name": "銀の盾", "bonus": {"def": 4}, "weight": 4, "type": "shield", "price": 3200, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "ward_shield": {"name": "魔封じの盾", "bonus": {"res": 3}, "weight": 2, "type": "shield", "price": 2400, "shop": "limited", "name_source": "engine_current", "status": "engine_current"},
+  "hit_ring": {"name": "命中の指輪", "bonus": {"hit": 10}, "type": "ring", "price": 2000, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "avoid_ring": {"name": "回避の指輪", "bonus": {"avoid": 10}, "type": "ring", "price": 2400, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "crit_ring": {"name": "必殺の指輪", "bonus": {"crit": 10}, "type": "ring", "price": 2600, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "power_ring": {"name": "力の指輪", "bonus": {"str": 2}, "type": "ring", "price": 2600, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "magic_ring": {"name": "魔力の指輪", "bonus": {"mag": 2}, "type": "ring", "price": 2600, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "speed_ring": {"name": "速さの指輪", "bonus": {"spd": 2}, "type": "ring", "price": 3000, "shop": "limited", "name_source": "engine_current", "status": "engine_current"},
+  "renewal_ring": {"name": "再生の指輪", "description": "毎ターンHP5回復", "regen": 5, "type": "ring", "price": 2600, "shop": "limited", "name_source": "engine_current", "status": "engine_current"},
+  "march_ring": {"name": "行軍の指輪", "bonus": {"mov": 1}, "type": "ring", "price": 6000, "shop": "limited", "name_source": "spec", "status": "proposal"},
+  "miracle_ring": {"name": "祈りの指輪", "description": "1章1回、HP50%以上から倒れる攻撃を受けてもHP1で耐える", "miracle": true, "type": "ring", "price": 4500, "shop": "limited", "name_source": "engine_current", "status": "engine_current"},
+  "sky_guard": {"name": "飛行守り", "guard": "flier", "type": "charm", "price": 5000, "shop": "limited", "name_source": "engine_current", "status": "engine_current"},
+  "iron_guard": {"name": "重装守り", "guard": "armor", "type": "charm", "price": 5000, "shop": "limited", "name_source": "engine_current", "status": "engine_current"},
+  "steed_guard": {"name": "騎馬守り", "guard": "cavalry", "type": "charm", "price": 5000, "shop": "limited", "name_source": "engine_current", "status": "engine_current"}
+ },
+ "items": {
+  "vulnerary": {"name": "傷薬", "price": 300, "uses": 3, "description": "HPを10回復", "name_source": "spec", "status": "proposal"},
+  "pure_water": {"name": "聖水", "price": 900, "uses": 3, "description": "魔防+7、毎ターン1ずつ減る", "name_source": "spec", "status": "proposal", "shop": "limited"},
+  "door_key": {"name": "扉の鍵", "price": 100, "uses": 1, "description": "扉を1つ開ける", "name_source": "supplement", "status": "proposal"},
+  "chest_key": {"name": "宝箱の鍵", "price": 300, "uses": 1, "description": "宝箱を1つ開ける", "name_source": "supplement", "status": "proposal"},
+  "advanced_seal": {"name": "上級転職証", "price": 2500, "uses": 1, "description": "Lv15以上の初級職を上級職へ", "name_source": "spec", "status": "proposal"},
+  "master_seal": {"name": "最上級転職証", "price": 8000, "uses": 1, "description": "Lv30以上の上級職を最上級職へ", "name_source": "spec", "status": "proposal"},
+  "member_card": {"name": "メンバーカード", "price": 0, "uses": 0, "description": "秘密の店に入れる", "name_source": "spec", "status": "proposal"}
+ },
+ "combat_arts": {
+  "heavy_slash": {"name": "剛撃", "family": "sword", "rank": "D", "cost": 3, "might": 5, "hit": 15, "crit": 0, "status": "engine_current"},
+  "thrust": {"name": "貫突", "family": "lance", "rank": "D", "cost": 3, "might": 4, "hit": 20, "crit": 0, "status": "engine_current"},
+  "smash": {"name": "強打", "family": "axe", "rank": "D", "cost": 3, "might": 4, "hit": 15, "crit": 10, "status": "engine_current"},
+  "aim": {"name": "狙撃", "family": "bow", "rank": "D", "cost": 3, "might": 2, "hit": 20, "crit": 0, "extra_range": 1, "status": "engine_current"},
+  "boss_cleave_smash": {"name": "破砕の大薙ぎ", "family": "axe", "ultimate": true, "cost": 6, "might": 10, "hit": 25, "crit": 0, "patterns": {"front_3_tiles": [[-1, 1], [0, 1], [1, 1]]}, "status": "engine_current"},
+  "sword_advanced": {"name": "燕連斬［仮］", "family": "sword", "rank": "C", "cost": 4, "might": 7, "hit": 15, "crit": 0, "status": "proposal_placeholder"},
+  "lance_advanced": {"name": "穿陣突［仮］", "family": "lance", "rank": "C", "cost": 4, "might": 7, "hit": 20, "crit": 0, "status": "proposal_placeholder"},
+  "axe_advanced": {"name": "岩砕撃［仮］", "family": "axe", "rank": "C", "cost": 5, "might": 8, "hit": 15, "crit": 0, "status": "proposal_placeholder"},
+  "bow_advanced": {"name": "鷹落とし［仮］", "family": "bow", "rank": "C", "cost": 4, "might": 6, "hit": 20, "crit": 0, "status": "proposal_placeholder"},
+  "sword_ultimate": {"name": "暁天一刀［仮］", "family": "sword", "rank": "A", "cost": 6, "might": 10, "hit": 20, "crit": 10, "status": "proposal_placeholder", "ultimate": true},
+  "lance_ultimate": {"name": "千峰突き［仮］", "family": "lance", "rank": "A", "cost": 6, "might": 10, "hit": 25, "crit": 0, "status": "proposal_placeholder", "ultimate": true},
+  "axe_ultimate": {"name": "山裂き［仮］", "family": "axe", "rank": "A", "cost": 7, "might": 11, "hit": 20, "crit": 10, "status": "proposal_placeholder", "ultimate": true},
+  "bow_ultimate": {"name": "流星の一矢［仮］", "family": "bow", "rank": "A", "cost": 6, "might": 9, "hit": 25, "crit": 0, "status": "proposal_placeholder", "ultimate": true}
+ }
+}

@@ -1,0 +1,50 @@
+{
+  "character_id": "bern",
+  "display_name": "ベルンハルト・クルーガー",
+  "archetype": "studio_64",
+  "cell_size": [
+    64,
+    64
+  ],
+  "foot_y": 60,
+  "facing_default": "SE",
+  "mirror_for_left_sw": true,
+  "sheets": {
+    "idle_4f": {
+      "file": "bern_idle_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 4.0,
+      "loop": true
+    },
+    "idle_8f": {
+      "file": "bern_idle_se_8f.png",
+      "hframes": 8,
+      "vframes": 1,
+      "fps": 6.0,
+      "loop": true
+    },
+    "walk_4f": {
+      "file": "bern_walk_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 6.0,
+      "loop": true
+    },
+    "walk_8f": {
+      "file": "bern_walk_se_8f.png",
+      "hframes": 8,
+      "vframes": 1,
+      "fps": 8.5,
+      "loop": true
+    },
+    "attack_4f": {
+      "file": "bern_attack_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 8.0,
+      "loop": false,
+      "hit_frame": 2
+    }
+  }
+}

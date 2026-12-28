@@ -1,0 +1,4695 @@
+{
+ "_meta": {
+  "id": "ALVERIA-BAL-R04",
+  "file": "factions_monsters_master.json",
+  "version": "1.1",
+  "version_note": "1.1 は決定の記録だけを足した版。数値は 1.0 と同じ",
+  "date": "2026-12-25",
+  "approval": "このファイルの数値は、すべて未承認の提案。関係する決定は approval_status にまとめた",
+  "approval_status": {
+   "source": "2026-12-25 16:30 JST ラルクの回答",
+   "approved": [
+    {
+     "item": "中間案の3武器",
+     "values": {
+      "javelin": {
+       "might": 4,
+       "hit": 70
+      },
+      "hand_axe": {
+       "might": 5,
+       "hit": 65
+      },
+      "meteor": {
+       "might": 8,
+       "hit": 60,
+       "weight": 18
+      }
+     },
+     "note": "承認の文面は「中間案：手槍4／手斧5／メティオ8」で、威力だけが書かれている。命中と重さは比較表の中間案の値（メティオの命中60・重さ18は、同日14:09のラルクの文面にもある）",
+     "applied": "稼働中の weapons.json には未反映。反映はラルクが行う"
+    },
+    {
+     "item": "スキル＋装備の回避の合計は+15まで",
+     "note": "森や砦などの地形回避は別枠で、そのまま足す",
+     "applied": "Godotへの実装は未確認"
+    }
+   ],
+   "adoption_candidate": [
+    {
+     "item": "妨害杖の命中式",
+     "note": "表示命中 = 杖の命中 +（使い手の魔力 − 相手の魔防）×4、上限80・下限0。杖の命中5〜8とセット。Godotに実装するまで、敵に妨害杖は持たせない（ラルク了承）"
+    },
+    {
+     "item": "ボスの新ルール2つ",
+     "note": "盾は1戦闘で1人1枚まで／盾が残る間は被ダメージ半減・特効×3なし。Godotには未実装",
+     "confirmed_premises": [
+      {
+       "text": "盾が残っていても、特効武器で盾を1枚削ること自体は有効。SHIELD BREAK!!（全破壊）で、被ダメージ半減も特効無効も両方解除される",
+       "simulation": "模擬戦の計算と同じ。13型×3章で、特効を含む692組を確かめ、違いは0。最後の1枚を割った一撃そのものは半減のままで、次の一撃から両方が解除されて×1.5になる"
+      },
+      {
+       "text": "戦闘予測UIに「盾防御中（半減・特効無効）」を明記する",
+       "simulation": "表示の決まりなので、模擬戦の対象外。未実装"
+      }
+     ]
+    }
+   ],
+   "unapproved_proposal": [
+    "このファイルの全部（10勢力と所属なしの兵種・AI・小隊、魔物6系統の能力と武器、対策の例）"
+   ],
+   "reading_note": "回答には「敵・ボス・勢力設計もバッチリ」とあるが、個々の数値の正式承認とは書かれていないので、上の一覧より広げて読まない"
+  },
+  "based_on": [
+   "SPEC.md",
+   "公開設定",
+   "ALVERIA-BAL-R03"
+  ],
+  "not_read": "【秘匿】ストーリー は開いていない。どの国がどの章で敵になるかは書いていない",
+  "name_note": "［仮］が付く名前は補った仮の名前",
+  "how_to_use": [
+   "classes_by_tier は敵の兵種の割合（%）。能力は enemy_scaling_master.json の型を使う",
+   "勢力ごとの能力差は付けていない。違いは兵種・武器・AI・地形で出す",
+   "basis に、公開設定に書いてあることと推定したことを分けて書いた"
+  ],
+  "added_fields": [
+   "classes_by_tier",
+   "ai_mix",
+   "sample_squads",
+   "counters",
+   "basis",
+   "natural_weapons",
+   "monsters",
+   "offset_curve",
+   "variants",
+   "stats_by_level",
+   "break_immune"
+  ],
+  "do_not_import": [
+   "妨害杖（silence_staff・sleep_staff・freeze_staff・draw_staff）を敵に持たせること。命中の式をGodotに実装してから",
+   "skills_by_rank（極意スキルはまだ提案）",
+   "siege_crossbow などの固定砲台。設置物の仕組みがまだない"
+  ],
+  "assumptions": [
+   "兵種の割合はすべて推定。どの国が敵になるかは決めていない",
+   "魔物の武器は、既存の武器種（格闘・闇・炎）を使って三すくみに入れた",
+   "大型の魔物も1マス扱い"
+  ]
+ },
+ "ai_types": {
+  "charge": {
+   "name": "突撃型",
+   "rule": "1ターン目から味方の部隊へ進む"
+  },
+  "range_trigger": {
+   "name": "範囲内反応型",
+   "rule": "攻撃範囲に味方が入ると動く"
+  },
+  "squad_linked": {
+   "name": "小隊連動型",
+   "rule": "同じ小隊（3〜4体）の1体が動くと全員が動く"
+  },
+  "guard_hold": {
+   "name": "防衛・陣形維持型",
+   "rule": "砦・橋・ボスの周りから動かない。隣接を保つ"
+  },
+  "objective": {
+   "name": "特殊目的型",
+   "rule": "宝箱泥棒、村の襲撃、回復・妨害杖の専門"
+  }
+ },
+ "ai_action_order": [
+  "妨害・弱体（暗器、ミアズマ、妨害杖）",
+  "ブレイク役（三すくみ有利・特効）",
+  "高火力（とどめ）"
+ ],
+ "factions": {
+  "leordia": {
+   "name": "レオルディア王国",
+   "style": "正規騎士団",
+   "doctrine": "隣り合って守りを固め、騎馬が3マス以上走って突く。陣形を崩すと弱い。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "騎士団と諸侯会議を持つ騎士王国。軍馬を輸出する"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "正規騎士団の戦術例は、隣接強化・援護防御・陣形維持"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "騎馬と槍兵を主力にした割合"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "cavalier": 35,
+     "soldier": 30,
+     "armor_knight": 10,
+     "archer": 15,
+     "cleric": 10
+    },
+    "2": {
+     "paladin": 30,
+     "halberdier": 30,
+     "great_knight": 10,
+     "general": 5,
+     "sniper": 15,
+     "bishop": 10
+    },
+    "3": {
+     "gold_knight": 30,
+     "holy_lancer": 30,
+     "heavy_cavalry_general": 15,
+     "divine_archer": 10,
+     "saint": 15
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "adjacent_guard"
+    ],
+    "veteran": [
+     "adjacent_guard",
+     "cavalier_mastery"
+    ],
+    "elite": [
+     "adjacent_guard",
+     "adjacent_boost",
+     "gold_knight_mastery"
+    ]
+   },
+   "ai_mix": {
+    "squad_linked": 45,
+    "guard_hold": 30,
+    "range_trigger": 15,
+    "charge": 5,
+    "objective": 5
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "cavalier",
+      "weapon": "iron_lance"
+     },
+     {
+      "cls": "soldier",
+      "weapon": "iron_lance"
+     },
+     {
+      "cls": "cavalier",
+      "weapon": "iron_sword"
+     }
+    ],
+    "2": [
+     {
+      "cls": "paladin",
+      "weapon": "steel_lance"
+     },
+     {
+      "cls": "halberdier",
+      "weapon": "steel_lance"
+     },
+     {
+      "cls": "paladin",
+      "weapon": "steel_sword"
+     }
+    ],
+    "3": [
+     {
+      "cls": "gold_knight",
+      "weapon": "silver_lance"
+     },
+     {
+      "cls": "halberdier",
+      "weapon": "silver_lance"
+     },
+     {
+      "cls": "paladin",
+      "weapon": "silver_sword"
+     }
+    ]
+   },
+   "special": {
+    "siege": null,
+    "staff": "heal_staff／physic_staff",
+    "gimmick": "橋や街道の狭い所で横一列。釣り出すと隣接強化が切れる"
+   },
+   "counters": [
+    {
+     "name": "騎馬特効（ナイトキラー・断馬の斧）",
+     "kind": "kill",
+     "who": "lance",
+     "weapon": "horseslayer",
+     "vs": 0
+    },
+    {
+     "name": "斧で槍を割る",
+     "kind": "kill",
+     "who": "axe",
+     "weapon": null,
+     "vs": 1
+    },
+    {
+     "name": "重装で突撃を受ける",
+     "kind": "take",
+     "who": "armor"
+    },
+    {
+     "name": "1体だけ釣り出して隣接強化を外す",
+     "kind": "note"
+    }
+   ],
+   "weak_to": "騎馬特効、斧で槍を割る、分断"
+  },
+  "valgant": {
+   "name": "ヴァルガント帝国",
+   "style": "規格化された軍団",
+   "doctrine": "重装と槍の壁を小隊連動で押し出し、後ろの魔道士が削る。中盤から遠距離魔法が加わる。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "皇帝統治の大帝国。軍団を持ち、鉄製品の規格品と量産が強み"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "学術都市に帝立学院があり、魔道研究官の人物がいる"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "ダークマージ、ドラゴンナイト、アーマーナイトの帝国出身者がいる"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "重装・槍・魔道士を主力にした割合と、遠距離魔法の多さ"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "armor_knight": 25,
+     "soldier": 30,
+     "mage": 15,
+     "mercenary": 15,
+     "dragon_knight": 5,
+     "cleric": 10
+    },
+    "2": {
+     "general": 20,
+     "halberdier": 30,
+     "sage": 15,
+     "hero": 10,
+     "dragon_master": 10,
+     "siege_engineer": 5,
+     "bishop": 10
+    },
+    "3": {
+     "marshal": 20,
+     "holy_lancer": 25,
+     "great_sage": 20,
+     "champion": 10,
+     "divine_dragon_knight": 15,
+     "saint": 10
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "soldier_mastery"
+    ],
+    "veteran": [
+     "armor_knight_mastery",
+     "halberdier_mastery"
+    ],
+    "elite": [
+     "general_mastery",
+     "marshal_mastery",
+     "adjacent_guard"
+    ]
+   },
+   "ai_mix": {
+    "squad_linked": 50,
+    "guard_hold": 25,
+    "range_trigger": 10,
+    "charge": 10,
+    "objective": 5
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "soldier",
+      "weapon": "iron_lance"
+     },
+     {
+      "cls": "armor_knight",
+      "weapon": "iron_lance"
+     },
+     {
+      "cls": "mage",
+      "weapon": "fire_tome"
+     }
+    ],
+    "2": [
+     {
+      "cls": "halberdier",
+      "weapon": "steel_lance"
+     },
+     {
+      "cls": "general",
+      "weapon": "steel_lance"
+     },
+     {
+      "cls": "sage",
+      "weapon": "blaze_tome"
+     }
+    ],
+    "3": [
+     {
+      "cls": "halberdier",
+      "weapon": "silver_lance"
+     },
+     {
+      "cls": "general",
+      "weapon": "silver_lance"
+     },
+     {
+      "cls": "great_sage",
+      "weapon": "volganon"
+     }
+    ]
+   },
+   "special": {
+    "siege": "meteor／bolting を1章に1〜2人、各3回",
+    "staff": "physic_staff",
+    "gimmick": "城門と砦。重装が門をふさぎ、奥から遠距離魔法"
+   },
+   "counters": [
+    {
+     "name": "魔道士で重装を割る",
+     "kind": "kill",
+     "who": "mage",
+     "weapon": null,
+     "vs": 1
+    },
+    {
+     "name": "重装特効（アーマーキラー・破甲の戦鎚）",
+     "kind": "kill",
+     "who": "axe",
+     "weapon": "armor_hammer",
+     "vs": 1
+    }
+   ],
+   "weak_to": "魔法、重装特効、飛行で魔道士を直接狙う"
+  },
+  "riverna": {
+   "name": "リヴェルナ共和国",
+   "style": "船乗りと雇い兵",
+   "doctrine": "水辺・船上で強くなる海兵が接舷し、傭兵が横から回り込む。陸の奥まで来ると普通の歩兵。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "商人議会の海洋共和国。造船・海運・金融が柱"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "海賊（兵種）、戦士、傭兵、魔道士の出身者がいる。商船の護衛隊長や河川警備隊もある"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "傭兵団の戦術例は、待ち伏せ・奇襲・逆境"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "海兵と傭兵を主力にした割合"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "pirate": 30,
+     "mercenary": 30,
+     "fighter": 15,
+     "archer": 15,
+     "troubadour": 10
+    },
+    "2": {
+     "marine": 30,
+     "hero": 25,
+     "ranger": 15,
+     "warrior": 15,
+     "valkyrie": 15
+    },
+    "3": {
+     "admiral": 30,
+     "champion": 25,
+     "commando_general": 15,
+     "axe_hero": 15,
+     "holy_knight": 15
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "pirate_mastery"
+    ],
+    "veteran": [
+     "marine_mastery",
+     "mercenary_mastery"
+    ],
+    "elite": [
+     "admiral_mastery",
+     "champion_mastery",
+     "hero_mastery"
+    ]
+   },
+   "ai_mix": {
+    "range_trigger": 35,
+    "charge": 25,
+    "squad_linked": 25,
+    "guard_hold": 5,
+    "objective": 10
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "pirate",
+      "weapon": "iron_axe"
+     },
+     {
+      "cls": "mercenary",
+      "weapon": "iron_sword"
+     },
+     {
+      "cls": "archer",
+      "weapon": "iron_bow"
+     }
+    ],
+    "2": [
+     {
+      "cls": "marine",
+      "weapon": "steel_axe"
+     },
+     {
+      "cls": "hero",
+      "weapon": "steel_sword"
+     },
+     {
+      "cls": "ranger",
+      "weapon": "steel_bow"
+     }
+    ],
+    "3": [
+     {
+      "cls": "admiral",
+      "weapon": "silver_axe"
+     },
+     {
+      "cls": "hero",
+      "weapon": "silver_sword"
+     },
+     {
+      "cls": "ranger",
+      "weapon": "silver_bow"
+     }
+    ]
+   },
+   "special": {
+    "siege": null,
+    "staff": "draw_staff で水辺へ引き寄せる（効果の実装待ち）",
+    "gimmick": "船上・桟橋・潮の満ち引き"
+   },
+   "counters": [
+    {
+     "name": "剣で斧を割る",
+     "kind": "kill",
+     "who": "swift",
+     "weapon": null,
+     "vs": 0
+    },
+    {
+     "name": "槍で剣を割る",
+     "kind": "kill",
+     "who": "lance",
+     "weapon": null,
+     "vs": 1
+    },
+    {
+     "name": "重装で受ける",
+     "kind": "take",
+     "who": "armor"
+    }
+   ],
+   "weak_to": "水辺から離した戦い、相性の良い武器、重装"
+  },
+  "granfeld": {
+   "name": "グランフェルド連邦",
+   "style": "山岳防衛",
+   "doctrine": "高台の弓と斧で道をふさぎ、工兵のバリケードで足を止め、竜騎兵が崖を越えてくる。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "七州の山岳連邦。鉱業・鍛冶・土木に強く、工兵と相性が良い"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "国境砦の山岳猟兵、山岳竜騎隊、天馬騎士、弓兵、槍兵がいる"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "山岳国家の戦術例は、高低差・地形活用・伏兵"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "弓・斧・工兵・竜騎兵の割合"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "fighter": 25,
+     "archer": 25,
+     "soldier": 20,
+     "engineer": 15,
+     "dragon_knight": 10,
+     "pegasus_knight": 5
+    },
+    "2": {
+     "warrior": 25,
+     "sniper": 20,
+     "halberdier": 15,
+     "builder": 10,
+     "siege_engineer": 5,
+     "dragon_master": 20,
+     "falcon_knight": 5
+    },
+    "3": {
+     "axe_hero": 25,
+     "divine_archer": 20,
+     "holy_lancer": 15,
+     "master_builder": 10,
+     "divine_dragon_knight": 25,
+     "divine_pegasus": 5
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "ranger_mastery"
+    ],
+    "veteran": [
+     "ranger_mastery",
+     "builder_mastery"
+    ],
+    "elite": [
+     "master_builder_mastery",
+     "axe_hero_mastery",
+     "dragon_master_mastery"
+    ]
+   },
+   "ai_mix": {
+    "guard_hold": 40,
+    "range_trigger": 30,
+    "squad_linked": 20,
+    "charge": 5,
+    "objective": 5
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "fighter",
+      "weapon": "iron_axe"
+     },
+     {
+      "cls": "archer",
+      "weapon": "iron_bow"
+     },
+     {
+      "cls": "dragon_knight",
+      "weapon": "iron_lance"
+     }
+    ],
+    "2": [
+     {
+      "cls": "warrior",
+      "weapon": "steel_axe"
+     },
+     {
+      "cls": "sniper",
+      "weapon": "steel_bow"
+     },
+     {
+      "cls": "dragon_master",
+      "weapon": "steel_lance"
+     }
+    ],
+    "3": [
+     {
+      "cls": "axe_hero",
+      "weapon": "silver_axe"
+     },
+     {
+      "cls": "sniper",
+      "weapon": "silver_bow"
+     },
+     {
+      "cls": "dragon_master",
+      "weapon": "silver_lance"
+     }
+    ]
+   },
+   "special": {
+    "siege": null,
+    "staff": "heal_staff",
+    "gimmick": "高低差、バリケード、ハシゴ、つり橋。高台の弓は射程+1・命中+10・威力+1"
+   },
+   "counters": [
+    {
+     "name": "弓・風魔法で竜騎兵を落とす",
+     "kind": "kill",
+     "who": "bow",
+     "weapon": null,
+     "vs": 2
+    },
+    {
+     "name": "剣で斧を割る",
+     "kind": "kill",
+     "who": "swift",
+     "weapon": null,
+     "vs": 0
+    }
+   ],
+   "weak_to": "弓と風魔法（竜騎兵）、剣（斧兵）、飛行で高台を取る"
+  },
+  "sylvarain": {
+   "name": "シルヴァレイン王国",
+   "style": "森の射手と魔道士",
+   "doctrine": "森の中から弓と風魔法で削り、近づくと盗賊が裏を取る。打たれ弱い。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "西部大森林の王国。自然・魔法・学術が象徴。森林戦と月白弓（弓工房）を持つ"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "森林警備隊があり、弓兵・風の魔道士・盗賊・僧侶の出身者がいる"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "魔導国家の戦術例は、属性連携・魔力強化・状態異常"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "弓・風魔法・盗賊を主力にした割合"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "archer": 35,
+     "mage": 20,
+     "thief": 20,
+     "myrmidon": 10,
+     "cleric": 15
+    },
+    "2": {
+     "sniper": 30,
+     "sage": 20,
+     "rogue": 15,
+     "ranger": 20,
+     "bishop": 15
+    },
+    "3": {
+     "divine_archer": 30,
+     "great_sage": 20,
+     "spy": 15,
+     "commando_general": 20,
+     "saint": 15
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "archer_mastery"
+    ],
+    "veteran": [
+     "commando_general_mastery",
+     "archer_mastery"
+    ],
+    "elite": [
+     "spy_mastery",
+     "divine_archer_mastery",
+     "commando_general_mastery"
+    ]
+   },
+   "ai_mix": {
+    "range_trigger": 45,
+    "squad_linked": 25,
+    "guard_hold": 15,
+    "charge": 5,
+    "objective": 10
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "archer",
+      "weapon": "iron_bow"
+     },
+     {
+      "cls": "mage",
+      "weapon": "wind_tome"
+     },
+     {
+      "cls": "myrmidon",
+      "weapon": "iron_sword"
+     }
+    ],
+    "2": [
+     {
+      "cls": "sniper",
+      "weapon": "steel_bow"
+     },
+     {
+      "cls": "sage",
+      "weapon": "gale_tome"
+     },
+     {
+      "cls": "swordmaster",
+      "weapon": "steel_sword"
+     }
+    ],
+    "3": [
+     {
+      "cls": "divine_archer",
+      "weapon": "silver_bow"
+     },
+     {
+      "cls": "sage",
+      "weapon": "tornado"
+     },
+     {
+      "cls": "swordmaster",
+      "weapon": "silver_sword"
+     }
+    ]
+   },
+   "special": {
+    "siege": null,
+    "staff": "silence_staff（中盤から。命中の式の実装待ち）",
+    "gimmick": "森（回避+20・守備+1）、霧、見張り台。長弓は射程2〜3"
+   },
+   "counters": [
+    {
+     "name": "森から出た所を近接で倒す",
+     "kind": "kill",
+     "who": "front",
+     "weapon": null,
+     "vs": 0,
+     "base_terrain": [
+      20,
+      1
+     ]
+    },
+    {
+     "name": "重装で弓と剣を受ける",
+     "kind": "take",
+     "who": "armor"
+    },
+    {
+     "name": "弓に隣接して反撃を受けない",
+     "kind": "note"
+    }
+   ],
+   "weak_to": "近接戦、森の外、騎馬の突進"
+  },
+  "altan": {
+   "name": "アルタン草原連合",
+   "style": "騎射と一撃離脱",
+   "doctrine": "軽騎兵が2マスの再移動で撃っては下がり、槍騎兵が包囲する。広い場所で強く、狭い所と城では弱い。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "五大部族の氏族連合。騎馬・牧畜・遊牧。専用の軽騎兵→遊牧騎兵→大草原の騎将がある"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "騎馬民族の戦術例は、再移動・包囲・一撃離脱"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "軽騎兵、アーチャー、トルバドールの出身者がいる"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "騎射兵を半分近くにした割合"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "light_cavalry": 45,
+     "cavalier": 25,
+     "archer": 15,
+     "troubadour": 15
+    },
+    "2": {
+     "nomad_cavalry": 45,
+     "paladin": 20,
+     "bow_knight": 20,
+     "valkyrie": 15
+    },
+    "3": {
+     "steppe_general": 45,
+     "gold_knight": 20,
+     "silver_cavalier": 20,
+     "holy_knight": 15
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "bow_knight_mastery"
+    ],
+    "veteran": [
+     "bow_knight_mastery",
+     "light_cavalry_mastery"
+    ],
+    "elite": [
+     "steppe_general_mastery",
+     "silver_cavalier_mastery",
+     "bow_knight_mastery"
+    ]
+   },
+   "ai_mix": {
+    "charge": 30,
+    "range_trigger": 30,
+    "squad_linked": 30,
+    "guard_hold": 5,
+    "objective": 5
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "light_cavalry",
+      "weapon": "iron_bow"
+     },
+     {
+      "cls": "light_cavalry",
+      "weapon": "iron_bow"
+     },
+     {
+      "cls": "cavalier",
+      "weapon": "iron_lance"
+     }
+    ],
+    "2": [
+     {
+      "cls": "nomad_cavalry",
+      "weapon": "steel_bow"
+     },
+     {
+      "cls": "bow_knight",
+      "weapon": "steel_bow"
+     },
+     {
+      "cls": "paladin",
+      "weapon": "steel_lance"
+     }
+    ],
+    "3": [
+     {
+      "cls": "steppe_general",
+      "weapon": "silver_bow"
+     },
+     {
+      "cls": "bow_knight",
+      "weapon": "silver_bow"
+     },
+     {
+      "cls": "paladin",
+      "weapon": "silver_lance"
+     }
+    ]
+   },
+   "special": {
+    "siege": null,
+    "staff": "heal_staff（騎馬の杖役）",
+    "gimmick": "横に広い草原。柵・浅瀬・森で足が止まる"
+   },
+   "counters": [
+    {
+     "name": "騎馬特効（ナイトキラー・断馬の斧）",
+     "kind": "kill",
+     "who": "lance",
+     "weapon": "horseslayer",
+     "vs": 0
+    },
+    {
+     "name": "重装を前に置く",
+     "kind": "take",
+     "who": "armor"
+    }
+   ],
+   "weak_to": "騎馬特効、狭い通路、重装の壁、弓に隣接する"
+  },
+  "zaharia": {
+   "name": "ザハリア王朝",
+   "style": "砂漠の魔道と隊商護衛",
+   "doctrine": "炎と氷の魔道士が射程外から削り、妨害杖で止めた相手を隊商護衛が仕留める。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "灌漑・天文学の王朝。王立天文台、水利学校、水源守備隊、隊商護衛団がある"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "魔道士（氷を含む）、傭兵→レンジャー、踊り子の出身者がいる"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "魔導国家の戦術例は、属性連携・魔力強化・状態異常"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "魔道士・妨害杖・レンジャーを主力にした割合。「魔導国家」がこの国を指すとは書かれていない"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "mage": 30,
+     "mercenary": 30,
+     "archer": 15,
+     "thief": 10,
+     "cleric": 15
+    },
+    "2": {
+     "sage": 30,
+     "ranger": 25,
+     "mage_knight": 15,
+     "bishop": 20,
+     "trickster": 10
+    },
+    "3": {
+     "great_sage": 30,
+     "commando_general": 25,
+     "dark_knight": 15,
+     "saint": 20,
+     "phantom_blade": 10
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "mage_mastery"
+    ],
+    "veteran": [
+     "mage_mastery",
+     "ranger_mastery"
+    ],
+    "elite": [
+     "great_sage_mastery",
+     "mage_knight_mastery",
+     "commando_general_mastery"
+    ]
+   },
+   "ai_mix": {
+    "range_trigger": 30,
+    "squad_linked": 30,
+    "guard_hold": 20,
+    "charge": 5,
+    "objective": 15
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "mage",
+      "weapon": "fire_tome"
+     },
+     {
+      "cls": "mage",
+      "weapon": "ice_tome"
+     },
+     {
+      "cls": "mercenary",
+      "weapon": "iron_sword"
+     }
+    ],
+    "2": [
+     {
+      "cls": "sage",
+      "weapon": "blaze_tome"
+     },
+     {
+      "cls": "sage",
+      "weapon": "blizzard"
+     },
+     {
+      "cls": "ranger",
+      "weapon": "steel_sword"
+     }
+    ],
+    "3": [
+     {
+      "cls": "great_sage",
+      "weapon": "volganon"
+     },
+     {
+      "cls": "sage",
+      "weapon": "fimbulvetr"
+     },
+     {
+      "cls": "ranger",
+      "weapon": "silver_sword"
+     }
+    ]
+   },
+   "special": {
+    "siege": "meteor を1章に1〜2人、各3回",
+    "staff": "freeze_staff／sleep_staff を1章に1〜2人、各3回（命中の式の実装待ち）",
+    "gimmick": "砂地で移動が重い。水路・井戸の周りが要地"
+   },
+   "counters": [
+    {
+     "name": "魔防の高い天馬騎士に魔封じの盾と聖水",
+     "kind": "take",
+     "who": "pegasus",
+     "acc": "ward_shield",
+     "item": "pure_water"
+    },
+    {
+     "name": "前衛が近づいて魔道士を倒す",
+     "kind": "kill",
+     "who": "front",
+     "weapon": null,
+     "vs": 0
+    }
+   ],
+   "weak_to": "魔防の高い役と聖水、飛行・騎馬の接近、遠距離魔法の弾切れ"
+  },
+  "mizunagi": {
+   "name": "瑞凪自治領",
+   "style": "侍・薙刀・和弓と水軍",
+   "doctrine": "刀の速さ、薙刀の迎撃、和弓の射撃を組にする。忍びは希少で、先に弱体をかける。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "侍・薙刀武者・和弓兵・水軍武者を採用。忍びは将軍府の潮影衆に属する希少な専門兵種"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "沿岸・海峡・多島海での機動と接舷戦が得意。長期遠征と平原の機動戦は苦手"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "兵種ごとの割合"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "samurai": 30,
+     "naginata_warrior": 25,
+     "yumi_archer": 20,
+     "naval_warrior": 15,
+     "shinobi": 5,
+     "cleric": 5
+    },
+    "2": {
+     "kengo": 20,
+     "heihosha": 10,
+     "basara": 20,
+     "yumi_warrior": 20,
+     "naval_captain": 15,
+     "jonin": 5,
+     "tomishu": 5,
+     "bishop": 5
+    },
+    "3": {
+     "sword_saint_east": 25,
+     "lance_saint_east": 25,
+     "bow_saint_east": 20,
+     "naval_general": 20,
+     "kage_leader": 5,
+     "saint": 5
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "naginata_warrior_mastery"
+    ],
+    "veteran": [
+     "yumi_archer_mastery",
+     "lance_saint_east_mastery"
+    ],
+    "elite": [
+     "sword_saint_east_mastery",
+     "lance_saint_east_mastery",
+     "naval_general_mastery"
+    ]
+   },
+   "ai_mix": {
+    "guard_hold": 25,
+    "squad_linked": 35,
+    "range_trigger": 30,
+    "charge": 5,
+    "objective": 5
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "samurai",
+      "weapon": "katana"
+     },
+     {
+      "cls": "naginata_warrior",
+      "weapon": "naginata"
+     },
+     {
+      "cls": "yumi_archer",
+      "weapon": "yumi"
+     }
+    ],
+    "2": [
+     {
+      "cls": "kengo",
+      "weapon": "steel_katana"
+     },
+     {
+      "cls": "basara",
+      "weapon": "steel_naginata"
+     },
+     {
+      "cls": "yumi_warrior",
+      "weapon": "steel_yumi"
+     }
+    ],
+    "3": [
+     {
+      "cls": "sword_saint_east",
+      "weapon": "silver_katana"
+     },
+     {
+      "cls": "basara",
+      "weapon": "silver_naginata"
+     },
+     {
+      "cls": "yumi_warrior",
+      "weapon": "silver_yumi"
+     }
+    ]
+   },
+   "special": {
+    "siege": null,
+    "staff": "heal_staff",
+    "gimmick": "桟橋・船上・浅瀬。忍びの手裏剣は守備-3〜5、毎ターン1回復"
+   },
+   "counters": [
+    {
+     "name": "重装で刀と和弓を受ける",
+     "kind": "take",
+     "who": "armor"
+    },
+    {
+     "name": "斧で薙刀を割る",
+     "kind": "kill",
+     "who": "axe",
+     "weapon": null,
+     "vs": 1
+    }
+   ],
+   "weak_to": "重装、斧（薙刀に有利）、魔法（刀は守備・魔防-1）"
+  },
+  "raguseria": {
+   "name": "自由都市ラグセリア",
+   "style": "城塞の盾と重弩",
+   "doctrine": "大盾兵が直後の味方を射撃から守り、その後ろから重弩が撃つ。追撃はないが一撃が重い。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "常備軍・登録市民兵・契約傭兵の三層。大盾兵と城塞弩兵は独自の兵種。重弩は追撃不可、精密照準は静止時に有効"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "港湾工兵は工兵の、海峡衛士は軽装歩兵の地域仕様"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "兵種ごとの割合"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "armor_knight": 30,
+     "archer": 25,
+     "mercenary": 20,
+     "engineer": 15,
+     "cleric": 10
+    },
+    "2": {
+     "shield_bearer": 30,
+     "crossbowman": 30,
+     "hero": 15,
+     "builder": 10,
+     "marine": 5,
+     "bishop": 10
+    },
+    "3": {
+     "fortress_knight": 30,
+     "heavy_crossbow_general": 30,
+     "champion": 15,
+     "master_builder": 10,
+     "saint": 15
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "armor_knight_mastery"
+    ],
+    "veteran": [
+     "shield_bearer_mastery",
+     "crossbowman_mastery"
+    ],
+    "elite": [
+     "fortress_knight_mastery",
+     "heavy_crossbow_general_mastery",
+     "crossbowman_mastery"
+    ]
+   },
+   "ai_mix": {
+    "guard_hold": 55,
+    "squad_linked": 20,
+    "range_trigger": 20,
+    "charge": 0,
+    "objective": 5
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "armor_knight",
+      "weapon": "iron_lance"
+     },
+     {
+      "cls": "archer",
+      "weapon": "iron_bow"
+     },
+     {
+      "cls": "mercenary",
+      "weapon": "iron_sword"
+     }
+    ],
+    "2": [
+     {
+      "cls": "shield_bearer",
+      "weapon": "steel_lance"
+     },
+     {
+      "cls": "crossbowman",
+      "weapon": "steel_crossbow"
+     },
+     {
+      "cls": "hero",
+      "weapon": "steel_sword"
+     }
+    ],
+    "3": [
+     {
+      "cls": "fortress_knight",
+      "weapon": "silver_lance"
+     },
+     {
+      "cls": "crossbowman",
+      "weapon": "silver_crossbow"
+     },
+     {
+      "cls": "hero",
+      "weapon": "silver_sword"
+     }
+    ]
+   },
+   "special": {
+    "siege": "固定の重弩砲台",
+    "staff": "heal_staff／physic_staff",
+    "gimmick": "城壁・灯台・渡し船。迅速構築のバリケード"
+   },
+   "counters": [
+    {
+     "name": "魔道士で大盾兵を割る",
+     "kind": "kill",
+     "who": "mage",
+     "weapon": null,
+     "vs": 0
+    },
+    {
+     "name": "弩兵に隣接する（反撃を受けない）",
+     "kind": "note"
+    },
+    {
+     "name": "重装特効",
+     "kind": "kill",
+     "who": "axe",
+     "weapon": "armor_hammer",
+     "vs": 0
+    }
+   ],
+   "weak_to": "魔法、横や後ろからの接近、重装特効"
+  },
+  "nervica": {
+   "name": "ネルヴィカ公国",
+   "style": "雪原の猟兵",
+   "doctrine": "雪の中から弓と短斧で足を止め、盾を持つ槍斧兵が受け止める。騎馬と飛行は少ない。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "得意は雪原・冬季兵站・猟兵斥候。次に弓・斧・槍・森林。騎馬・飛行は苦手"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "雪上猟兵は弓と短斧、湖盾兵は円盾と斧か槍の中装。どちらも既存の兵種の地域差分"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "雪で一律に能力を上げることはしない"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "兵種ごとの割合"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "archer": 30,
+     "fighter": 25,
+     "soldier": 25,
+     "armor_knight": 5,
+     "mage": 10,
+     "cleric": 5
+    },
+    "2": {
+     "sniper": 20,
+     "ranger": 15,
+     "warrior": 25,
+     "halberdier": 20,
+     "general": 5,
+     "sage": 10,
+     "bishop": 5
+    },
+    "3": {
+     "divine_archer": 20,
+     "commando_general": 15,
+     "axe_hero": 25,
+     "holy_lancer": 20,
+     "marshal": 5,
+     "great_sage": 10,
+     "saint": 5
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "soldier_mastery"
+    ],
+    "veteran": [
+     "commando_general_mastery",
+     "soldier_mastery"
+    ],
+    "elite": [
+     "holy_lancer_mastery",
+     "commando_general_mastery",
+     "hero_mastery"
+    ]
+   },
+   "ai_mix": {
+    "range_trigger": 40,
+    "guard_hold": 30,
+    "squad_linked": 20,
+    "charge": 0,
+    "objective": 10
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "archer",
+      "weapon": "iron_bow"
+     },
+     {
+      "cls": "soldier",
+      "weapon": "iron_lance"
+     },
+     {
+      "cls": "fighter",
+      "weapon": "iron_axe"
+     }
+    ],
+    "2": [
+     {
+      "cls": "sniper",
+      "weapon": "steel_bow"
+     },
+     {
+      "cls": "halberdier",
+      "weapon": "steel_lance"
+     },
+     {
+      "cls": "warrior",
+      "weapon": "steel_axe"
+     }
+    ],
+    "3": [
+     {
+      "cls": "divine_archer",
+      "weapon": "silver_bow"
+     },
+     {
+      "cls": "halberdier",
+      "weapon": "silver_lance"
+     },
+     {
+      "cls": "warrior",
+      "weapon": "silver_axe"
+     }
+    ]
+   },
+   "special": {
+    "siege": null,
+    "staff": "heal_staff",
+    "gimmick": "深雪・凍った湖・峠の門。氷魔法で足止め（移動-2）"
+   },
+   "counters": [
+    {
+     "name": "剣で斧を割る",
+     "kind": "kill",
+     "who": "swift",
+     "weapon": null,
+     "vs": 2
+    },
+    {
+     "name": "斧で槍を割る",
+     "kind": "kill",
+     "who": "axe",
+     "weapon": null,
+     "vs": 1
+    },
+    {
+     "name": "重装で受ける",
+     "kind": "take",
+     "who": "armor"
+    }
+   ],
+   "weak_to": "相性の良い武器、弓に隣接する、魔法"
+  },
+  "unaffiliated": {
+   "name": "所属なし（傭兵団・盗賊団）",
+   "style": "奇襲と略奪",
+   "doctrine": "待ち伏せから必殺寄りの武器で奇襲し、盗賊は宝箱と村へ向かう。数は多いが連携は粗い。",
+   "basis": [
+    {
+     "kind": "公開設定に明記",
+     "text": "SPECに傭兵の戦い方と、宝箱泥棒・村を襲う敵がある"
+    },
+    {
+     "kind": "公開設定に明記",
+     "text": "傭兵団の戦術例は、待ち伏せ・奇襲・逆境"
+    },
+    {
+     "kind": "公開設定からの推定",
+     "text": "割合。10の国・地域とは別枠"
+    }
+   ],
+   "classes_by_tier": {
+    "1": {
+     "fighter": 35,
+     "mercenary": 25,
+     "thief": 20,
+     "archer": 20
+    },
+    "2": {
+     "berserker": 20,
+     "hero": 25,
+     "rogue": 15,
+     "assassin": 10,
+     "ranger": 15,
+     "warrior": 15
+    },
+    "3": {
+     "warmaster": 20,
+     "champion": 25,
+     "spy": 20,
+     "commando_general": 20,
+     "axe_hero": 15
+    }
+   },
+   "skills_by_rank": {
+    "generic": [
+     "fighter_mastery"
+    ],
+    "veteran": [
+     "champion_mastery",
+     "mercenary_mastery"
+    ],
+    "elite": [
+     "berserker_mastery",
+     "champion_mastery",
+     "assassin_mastery"
+    ]
+   },
+   "ai_mix": {
+    "charge": 35,
+    "range_trigger": 25,
+    "objective": 25,
+    "squad_linked": 15,
+    "guard_hold": 0
+   },
+   "sample_squads": {
+    "1": [
+     {
+      "cls": "fighter",
+      "weapon": "iron_axe"
+     },
+     {
+      "cls": "mercenary",
+      "weapon": "iron_sword"
+     },
+     {
+      "cls": "thief",
+      "weapon": "iron_sword"
+     }
+    ],
+    "2": [
+     {
+      "cls": "berserker",
+      "weapon": "steel_axe"
+     },
+     {
+      "cls": "hero",
+      "weapon": "steel_sword"
+     },
+     {
+      "cls": "rogue",
+      "weapon": "steel_sword"
+     }
+    ],
+    "3": [
+     {
+      "cls": "warmaster",
+      "weapon": "silver_axe"
+     },
+     {
+      "cls": "hero",
+      "weapon": "silver_sword"
+     },
+     {
+      "cls": "rogue",
+      "weapon": "silver_sword"
+     }
+    ]
+   },
+   "special": {
+    "siege": null,
+    "staff": null,
+    "gimmick": "宝箱・村・夜戦。必殺の武器は持つ人を絞り、アイコンで見せる"
+   },
+   "counters": [
+    {
+     "name": "剣で斧を割る",
+     "kind": "kill",
+     "who": "swift",
+     "weapon": null,
+     "vs": 0
+    },
+    {
+     "name": "槍で剣を割る",
+     "kind": "kill",
+     "who": "lance",
+     "weapon": null,
+     "vs": 1
+    },
+    {
+     "name": "重装で受ける",
+     "kind": "take",
+     "who": "armor"
+    }
+   ],
+   "weak_to": "相性の良い武器、重装"
+  }
+ },
+ "natural_weapons": {
+  "fang": {
+   "name": "魔狼の牙",
+   "family": "gauntlet",
+   "kind": "physical",
+   "min": 1,
+   "max": 1,
+   "by_rank": {
+    "D": {
+     "might": 5,
+     "hit": 90
+    },
+    "C": {
+     "might": 8,
+     "hit": 90
+    },
+    "B": {
+     "might": 11,
+     "hit": 90
+    },
+    "A": {
+     "might": 14,
+     "hit": 90
+    }
+   }
+  },
+  "claw": {
+   "name": "竜の爪",
+   "family": "gauntlet",
+   "kind": "physical",
+   "min": 1,
+   "max": 1,
+   "by_rank": {
+    "D": {
+     "might": 9,
+     "hit": 80
+    },
+    "C": {
+     "might": 12,
+     "hit": 80
+    },
+    "B": {
+     "might": 15,
+     "hit": 80
+    },
+    "A": {
+     "might": 18,
+     "hit": 80
+    }
+   }
+  },
+  "fist": {
+   "name": "岩の拳",
+   "family": "gauntlet",
+   "kind": "physical",
+   "min": 1,
+   "max": 1,
+   "by_rank": {
+    "D": {
+     "might": 9,
+     "hit": 75
+    },
+    "C": {
+     "might": 13,
+     "hit": 75
+    },
+    "B": {
+     "might": 16,
+     "hit": 75
+    },
+    "A": {
+     "might": 19,
+     "hit": 75
+    }
+   }
+  },
+  "gaze": {
+   "name": "邪視",
+   "family": "dark",
+   "kind": "magic",
+   "min": 1,
+   "max": 2,
+   "debuff": {
+    "spd": 3
+   },
+   "by_rank": {
+    "D": {
+     "might": 4,
+     "hit": 85
+    },
+    "C": {
+     "might": 7,
+     "hit": 85
+    },
+    "B": {
+     "might": 10,
+     "hit": 85
+    },
+    "A": {
+     "might": 13,
+     "hit": 85
+    }
+   }
+  },
+  "breath": {
+   "name": "竜の吐息",
+   "family": "fire",
+   "kind": "magic",
+   "min": 1,
+   "max": 2,
+   "by_rank": {
+    "D": {
+     "might": 6,
+     "hit": 80
+    },
+    "C": {
+     "might": 9,
+     "hit": 80
+    },
+    "B": {
+     "might": 12,
+     "hit": 80
+    },
+    "A": {
+     "might": 15,
+     "hit": 80
+    }
+   }
+  }
+ },
+ "monsters": {
+  "skeleton": {
+   "name": "骸骨兵",
+   "role": "数で押す。人の武器を使うので三すくみが効く",
+   "movement": "infantry",
+   "mov": 5,
+   "families": [
+    "sword",
+    "lance",
+    "axe",
+    "bow"
+   ],
+   "weapon": "sword",
+   "traits": [
+    "monster"
+   ],
+   "break_immune": false,
+   "class_skill": "soldier_mastery",
+   "ai": "charge",
+   "base_template": "sword",
+   "offset_curve": {
+    "2": {
+     "res": 12,
+     "lck": -9,
+     "spd": 0,
+     "def": 1,
+     "hp": 0.5,
+     "str": 2,
+     "skl": 0
+    },
+    "14": {
+     "res": 16,
+     "lck": -9,
+     "spd": -1,
+     "def": 1,
+     "hp": 0.5,
+     "str": 0,
+     "skl": -3
+    },
+    "16": {
+     "res": 20,
+     "lck": -9,
+     "spd": 0,
+     "def": 2,
+     "hp": 0.5,
+     "str": 0,
+     "skl": -1
+    },
+    "29": {
+     "res": 25,
+     "lck": -9,
+     "spd": 2,
+     "def": 1,
+     "hp": 0.5,
+     "str": -4,
+     "skl": -3
+    },
+    "40": {
+     "res": 25,
+     "lck": -9,
+     "spd": -1,
+     "def": 2,
+     "hp": 1.25,
+     "str": 0,
+     "skl": -10
+    }
+   },
+   "variants": [
+    {
+     "name": "骸骨兵",
+     "levels": [
+      1,
+      19
+     ]
+    },
+    {
+     "name": "甲冑の骸骨兵［仮］",
+     "levels": [
+      15,
+      31
+     ]
+    },
+    {
+     "name": "骸骨の百人長［仮］",
+     "levels": [
+      28,
+      40
+     ]
+    }
+   ],
+   "stats_by_level": {
+    "1": {
+     "hp": 12,
+     "str": 10,
+     "mag": 0,
+     "skl": 9,
+     "spd": 10,
+     "lck": 0,
+     "def": 7,
+     "res": 14
+    },
+    "2": {
+     "hp": 12,
+     "str": 11,
+     "mag": 0,
+     "skl": 10,
+     "spd": 11,
+     "lck": 0,
+     "def": 8,
+     "res": 14
+    },
+    "3": {
+     "hp": 13,
+     "str": 11,
+     "mag": 0,
+     "skl": 10,
+     "spd": 11,
+     "lck": 0,
+     "def": 8,
+     "res": 15
+    },
+    "4": {
+     "hp": 13,
+     "str": 11,
+     "mag": 0,
+     "skl": 11,
+     "spd": 12,
+     "lck": 0,
+     "def": 9,
+     "res": 15
+    },
+    "5": {
+     "hp": 14,
+     "str": 12,
+     "mag": 0,
+     "skl": 11,
+     "spd": 12,
+     "lck": 0,
+     "def": 10,
+     "res": 16
+    },
+    "6": {
+     "hp": 14,
+     "str": 12,
+     "mag": 1,
+     "skl": 12,
+     "spd": 12,
+     "lck": 0,
+     "def": 10,
+     "res": 16
+    },
+    "7": {
+     "hp": 14,
+     "str": 13,
+     "mag": 1,
+     "skl": 12,
+     "spd": 13,
+     "lck": 0,
+     "def": 11,
+     "res": 17
+    },
+    "8": {
+     "hp": 15,
+     "str": 13,
+     "mag": 1,
+     "skl": 13,
+     "spd": 13,
+     "lck": 0,
+     "def": 12,
+     "res": 18
+    },
+    "9": {
+     "hp": 15,
+     "str": 13,
+     "mag": 1,
+     "skl": 13,
+     "spd": 14,
+     "lck": 0,
+     "def": 12,
+     "res": 18
+    },
+    "10": {
+     "hp": 16,
+     "str": 14,
+     "mag": 1,
+     "skl": 14,
+     "spd": 14,
+     "lck": 0,
+     "def": 13,
+     "res": 19
+    },
+    "11": {
+     "hp": 16,
+     "str": 14,
+     "mag": 1,
+     "skl": 14,
+     "spd": 15,
+     "lck": 0,
+     "def": 14,
+     "res": 19
+    },
+    "12": {
+     "hp": 16,
+     "str": 14,
+     "mag": 1,
+     "skl": 15,
+     "spd": 15,
+     "lck": 0,
+     "def": 14,
+     "res": 20
+    },
+    "13": {
+     "hp": 17,
+     "str": 15,
+     "mag": 1,
+     "skl": 15,
+     "spd": 16,
+     "lck": 0,
+     "def": 15,
+     "res": 20
+    },
+    "14": {
+     "hp": 17,
+     "str": 15,
+     "mag": 1,
+     "skl": 15,
+     "spd": 16,
+     "lck": 0,
+     "def": 15,
+     "res": 21
+    },
+    "15": {
+     "hp": 20,
+     "str": 18,
+     "mag": 1,
+     "skl": 17,
+     "spd": 19,
+     "lck": 0,
+     "def": 17,
+     "res": 24
+    },
+    "16": {
+     "hp": 21,
+     "str": 19,
+     "mag": 1,
+     "skl": 19,
+     "spd": 19,
+     "lck": 0,
+     "def": 17,
+     "res": 27
+    },
+    "17": {
+     "hp": 21,
+     "str": 19,
+     "mag": 1,
+     "skl": 19,
+     "spd": 20,
+     "lck": 0,
+     "def": 17,
+     "res": 28
+    },
+    "18": {
+     "hp": 22,
+     "str": 20,
+     "mag": 1,
+     "skl": 19,
+     "spd": 21,
+     "lck": 0,
+     "def": 17,
+     "res": 29
+    },
+    "19": {
+     "hp": 22,
+     "str": 20,
+     "mag": 1,
+     "skl": 20,
+     "spd": 21,
+     "lck": 0,
+     "def": 18,
+     "res": 30
+    },
+    "20": {
+     "hp": 23,
+     "str": 21,
+     "mag": 1,
+     "skl": 20,
+     "spd": 22,
+     "lck": 0,
+     "def": 18,
+     "res": 32
+    },
+    "21": {
+     "hp": 24,
+     "str": 21,
+     "mag": 1,
+     "skl": 21,
+     "spd": 22,
+     "lck": 0,
+     "def": 18,
+     "res": 32
+    },
+    "22": {
+     "hp": 24,
+     "str": 22,
+     "mag": 1,
+     "skl": 22,
+     "spd": 22,
+     "lck": 0,
+     "def": 19,
+     "res": 33
+    },
+    "23": {
+     "hp": 25,
+     "str": 22,
+     "mag": 1,
+     "skl": 23,
+     "spd": 23,
+     "lck": 0,
+     "def": 19,
+     "res": 34
+    },
+    "24": {
+     "hp": 25,
+     "str": 23,
+     "mag": 1,
+     "skl": 24,
+     "spd": 23,
+     "lck": 0,
+     "def": 20,
+     "res": 34
+    },
+    "25": {
+     "hp": 26,
+     "str": 23,
+     "mag": 2,
+     "skl": 25,
+     "spd": 23,
+     "lck": 0,
+     "def": 21,
+     "res": 35
+    },
+    "26": {
+     "hp": 26,
+     "str": 24,
+     "mag": 2,
+     "skl": 25,
+     "spd": 24,
+     "lck": 0,
+     "def": 21,
+     "res": 36
+    },
+    "27": {
+     "hp": 27,
+     "str": 24,
+     "mag": 2,
+     "skl": 26,
+     "spd": 24,
+     "lck": 0,
+     "def": 22,
+     "res": 37
+    },
+    "28": {
+     "hp": 27,
+     "str": 25,
+     "mag": 2,
+     "skl": 27,
+     "spd": 25,
+     "lck": 0,
+     "def": 22,
+     "res": 37
+    },
+    "29": {
+     "hp": 28,
+     "str": 25,
+     "mag": 2,
+     "skl": 28,
+     "spd": 25,
+     "lck": 0,
+     "def": 23,
+     "res": 38
+    },
+    "30": {
+     "hp": 34,
+     "str": 27,
+     "mag": 2,
+     "skl": 29,
+     "spd": 25,
+     "lck": 0,
+     "def": 24,
+     "res": 39
+    },
+    "31": {
+     "hp": 38,
+     "str": 29,
+     "mag": 2,
+     "skl": 30,
+     "spd": 25,
+     "lck": 0,
+     "def": 24,
+     "res": 39
+    },
+    "32": {
+     "hp": 42,
+     "str": 30,
+     "mag": 2,
+     "skl": 30,
+     "spd": 25,
+     "lck": 0,
+     "def": 25,
+     "res": 40
+    },
+    "33": {
+     "hp": 47,
+     "str": 31,
+     "mag": 2,
+     "skl": 30,
+     "spd": 26,
+     "lck": 0,
+     "def": 25,
+     "res": 40
+    },
+    "34": {
+     "hp": 52,
+     "str": 32,
+     "mag": 2,
+     "skl": 31,
+     "spd": 26,
+     "lck": 0,
+     "def": 25,
+     "res": 41
+    },
+    "35": {
+     "hp": 56,
+     "str": 33,
+     "mag": 2,
+     "skl": 31,
+     "spd": 26,
+     "lck": 0,
+     "def": 26,
+     "res": 41
+    },
+    "36": {
+     "hp": 61,
+     "str": 34,
+     "mag": 2,
+     "skl": 31,
+     "spd": 26,
+     "lck": 0,
+     "def": 26,
+     "res": 41
+    },
+    "37": {
+     "hp": 66,
+     "str": 35,
+     "mag": 2,
+     "skl": 32,
+     "spd": 27,
+     "lck": 0,
+     "def": 27,
+     "res": 41
+    },
+    "38": {
+     "hp": 72,
+     "str": 36,
+     "mag": 3,
+     "skl": 32,
+     "spd": 27,
+     "lck": 1,
+     "def": 27,
+     "res": 41
+    },
+    "39": {
+     "hp": 77,
+     "str": 37,
+     "mag": 3,
+     "skl": 32,
+     "spd": 27,
+     "lck": 1,
+     "def": 28,
+     "res": 41
+    },
+    "40": {
+     "hp": 83,
+     "str": 38,
+     "mag": 3,
+     "skl": 32,
+     "spd": 27,
+     "lck": 1,
+     "def": 28,
+     "res": 41
+    }
+   }
+  },
+  "wolf": {
+   "name": "魔狼",
+   "role": "足が速い群れ。3体で後衛を狙う",
+   "movement": "infantry",
+   "mov": 8,
+   "families": [
+    "gauntlet"
+   ],
+   "weapon": "fang",
+   "traits": [
+    "monster"
+   ],
+   "break_immune": false,
+   "class_skill": "adjacent_boost",
+   "ai": "squad_linked",
+   "base_template": "swift_sword",
+   "offset_curve": {
+    "2": {
+     "spd": -1,
+     "str": 0,
+     "lck": -3,
+     "def": -3,
+     "hp": 0.7,
+     "res": 10,
+     "skl": -7
+    },
+    "14": {
+     "spd": -2,
+     "str": 1,
+     "lck": -3,
+     "def": -7,
+     "hp": 0.75,
+     "res": 9,
+     "skl": -8
+    },
+    "16": {
+     "spd": -4,
+     "str": -1,
+     "lck": -3,
+     "def": -3,
+     "hp": 0.75,
+     "res": 18,
+     "skl": -10
+    },
+    "29": {
+     "spd": -7,
+     "str": -2,
+     "lck": -3,
+     "def": 4,
+     "hp": 0.75,
+     "res": 23,
+     "skl": -4
+    },
+    "40": {
+     "spd": -11,
+     "str": 3,
+     "lck": -3,
+     "def": 4,
+     "hp": 1.0,
+     "res": 20,
+     "skl": -9
+    }
+   },
+   "variants": [
+    {
+     "name": "魔狼",
+     "levels": [
+      1,
+      19
+     ]
+    },
+    {
+     "name": "灰毛の魔狼［仮］",
+     "levels": [
+      15,
+      31
+     ]
+    },
+    {
+     "name": "群れ長の魔狼［仮］",
+     "levels": [
+      28,
+      40
+     ]
+    }
+   ],
+   "stats_by_level": {
+    "1": {
+     "hp": 15,
+     "str": 8,
+     "mag": 0,
+     "skl": 3,
+     "spd": 12,
+     "lck": 0,
+     "def": 2,
+     "res": 13
+    },
+    "2": {
+     "hp": 16,
+     "str": 9,
+     "mag": 0,
+     "skl": 4,
+     "spd": 13,
+     "lck": 0,
+     "def": 2,
+     "res": 13
+    },
+    "3": {
+     "hp": 16,
+     "str": 9,
+     "mag": 0,
+     "skl": 4,
+     "spd": 13,
+     "lck": 0,
+     "def": 2,
+     "res": 14
+    },
+    "4": {
+     "hp": 17,
+     "str": 10,
+     "mag": 0,
+     "skl": 5,
+     "spd": 14,
+     "lck": 1,
+     "def": 2,
+     "res": 14
+    },
+    "5": {
+     "hp": 18,
+     "str": 10,
+     "mag": 0,
+     "skl": 5,
+     "spd": 14,
+     "lck": 1,
+     "def": 2,
+     "res": 14
+    },
+    "6": {
+     "hp": 18,
+     "str": 11,
+     "mag": 0,
+     "skl": 6,
+     "spd": 15,
+     "lck": 1,
+     "def": 2,
+     "res": 14
+    },
+    "7": {
+     "hp": 19,
+     "str": 12,
+     "mag": 0,
+     "skl": 7,
+     "spd": 16,
+     "lck": 1,
+     "def": 2,
+     "res": 15
+    },
+    "8": {
+     "hp": 19,
+     "str": 12,
+     "mag": 0,
+     "skl": 7,
+     "spd": 16,
+     "lck": 2,
+     "def": 2,
+     "res": 15
+    },
+    "9": {
+     "hp": 20,
+     "str": 13,
+     "mag": 0,
+     "skl": 8,
+     "spd": 17,
+     "lck": 2,
+     "def": 2,
+     "res": 15
+    },
+    "10": {
+     "hp": 21,
+     "str": 14,
+     "mag": 0,
+     "skl": 8,
+     "spd": 17,
+     "lck": 2,
+     "def": 2,
+     "res": 15
+    },
+    "11": {
+     "hp": 22,
+     "str": 14,
+     "mag": 0,
+     "skl": 9,
+     "spd": 18,
+     "lck": 2,
+     "def": 3,
+     "res": 16
+    },
+    "12": {
+     "hp": 23,
+     "str": 15,
+     "mag": 1,
+     "skl": 9,
+     "spd": 19,
+     "lck": 3,
+     "def": 3,
+     "res": 16
+    },
+    "13": {
+     "hp": 24,
+     "str": 15,
+     "mag": 1,
+     "skl": 10,
+     "spd": 19,
+     "lck": 3,
+     "def": 4,
+     "res": 16
+    },
+    "14": {
+     "hp": 25,
+     "str": 16,
+     "mag": 1,
+     "skl": 10,
+     "spd": 20,
+     "lck": 3,
+     "def": 4,
+     "res": 16
+    },
+    "15": {
+     "hp": 28,
+     "str": 17,
+     "mag": 1,
+     "skl": 10,
+     "spd": 21,
+     "lck": 4,
+     "def": 8,
+     "res": 22
+    },
+    "16": {
+     "hp": 28,
+     "str": 17,
+     "mag": 1,
+     "skl": 10,
+     "spd": 21,
+     "lck": 4,
+     "def": 10,
+     "res": 26
+    },
+    "17": {
+     "hp": 28,
+     "str": 17,
+     "mag": 1,
+     "skl": 11,
+     "spd": 21,
+     "lck": 4,
+     "def": 11,
+     "res": 27
+    },
+    "18": {
+     "hp": 28,
+     "str": 18,
+     "mag": 1,
+     "skl": 12,
+     "spd": 21,
+     "lck": 5,
+     "def": 12,
+     "res": 28
+    },
+    "19": {
+     "hp": 28,
+     "str": 18,
+     "mag": 1,
+     "skl": 14,
+     "spd": 22,
+     "lck": 5,
+     "def": 13,
+     "res": 29
+    },
+    "20": {
+     "hp": 29,
+     "str": 19,
+     "mag": 1,
+     "skl": 15,
+     "spd": 22,
+     "lck": 5,
+     "def": 14,
+     "res": 30
+    },
+    "21": {
+     "hp": 29,
+     "str": 19,
+     "mag": 1,
+     "skl": 16,
+     "spd": 23,
+     "lck": 5,
+     "def": 15,
+     "res": 30
+    },
+    "22": {
+     "hp": 30,
+     "str": 20,
+     "mag": 1,
+     "skl": 17,
+     "spd": 23,
+     "lck": 5,
+     "def": 15,
+     "res": 31
+    },
+    "23": {
+     "hp": 31,
+     "str": 20,
+     "mag": 1,
+     "skl": 18,
+     "spd": 23,
+     "lck": 6,
+     "def": 16,
+     "res": 32
+    },
+    "24": {
+     "hp": 32,
+     "str": 21,
+     "mag": 1,
+     "skl": 19,
+     "spd": 24,
+     "lck": 6,
+     "def": 17,
+     "res": 33
+    },
+    "25": {
+     "hp": 32,
+     "str": 21,
+     "mag": 2,
+     "skl": 20,
+     "spd": 24,
+     "lck": 6,
+     "def": 17,
+     "res": 34
+    },
+    "26": {
+     "hp": 33,
+     "str": 22,
+     "mag": 2,
+     "skl": 22,
+     "spd": 25,
+     "lck": 6,
+     "def": 18,
+     "res": 35
+    },
+    "27": {
+     "hp": 34,
+     "str": 22,
+     "mag": 2,
+     "skl": 23,
+     "spd": 25,
+     "lck": 7,
+     "def": 19,
+     "res": 36
+    },
+    "28": {
+     "hp": 35,
+     "str": 23,
+     "mag": 2,
+     "skl": 24,
+     "spd": 26,
+     "lck": 7,
+     "def": 19,
+     "res": 37
+    },
+    "29": {
+     "hp": 35,
+     "str": 23,
+     "mag": 2,
+     "skl": 25,
+     "spd": 26,
+     "lck": 7,
+     "def": 20,
+     "res": 38
+    },
+    "30": {
+     "hp": 39,
+     "str": 25,
+     "mag": 2,
+     "skl": 26,
+     "spd": 28,
+     "lck": 7,
+     "def": 21,
+     "res": 40
+    },
+    "31": {
+     "hp": 40,
+     "str": 27,
+     "mag": 2,
+     "skl": 26,
+     "spd": 28,
+     "lck": 7,
+     "def": 21,
+     "res": 40
+    },
+    "32": {
+     "hp": 42,
+     "str": 28,
+     "mag": 2,
+     "skl": 26,
+     "spd": 29,
+     "lck": 8,
+     "def": 21,
+     "res": 40
+    },
+    "33": {
+     "hp": 43,
+     "str": 29,
+     "mag": 2,
+     "skl": 26,
+     "spd": 29,
+     "lck": 8,
+     "def": 22,
+     "res": 40
+    },
+    "34": {
+     "hp": 45,
+     "str": 30,
+     "mag": 2,
+     "skl": 26,
+     "spd": 29,
+     "lck": 9,
+     "def": 22,
+     "res": 40
+    },
+    "35": {
+     "hp": 46,
+     "str": 31,
+     "mag": 2,
+     "skl": 26,
+     "spd": 30,
+     "lck": 9,
+     "def": 22,
+     "res": 40
+    },
+    "36": {
+     "hp": 48,
+     "str": 31,
+     "mag": 2,
+     "skl": 26,
+     "spd": 30,
+     "lck": 9,
+     "def": 22,
+     "res": 40
+    },
+    "37": {
+     "hp": 49,
+     "str": 32,
+     "mag": 2,
+     "skl": 27,
+     "spd": 30,
+     "lck": 9,
+     "def": 22,
+     "res": 41
+    },
+    "38": {
+     "hp": 51,
+     "str": 33,
+     "mag": 2,
+     "skl": 27,
+     "spd": 31,
+     "lck": 10,
+     "def": 23,
+     "res": 41
+    },
+    "39": {
+     "hp": 52,
+     "str": 33,
+     "mag": 2,
+     "skl": 27,
+     "spd": 31,
+     "lck": 10,
+     "def": 23,
+     "res": 41
+    },
+    "40": {
+     "hp": 54,
+     "str": 34,
+     "mag": 2,
+     "skl": 27,
+     "spd": 31,
+     "lck": 10,
+     "def": 23,
+     "res": 41
+    }
+   }
+  },
+  "gargoyle": {
+   "name": "ガーゴイル",
+   "role": "空から来る。弓・風・光の3つが効く",
+   "movement": "flier",
+   "mov": 7,
+   "families": [
+    "lance"
+   ],
+   "weapon": "lance",
+   "traits": [
+    "monster",
+    "flier"
+   ],
+   "break_immune": false,
+   "class_skill": "dragon_knight_mastery",
+   "ai": "range_trigger",
+   "base_template": "dragon",
+   "offset_curve": {
+    "2": {
+     "spd": 3,
+     "res": 11,
+     "lck": -3,
+     "def": 0,
+     "hp": 0.6,
+     "str": -2,
+     "skl": 1
+    },
+    "14": {
+     "spd": 3,
+     "res": 13,
+     "lck": -3,
+     "def": 1,
+     "hp": 0.55,
+     "str": -3,
+     "skl": 1
+    },
+    "16": {
+     "spd": 10,
+     "res": 22,
+     "lck": -3,
+     "def": 2,
+     "hp": 0.5,
+     "str": -4,
+     "skl": -1
+    },
+    "29": {
+     "spd": 6,
+     "res": 27,
+     "lck": -3,
+     "def": -2,
+     "hp": 0.6,
+     "skl": 2,
+     "str": -3
+    },
+    "40": {
+     "spd": 4,
+     "res": 28,
+     "lck": -3,
+     "def": 1,
+     "hp": 0.9,
+     "str": 0,
+     "skl": 1
+    }
+   },
+   "variants": [
+    {
+     "name": "ガーゴイル",
+     "levels": [
+      1,
+      19
+     ]
+    },
+    {
+     "name": "黒石のガーゴイル［仮］",
+     "levels": [
+      15,
+      31
+     ]
+    },
+    {
+     "name": "鐘楼のガーゴイル［仮］",
+     "levels": [
+      28,
+      40
+     ]
+    }
+   ],
+   "stats_by_level": {
+    "1": {
+     "hp": 16,
+     "str": 7,
+     "mag": 0,
+     "skl": 8,
+     "spd": 11,
+     "lck": 0,
+     "def": 7,
+     "res": 12
+    },
+    "2": {
+     "hp": 16,
+     "str": 8,
+     "mag": 0,
+     "skl": 8,
+     "spd": 11,
+     "lck": 0,
+     "def": 8,
+     "res": 12
+    },
+    "3": {
+     "hp": 17,
+     "str": 8,
+     "mag": 0,
+     "skl": 9,
+     "spd": 12,
+     "lck": 0,
+     "def": 8,
+     "res": 13
+    },
+    "4": {
+     "hp": 17,
+     "str": 9,
+     "mag": 0,
+     "skl": 9,
+     "spd": 12,
+     "lck": 0,
+     "def": 9,
+     "res": 13
+    },
+    "5": {
+     "hp": 18,
+     "str": 9,
+     "mag": 0,
+     "skl": 9,
+     "spd": 12,
+     "lck": 0,
+     "def": 10,
+     "res": 13
+    },
+    "6": {
+     "hp": 18,
+     "str": 10,
+     "mag": 1,
+     "skl": 10,
+     "spd": 13,
+     "lck": 0,
+     "def": 11,
+     "res": 14
+    },
+    "7": {
+     "hp": 19,
+     "str": 11,
+     "mag": 1,
+     "skl": 10,
+     "spd": 13,
+     "lck": 0,
+     "def": 11,
+     "res": 14
+    },
+    "8": {
+     "hp": 19,
+     "str": 11,
+     "mag": 1,
+     "skl": 10,
+     "spd": 13,
+     "lck": 0,
+     "def": 12,
+     "res": 15
+    },
+    "9": {
+     "hp": 19,
+     "str": 12,
+     "mag": 1,
+     "skl": 11,
+     "spd": 14,
+     "lck": 0,
+     "def": 13,
+     "res": 15
+    },
+    "10": {
+     "hp": 20,
+     "str": 12,
+     "mag": 1,
+     "skl": 11,
+     "spd": 14,
+     "lck": 0,
+     "def": 14,
+     "res": 15
+    },
+    "11": {
+     "hp": 20,
+     "str": 13,
+     "mag": 1,
+     "skl": 12,
+     "spd": 15,
+     "lck": 0,
+     "def": 15,
+     "res": 16
+    },
+    "12": {
+     "hp": 21,
+     "str": 13,
+     "mag": 2,
+     "skl": 12,
+     "spd": 15,
+     "lck": 0,
+     "def": 15,
+     "res": 16
+    },
+    "13": {
+     "hp": 21,
+     "str": 14,
+     "mag": 2,
+     "skl": 13,
+     "spd": 16,
+     "lck": 0,
+     "def": 16,
+     "res": 17
+    },
+    "14": {
+     "hp": 21,
+     "str": 14,
+     "mag": 2,
+     "skl": 13,
+     "spd": 16,
+     "lck": 0,
+     "def": 17,
+     "res": 17
+    },
+    "15": {
+     "hp": 22,
+     "str": 16,
+     "mag": 2,
+     "skl": 14,
+     "spd": 21,
+     "lck": 0,
+     "def": 20,
+     "res": 23
+    },
+    "16": {
+     "hp": 22,
+     "str": 16,
+     "mag": 2,
+     "skl": 14,
+     "spd": 24,
+     "lck": 0,
+     "def": 20,
+     "res": 27
+    },
+    "17": {
+     "hp": 22,
+     "str": 17,
+     "mag": 2,
+     "skl": 15,
+     "spd": 24,
+     "lck": 0,
+     "def": 20,
+     "res": 28
+    },
+    "18": {
+     "hp": 23,
+     "str": 18,
+     "mag": 2,
+     "skl": 16,
+     "spd": 25,
+     "lck": 1,
+     "def": 21,
+     "res": 29
+    },
+    "19": {
+     "hp": 24,
+     "str": 18,
+     "mag": 2,
+     "skl": 17,
+     "spd": 25,
+     "lck": 1,
+     "def": 21,
+     "res": 30
+    },
+    "20": {
+     "hp": 25,
+     "str": 19,
+     "mag": 2,
+     "skl": 18,
+     "spd": 25,
+     "lck": 1,
+     "def": 21,
+     "res": 31
+    },
+    "21": {
+     "hp": 26,
+     "str": 20,
+     "mag": 2,
+     "skl": 19,
+     "spd": 25,
+     "lck": 1,
+     "def": 21,
+     "res": 31
+    },
+    "22": {
+     "hp": 27,
+     "str": 21,
+     "mag": 2,
+     "skl": 19,
+     "spd": 25,
+     "lck": 2,
+     "def": 21,
+     "res": 32
+    },
+    "23": {
+     "hp": 28,
+     "str": 22,
+     "mag": 2,
+     "skl": 20,
+     "spd": 25,
+     "lck": 2,
+     "def": 22,
+     "res": 33
+    },
+    "24": {
+     "hp": 29,
+     "str": 22,
+     "mag": 2,
+     "skl": 21,
+     "spd": 25,
+     "lck": 2,
+     "def": 22,
+     "res": 33
+    },
+    "25": {
+     "hp": 31,
+     "str": 23,
+     "mag": 3,
+     "skl": 22,
+     "spd": 25,
+     "lck": 3,
+     "def": 22,
+     "res": 34
+    },
+    "26": {
+     "hp": 32,
+     "str": 24,
+     "mag": 3,
+     "skl": 23,
+     "spd": 25,
+     "lck": 3,
+     "def": 22,
+     "res": 35
+    },
+    "27": {
+     "hp": 33,
+     "str": 25,
+     "mag": 3,
+     "skl": 23,
+     "spd": 25,
+     "lck": 3,
+     "def": 23,
+     "res": 36
+    },
+    "28": {
+     "hp": 34,
+     "str": 25,
+     "mag": 3,
+     "skl": 24,
+     "spd": 25,
+     "lck": 4,
+     "def": 23,
+     "res": 36
+    },
+    "29": {
+     "hp": 35,
+     "str": 26,
+     "mag": 3,
+     "skl": 25,
+     "spd": 25,
+     "lck": 4,
+     "def": 23,
+     "res": 37
+    },
+    "30": {
+     "hp": 39,
+     "str": 27,
+     "mag": 3,
+     "skl": 25,
+     "spd": 26,
+     "lck": 5,
+     "def": 26,
+     "res": 38
+    },
+    "31": {
+     "hp": 41,
+     "str": 28,
+     "mag": 3,
+     "skl": 25,
+     "spd": 26,
+     "lck": 5,
+     "def": 27,
+     "res": 38
+    },
+    "32": {
+     "hp": 43,
+     "str": 29,
+     "mag": 3,
+     "skl": 26,
+     "spd": 26,
+     "lck": 5,
+     "def": 28,
+     "res": 38
+    },
+    "33": {
+     "hp": 46,
+     "str": 30,
+     "mag": 4,
+     "skl": 26,
+     "spd": 26,
+     "lck": 6,
+     "def": 28,
+     "res": 38
+    },
+    "34": {
+     "hp": 48,
+     "str": 32,
+     "mag": 4,
+     "skl": 27,
+     "spd": 27,
+     "lck": 6,
+     "def": 29,
+     "res": 38
+    },
+    "35": {
+     "hp": 50,
+     "str": 33,
+     "mag": 4,
+     "skl": 27,
+     "spd": 27,
+     "lck": 6,
+     "def": 30,
+     "res": 39
+    },
+    "36": {
+     "hp": 53,
+     "str": 34,
+     "mag": 4,
+     "skl": 28,
+     "spd": 27,
+     "lck": 6,
+     "def": 30,
+     "res": 39
+    },
+    "37": {
+     "hp": 56,
+     "str": 34,
+     "mag": 4,
+     "skl": 28,
+     "spd": 27,
+     "lck": 6,
+     "def": 31,
+     "res": 39
+    },
+    "38": {
+     "hp": 58,
+     "str": 35,
+     "mag": 5,
+     "skl": 28,
+     "spd": 28,
+     "lck": 7,
+     "def": 32,
+     "res": 39
+    },
+    "39": {
+     "hp": 61,
+     "str": 36,
+     "mag": 5,
+     "skl": 29,
+     "spd": 28,
+     "lck": 7,
+     "def": 32,
+     "res": 40
+    },
+    "40": {
+     "hp": 64,
+     "str": 37,
+     "mag": 5,
+     "skl": 29,
+     "spd": 28,
+     "lck": 7,
+     "def": 33,
+     "res": 40
+    }
+   }
+  },
+  "golem": {
+   "name": "ゴーレム",
+   "role": "硬い壁。魔法と光、重装特効で崩す。ブレイク無効",
+   "movement": "infantry",
+   "mov": 4,
+   "families": [
+    "gauntlet"
+   ],
+   "weapon": "fist",
+   "traits": [
+    "monster",
+    "armor"
+   ],
+   "break_immune": true,
+   "class_skill": "armor_knight_mastery",
+   "ai": "guard_hold",
+   "base_template": "armor",
+   "offset_curve": {
+    "2": {
+     "spd": -4,
+     "lck": -9,
+     "res": -10,
+     "hp": 1.1,
+     "str": 3,
+     "skl": -6,
+     "def": 5
+    },
+    "14": {
+     "spd": -4,
+     "lck": -9,
+     "res": -12,
+     "hp": 1.1,
+     "str": 7,
+     "skl": -6,
+     "def": 1
+    },
+    "16": {
+     "spd": 2,
+     "lck": -9,
+     "res": 2,
+     "hp": 1.05,
+     "str": 3,
+     "def": 4,
+     "skl": -1
+    },
+    "29": {
+     "spd": 4,
+     "lck": -9,
+     "res": 3,
+     "hp": 1.1,
+     "str": 2,
+     "skl": 1,
+     "def": 3
+    },
+    "40": {
+     "spd": 4,
+     "lck": -9,
+     "res": 7,
+     "hp": 1.85,
+     "str": 16,
+     "skl": 3,
+     "def": 7
+    }
+   },
+   "variants": [
+    {
+     "name": "ゴーレム",
+     "levels": [
+      1,
+      19
+     ]
+    },
+    {
+     "name": "鉄骨のゴーレム［仮］",
+     "levels": [
+      15,
+      31
+     ]
+    },
+    {
+     "name": "古城のゴーレム［仮］",
+     "levels": [
+      28,
+      40
+     ]
+    }
+   ],
+   "stats_by_level": {
+    "1": {
+     "hp": 42,
+     "str": 11,
+     "mag": 0,
+     "skl": 1,
+     "spd": 1,
+     "lck": 0,
+     "def": 16,
+     "res": 0
+    },
+    "2": {
+     "hp": 43,
+     "str": 12,
+     "mag": 0,
+     "skl": 1,
+     "spd": 1,
+     "lck": 0,
+     "def": 17,
+     "res": 0
+    },
+    "3": {
+     "hp": 43,
+     "str": 12,
+     "mag": 0,
+     "skl": 2,
+     "spd": 2,
+     "lck": 0,
+     "def": 17,
+     "res": 0
+    },
+    "4": {
+     "hp": 44,
+     "str": 13,
+     "mag": 0,
+     "skl": 2,
+     "spd": 2,
+     "lck": 0,
+     "def": 17,
+     "res": 0
+    },
+    "5": {
+     "hp": 45,
+     "str": 14,
+     "mag": 0,
+     "skl": 2,
+     "spd": 2,
+     "lck": 0,
+     "def": 17,
+     "res": 0
+    },
+    "6": {
+     "hp": 45,
+     "str": 15,
+     "mag": 1,
+     "skl": 3,
+     "spd": 3,
+     "lck": 0,
+     "def": 17,
+     "res": 0
+    },
+    "7": {
+     "hp": 46,
+     "str": 16,
+     "mag": 1,
+     "skl": 3,
+     "spd": 3,
+     "lck": 0,
+     "def": 18,
+     "res": 0
+    },
+    "8": {
+     "hp": 47,
+     "str": 17,
+     "mag": 1,
+     "skl": 3,
+     "spd": 3,
+     "lck": 0,
+     "def": 18,
+     "res": 0
+    },
+    "9": {
+     "hp": 48,
+     "str": 18,
+     "mag": 1,
+     "skl": 4,
+     "spd": 4,
+     "lck": 0,
+     "def": 18,
+     "res": 0
+    },
+    "10": {
+     "hp": 48,
+     "str": 19,
+     "mag": 1,
+     "skl": 4,
+     "spd": 4,
+     "lck": 0,
+     "def": 18,
+     "res": 0
+    },
+    "11": {
+     "hp": 48,
+     "str": 20,
+     "mag": 1,
+     "skl": 5,
+     "spd": 5,
+     "lck": 0,
+     "def": 19,
+     "res": 0
+    },
+    "12": {
+     "hp": 48,
+     "str": 21,
+     "mag": 1,
+     "skl": 5,
+     "spd": 5,
+     "lck": 0,
+     "def": 19,
+     "res": 0
+    },
+    "13": {
+     "hp": 48,
+     "str": 22,
+     "mag": 1,
+     "skl": 6,
+     "spd": 6,
+     "lck": 0,
+     "def": 19,
+     "res": 0
+    },
+    "14": {
+     "hp": 48,
+     "str": 23,
+     "mag": 1,
+     "skl": 6,
+     "spd": 6,
+     "lck": 0,
+     "def": 19,
+     "res": 0
+    },
+    "15": {
+     "hp": 48,
+     "str": 23,
+     "mag": 1,
+     "skl": 10,
+     "spd": 10,
+     "lck": 0,
+     "def": 22,
+     "res": 0
+    },
+    "16": {
+     "hp": 48,
+     "str": 23,
+     "mag": 1,
+     "skl": 12,
+     "spd": 13,
+     "lck": 0,
+     "def": 24,
+     "res": 7
+    },
+    "17": {
+     "hp": 48,
+     "str": 23,
+     "mag": 1,
+     "skl": 13,
+     "spd": 14,
+     "lck": 0,
+     "def": 24,
+     "res": 8
+    },
+    "18": {
+     "hp": 48,
+     "str": 23,
+     "mag": 1,
+     "skl": 14,
+     "spd": 15,
+     "lck": 0,
+     "def": 25,
+     "res": 8
+    },
+    "19": {
+     "hp": 48,
+     "str": 24,
+     "mag": 1,
+     "skl": 14,
+     "spd": 15,
+     "lck": 0,
+     "def": 25,
+     "res": 9
+    },
+    "20": {
+     "hp": 49,
+     "str": 25,
+     "mag": 1,
+     "skl": 15,
+     "spd": 16,
+     "lck": 0,
+     "def": 26,
+     "res": 9
+    },
+    "21": {
+     "hp": 50,
+     "str": 25,
+     "mag": 1,
+     "skl": 15,
+     "spd": 16,
+     "lck": 0,
+     "def": 27,
+     "res": 10
+    },
+    "22": {
+     "hp": 50,
+     "str": 26,
+     "mag": 1,
+     "skl": 16,
+     "spd": 16,
+     "lck": 0,
+     "def": 28,
+     "res": 11
+    },
+    "23": {
+     "hp": 51,
+     "str": 26,
+     "mag": 2,
+     "skl": 17,
+     "spd": 16,
+     "lck": 0,
+     "def": 28,
+     "res": 11
+    },
+    "24": {
+     "hp": 52,
+     "str": 27,
+     "mag": 2,
+     "skl": 18,
+     "spd": 16,
+     "lck": 0,
+     "def": 29,
+     "res": 12
+    },
+    "25": {
+     "hp": 52,
+     "str": 27,
+     "mag": 2,
+     "skl": 19,
+     "spd": 16,
+     "lck": 0,
+     "def": 30,
+     "res": 12
+    },
+    "26": {
+     "hp": 53,
+     "str": 28,
+     "mag": 2,
+     "skl": 20,
+     "spd": 17,
+     "lck": 0,
+     "def": 31,
+     "res": 13
+    },
+    "27": {
+     "hp": 54,
+     "str": 28,
+     "mag": 3,
+     "skl": 20,
+     "spd": 17,
+     "lck": 0,
+     "def": 32,
+     "res": 14
+    },
+    "28": {
+     "hp": 54,
+     "str": 29,
+     "mag": 3,
+     "skl": 21,
+     "spd": 17,
+     "lck": 0,
+     "def": 33,
+     "res": 14
+    },
+    "29": {
+     "hp": 55,
+     "str": 29,
+     "mag": 3,
+     "skl": 22,
+     "spd": 17,
+     "lck": 0,
+     "def": 34,
+     "res": 15
+    },
+    "30": {
+     "hp": 60,
+     "str": 32,
+     "mag": 4,
+     "skl": 24,
+     "spd": 17,
+     "lck": 0,
+     "def": 37,
+     "res": 17
+    },
+    "31": {
+     "hp": 64,
+     "str": 34,
+     "mag": 4,
+     "skl": 25,
+     "spd": 17,
+     "lck": 0,
+     "def": 39,
+     "res": 18
+    },
+    "32": {
+     "hp": 69,
+     "str": 36,
+     "mag": 4,
+     "skl": 26,
+     "spd": 17,
+     "lck": 0,
+     "def": 41,
+     "res": 19
+    },
+    "33": {
+     "hp": 74,
+     "str": 38,
+     "mag": 4,
+     "skl": 27,
+     "spd": 17,
+     "lck": 0,
+     "def": 43,
+     "res": 20
+    },
+    "34": {
+     "hp": 79,
+     "str": 40,
+     "mag": 4,
+     "skl": 27,
+     "spd": 17,
+     "lck": 0,
+     "def": 44,
+     "res": 21
+    },
+    "35": {
+     "hp": 85,
+     "str": 42,
+     "mag": 4,
+     "skl": 28,
+     "spd": 17,
+     "lck": 0,
+     "def": 46,
+     "res": 22
+    },
+    "36": {
+     "hp": 89,
+     "str": 43,
+     "mag": 4,
+     "skl": 29,
+     "spd": 17,
+     "lck": 0,
+     "def": 47,
+     "res": 23
+    },
+    "37": {
+     "hp": 93,
+     "str": 45,
+     "mag": 4,
+     "skl": 30,
+     "spd": 17,
+     "lck": 0,
+     "def": 48,
+     "res": 24
+    },
+    "38": {
+     "hp": 97,
+     "str": 47,
+     "mag": 4,
+     "skl": 30,
+     "spd": 18,
+     "lck": 0,
+     "def": 48,
+     "res": 25
+    },
+    "39": {
+     "hp": 101,
+     "str": 48,
+     "mag": 4,
+     "skl": 31,
+     "spd": 18,
+     "lck": 0,
+     "def": 49,
+     "res": 26
+    },
+    "40": {
+     "hp": 105,
+     "str": 50,
+     "mag": 4,
+     "skl": 32,
+     "spd": 18,
+     "lck": 0,
+     "def": 50,
+     "res": 27
+    }
+   }
+  },
+  "evil_eye": {
+   "name": "邪眼",
+   "role": "射程1〜2の弱体役。当たると速さ-3。先に倒す",
+   "movement": "infantry",
+   "mov": 4,
+   "families": [
+    "dark"
+   ],
+   "weapon": "gaze",
+   "traits": [
+    "monster"
+   ],
+   "break_immune": false,
+   "class_skill": "dark_mage_mastery",
+   "ai": "range_trigger",
+   "base_template": "dark_mage",
+   "offset_curve": {
+    "2": {
+     "spd": 0,
+     "mag": -3,
+     "lck": -3,
+     "hp": 0.7,
+     "res": -2,
+     "def": 3,
+     "skl": -9
+    },
+    "14": {
+     "spd": 0,
+     "mag": -7,
+     "lck": -3,
+     "hp": 0.7,
+     "res": 6,
+     "def": 5,
+     "skl": -11
+    },
+    "16": {
+     "spd": 0,
+     "mag": -5,
+     "lck": -3,
+     "hp": 0.65,
+     "res": 4,
+     "def": 8,
+     "skl": -7
+    },
+    "29": {
+     "spd": 2,
+     "mag": -13,
+     "lck": -3,
+     "hp": 0.5,
+     "res": 6,
+     "def": 9,
+     "skl": -8
+    },
+    "40": {
+     "spd": 4,
+     "mag": -13,
+     "lck": -3,
+     "hp": 0.95,
+     "res": 6,
+     "def": 9,
+     "skl": -7
+    }
+   },
+   "variants": [
+    {
+     "name": "邪眼",
+     "levels": [
+      1,
+      19
+     ]
+    },
+    {
+     "name": "深紅の邪眼［仮］",
+     "levels": [
+      15,
+      31
+     ]
+    },
+    {
+     "name": "百瞳の邪眼［仮］",
+     "levels": [
+      28,
+      40
+     ]
+    }
+   ],
+   "stats_by_level": {
+    "1": {
+     "hp": 15,
+     "str": 2,
+     "mag": 5,
+     "skl": 0,
+     "spd": 8,
+     "lck": 0,
+     "def": 6,
+     "res": 5
+    },
+    "2": {
+     "hp": 16,
+     "str": 2,
+     "mag": 6,
+     "skl": 0,
+     "spd": 8,
+     "lck": 0,
+     "def": 6,
+     "res": 6
+    },
+    "3": {
+     "hp": 16,
+     "str": 2,
+     "mag": 6,
+     "skl": 0,
+     "spd": 9,
+     "lck": 0,
+     "def": 7,
+     "res": 7
+    },
+    "4": {
+     "hp": 17,
+     "str": 2,
+     "mag": 7,
+     "skl": 0,
+     "spd": 9,
+     "lck": 0,
+     "def": 7,
+     "res": 9
+    },
+    "5": {
+     "hp": 18,
+     "str": 2,
+     "mag": 8,
+     "skl": 0,
+     "spd": 9,
+     "lck": 0,
+     "def": 7,
+     "res": 10
+    },
+    "6": {
+     "hp": 18,
+     "str": 3,
+     "mag": 8,
+     "skl": 0,
+     "spd": 10,
+     "lck": 0,
+     "def": 8,
+     "res": 12
+    },
+    "7": {
+     "hp": 19,
+     "str": 3,
+     "mag": 9,
+     "skl": 0,
+     "spd": 10,
+     "lck": 0,
+     "def": 8,
+     "res": 13
+    },
+    "8": {
+     "hp": 19,
+     "str": 3,
+     "mag": 9,
+     "skl": 0,
+     "spd": 10,
+     "lck": 0,
+     "def": 9,
+     "res": 14
+    },
+    "9": {
+     "hp": 20,
+     "str": 3,
+     "mag": 10,
+     "skl": 0,
+     "spd": 11,
+     "lck": 0,
+     "def": 9,
+     "res": 16
+    },
+    "10": {
+     "hp": 20,
+     "str": 3,
+     "mag": 10,
+     "skl": 0,
+     "spd": 11,
+     "lck": 0,
+     "def": 9,
+     "res": 17
+    },
+    "11": {
+     "hp": 21,
+     "str": 3,
+     "mag": 11,
+     "skl": 0,
+     "spd": 11,
+     "lck": 0,
+     "def": 10,
+     "res": 19
+    },
+    "12": {
+     "hp": 22,
+     "str": 3,
+     "mag": 12,
+     "skl": 0,
+     "spd": 12,
+     "lck": 0,
+     "def": 11,
+     "res": 20
+    },
+    "13": {
+     "hp": 22,
+     "str": 3,
+     "mag": 12,
+     "skl": 1,
+     "spd": 12,
+     "lck": 0,
+     "def": 12,
+     "res": 22
+    },
+    "14": {
+     "hp": 23,
+     "str": 3,
+     "mag": 13,
+     "skl": 1,
+     "spd": 12,
+     "lck": 0,
+     "def": 13,
+     "res": 23
+    },
+    "15": {
+     "hp": 24,
+     "str": 3,
+     "mag": 16,
+     "skl": 4,
+     "spd": 13,
+     "lck": 0,
+     "def": 17,
+     "res": 24
+    },
+    "16": {
+     "hp": 24,
+     "str": 3,
+     "mag": 18,
+     "skl": 6,
+     "spd": 13,
+     "lck": 0,
+     "def": 18,
+     "res": 24
+    },
+    "17": {
+     "hp": 24,
+     "str": 3,
+     "mag": 19,
+     "skl": 7,
+     "spd": 14,
+     "lck": 0,
+     "def": 19,
+     "res": 25
+    },
+    "18": {
+     "hp": 24,
+     "str": 3,
+     "mag": 19,
+     "skl": 7,
+     "spd": 15,
+     "lck": 1,
+     "def": 19,
+     "res": 26
+    },
+    "19": {
+     "hp": 25,
+     "str": 3,
+     "mag": 20,
+     "skl": 7,
+     "spd": 15,
+     "lck": 1,
+     "def": 20,
+     "res": 27
+    },
+    "20": {
+     "hp": 25,
+     "str": 3,
+     "mag": 21,
+     "skl": 8,
+     "spd": 16,
+     "lck": 1,
+     "def": 20,
+     "res": 28
+    },
+    "21": {
+     "hp": 25,
+     "str": 3,
+     "mag": 21,
+     "skl": 8,
+     "spd": 16,
+     "lck": 1,
+     "def": 21,
+     "res": 29
+    },
+    "22": {
+     "hp": 25,
+     "str": 3,
+     "mag": 21,
+     "skl": 9,
+     "spd": 17,
+     "lck": 1,
+     "def": 22,
+     "res": 30
+    },
+    "23": {
+     "hp": 26,
+     "str": 3,
+     "mag": 21,
+     "skl": 9,
+     "spd": 17,
+     "lck": 2,
+     "def": 22,
+     "res": 31
+    },
+    "24": {
+     "hp": 26,
+     "str": 3,
+     "mag": 21,
+     "skl": 10,
+     "spd": 18,
+     "lck": 2,
+     "def": 23,
+     "res": 32
+    },
+    "25": {
+     "hp": 26,
+     "str": 4,
+     "mag": 21,
+     "skl": 11,
+     "spd": 18,
+     "lck": 2,
+     "def": 23,
+     "res": 33
+    },
+    "26": {
+     "hp": 26,
+     "str": 4,
+     "mag": 22,
+     "skl": 11,
+     "spd": 19,
+     "lck": 2,
+     "def": 24,
+     "res": 34
+    },
+    "27": {
+     "hp": 26,
+     "str": 4,
+     "mag": 22,
+     "skl": 12,
+     "spd": 19,
+     "lck": 3,
+     "def": 25,
+     "res": 35
+    },
+    "28": {
+     "hp": 26,
+     "str": 4,
+     "mag": 22,
+     "skl": 12,
+     "spd": 20,
+     "lck": 3,
+     "def": 25,
+     "res": 36
+    },
+    "29": {
+     "hp": 27,
+     "str": 4,
+     "mag": 22,
+     "skl": 13,
+     "spd": 20,
+     "lck": 3,
+     "def": 26,
+     "res": 37
+    },
+    "30": {
+     "hp": 30,
+     "str": 4,
+     "mag": 24,
+     "skl": 15,
+     "spd": 21,
+     "lck": 4,
+     "def": 26,
+     "res": 39
+    },
+    "31": {
+     "hp": 33,
+     "str": 4,
+     "mag": 25,
+     "skl": 16,
+     "spd": 22,
+     "lck": 4,
+     "def": 26,
+     "res": 40
+    },
+    "32": {
+     "hp": 36,
+     "str": 4,
+     "mag": 26,
+     "skl": 17,
+     "spd": 22,
+     "lck": 4,
+     "def": 27,
+     "res": 40
+    },
+    "33": {
+     "hp": 38,
+     "str": 5,
+     "mag": 26,
+     "skl": 18,
+     "spd": 23,
+     "lck": 5,
+     "def": 27,
+     "res": 41
+    },
+    "34": {
+     "hp": 41,
+     "str": 5,
+     "mag": 27,
+     "skl": 19,
+     "spd": 24,
+     "lck": 5,
+     "def": 28,
+     "res": 41
+    },
+    "35": {
+     "hp": 44,
+     "str": 5,
+     "mag": 28,
+     "skl": 20,
+     "spd": 24,
+     "lck": 5,
+     "def": 28,
+     "res": 42
+    },
+    "36": {
+     "hp": 47,
+     "str": 5,
+     "mag": 29,
+     "skl": 20,
+     "spd": 25,
+     "lck": 5,
+     "def": 28,
+     "res": 43
+    },
+    "37": {
+     "hp": 49,
+     "str": 5,
+     "mag": 29,
+     "skl": 21,
+     "spd": 25,
+     "lck": 5,
+     "def": 28,
+     "res": 43
+    },
+    "38": {
+     "hp": 52,
+     "str": 6,
+     "mag": 30,
+     "skl": 21,
+     "spd": 26,
+     "lck": 6,
+     "def": 29,
+     "res": 44
+    },
+    "39": {
+     "hp": 55,
+     "str": 6,
+     "mag": 30,
+     "skl": 22,
+     "spd": 26,
+     "lck": 6,
+     "def": 29,
+     "res": 44
+    },
+    "40": {
+     "hp": 58,
+     "str": 6,
+     "mag": 31,
+     "skl": 22,
+     "spd": 27,
+     "lck": 6,
+     "def": 29,
+     "res": 45
+    }
+   }
+  },
+  "drake": {
+   "name": "地竜（魔竜の下位）［仮］",
+   "role": "飛ばない竜。爪と、射程1〜2の吐息を使い分ける",
+   "movement": "infantry",
+   "mov": 5,
+   "families": [
+    "gauntlet",
+    "fire"
+   ],
+   "weapon": "claw",
+   "weapon_alt": "breath",
+   "traits": [
+    "monster"
+   ],
+   "break_immune": false,
+   "class_skill": "dragon_master_mastery",
+   "ai": "squad_linked",
+   "base_template": "dragon",
+   "offset_curve": {
+    "2": {
+     "spd": -5,
+     "str": 1,
+     "lck": -3,
+     "hp": 0.8,
+     "res": 12,
+     "def": -4,
+     "skl": -5
+    },
+    "14": {
+     "spd": -2,
+     "str": 5,
+     "lck": -3,
+     "hp": 0.6,
+     "res": 21,
+     "def": -11,
+     "skl": -1
+    },
+    "16": {
+     "spd": 3,
+     "str": 1,
+     "lck": -3,
+     "hp": 0.5,
+     "res": 22,
+     "def": -2,
+     "skl": 2
+    },
+    "29": {
+     "spd": 1,
+     "str": 5,
+     "lck": -3,
+     "hp": 0.6,
+     "res": 28,
+     "def": -6,
+     "skl": 3
+    },
+    "40": {
+     "spd": 0,
+     "str": 7,
+     "lck": -3,
+     "hp": 0.9,
+     "res": 28,
+     "skl": 12,
+     "def": -5
+    }
+   },
+   "variants": [
+    {
+     "name": "地竜［仮］",
+     "levels": [
+      1,
+      19
+     ]
+    },
+    {
+     "name": "炎嚢の地竜［仮］",
+     "levels": [
+      15,
+      31
+     ]
+    },
+    {
+     "name": "角冠の地竜［仮］",
+     "levels": [
+      28,
+      40
+     ]
+    }
+   ],
+   "stats_by_level": {
+    "1": {
+     "hp": 21,
+     "str": 10,
+     "mag": 0,
+     "skl": 2,
+     "spd": 3,
+     "lck": 0,
+     "def": 3,
+     "res": 13
+    },
+    "2": {
+     "hp": 22,
+     "str": 11,
+     "mag": 0,
+     "skl": 2,
+     "spd": 3,
+     "lck": 0,
+     "def": 4,
+     "res": 13
+    },
+    "3": {
+     "hp": 22,
+     "str": 12,
+     "mag": 0,
+     "skl": 3,
+     "spd": 4,
+     "lck": 0,
+     "def": 4,
+     "res": 14
+    },
+    "4": {
+     "hp": 22,
+     "str": 13,
+     "mag": 0,
+     "skl": 4,
+     "spd": 5,
+     "lck": 0,
+     "def": 4,
+     "res": 15
+    },
+    "5": {
+     "hp": 23,
+     "str": 14,
+     "mag": 0,
+     "skl": 4,
+     "spd": 5,
+     "lck": 0,
+     "def": 4,
+     "res": 16
+    },
+    "6": {
+     "hp": 23,
+     "str": 15,
+     "mag": 1,
+     "skl": 5,
+     "spd": 6,
+     "lck": 0,
+     "def": 4,
+     "res": 17
+    },
+    "7": {
+     "hp": 23,
+     "str": 16,
+     "mag": 1,
+     "skl": 6,
+     "spd": 6,
+     "lck": 0,
+     "def": 4,
+     "res": 18
+    },
+    "8": {
+     "hp": 23,
+     "str": 17,
+     "mag": 1,
+     "skl": 6,
+     "spd": 7,
+     "lck": 0,
+     "def": 4,
+     "res": 19
+    },
+    "9": {
+     "hp": 23,
+     "str": 18,
+     "mag": 1,
+     "skl": 7,
+     "spd": 7,
+     "lck": 0,
+     "def": 4,
+     "res": 20
+    },
+    "10": {
+     "hp": 23,
+     "str": 19,
+     "mag": 1,
+     "skl": 8,
+     "spd": 8,
+     "lck": 0,
+     "def": 4,
+     "res": 21
+    },
+    "11": {
+     "hp": 23,
+     "str": 20,
+     "mag": 1,
+     "skl": 9,
+     "spd": 9,
+     "lck": 0,
+     "def": 5,
+     "res": 22
+    },
+    "12": {
+     "hp": 23,
+     "str": 20,
+     "mag": 2,
+     "skl": 9,
+     "spd": 10,
+     "lck": 0,
+     "def": 5,
+     "res": 23
+    },
+    "13": {
+     "hp": 23,
+     "str": 21,
+     "mag": 2,
+     "skl": 10,
+     "spd": 10,
+     "lck": 0,
+     "def": 5,
+     "res": 24
+    },
+    "14": {
+     "hp": 23,
+     "str": 22,
+     "mag": 2,
+     "skl": 11,
+     "spd": 11,
+     "lck": 0,
+     "def": 5,
+     "res": 25
+    },
+    "15": {
+     "hp": 23,
+     "str": 22,
+     "mag": 2,
+     "skl": 15,
+     "spd": 15,
+     "lck": 0,
+     "def": 12,
+     "res": 27
+    },
+    "16": {
+     "hp": 23,
+     "str": 22,
+     "mag": 2,
+     "skl": 17,
+     "spd": 17,
+     "lck": 0,
+     "def": 16,
+     "res": 27
+    },
+    "17": {
+     "hp": 23,
+     "str": 22,
+     "mag": 2,
+     "skl": 18,
+     "spd": 18,
+     "lck": 0,
+     "def": 16,
+     "res": 28
+    },
+    "18": {
+     "hp": 23,
+     "str": 23,
+     "mag": 2,
+     "skl": 19,
+     "spd": 18,
+     "lck": 1,
+     "def": 17,
+     "res": 29
+    },
+    "19": {
+     "hp": 24,
+     "str": 24,
+     "mag": 2,
+     "skl": 19,
+     "spd": 18,
+     "lck": 1,
+     "def": 17,
+     "res": 30
+    },
+    "20": {
+     "hp": 25,
+     "str": 25,
+     "mag": 2,
+     "skl": 20,
+     "spd": 18,
+     "lck": 1,
+     "def": 17,
+     "res": 31
+    },
+    "21": {
+     "hp": 26,
+     "str": 26,
+     "mag": 2,
+     "skl": 21,
+     "spd": 19,
+     "lck": 1,
+     "def": 17,
+     "res": 32
+    },
+    "22": {
+     "hp": 27,
+     "str": 27,
+     "mag": 2,
+     "skl": 22,
+     "spd": 19,
+     "lck": 2,
+     "def": 17,
+     "res": 32
+    },
+    "23": {
+     "hp": 28,
+     "str": 28,
+     "mag": 2,
+     "skl": 22,
+     "spd": 19,
+     "lck": 2,
+     "def": 18,
+     "res": 33
+    },
+    "24": {
+     "hp": 29,
+     "str": 29,
+     "mag": 2,
+     "skl": 23,
+     "spd": 19,
+     "lck": 2,
+     "def": 18,
+     "res": 34
+    },
+    "25": {
+     "hp": 31,
+     "str": 30,
+     "mag": 3,
+     "skl": 23,
+     "spd": 19,
+     "lck": 3,
+     "def": 18,
+     "res": 35
+    },
+    "26": {
+     "hp": 32,
+     "str": 31,
+     "mag": 3,
+     "skl": 24,
+     "spd": 19,
+     "lck": 3,
+     "def": 18,
+     "res": 36
+    },
+    "27": {
+     "hp": 33,
+     "str": 32,
+     "mag": 3,
+     "skl": 25,
+     "spd": 20,
+     "lck": 3,
+     "def": 19,
+     "res": 36
+    },
+    "28": {
+     "hp": 34,
+     "str": 33,
+     "mag": 3,
+     "skl": 25,
+     "spd": 20,
+     "lck": 4,
+     "def": 19,
+     "res": 37
+    },
+    "29": {
+     "hp": 35,
+     "str": 34,
+     "mag": 3,
+     "skl": 26,
+     "spd": 20,
+     "lck": 4,
+     "def": 19,
+     "res": 38
+    },
+    "30": {
+     "hp": 39,
+     "str": 35,
+     "mag": 3,
+     "skl": 27,
+     "spd": 21,
+     "lck": 5,
+     "def": 22,
+     "res": 39
+    },
+    "31": {
+     "hp": 41,
+     "str": 36,
+     "mag": 3,
+     "skl": 28,
+     "spd": 21,
+     "lck": 5,
+     "def": 23,
+     "res": 39
+    },
+    "32": {
+     "hp": 43,
+     "str": 37,
+     "mag": 3,
+     "skl": 30,
+     "spd": 22,
+     "lck": 5,
+     "def": 23,
+     "res": 39
+    },
+    "33": {
+     "hp": 46,
+     "str": 38,
+     "mag": 4,
+     "skl": 31,
+     "spd": 22,
+     "lck": 6,
+     "def": 24,
+     "res": 39
+    },
+    "34": {
+     "hp": 48,
+     "str": 39,
+     "mag": 4,
+     "skl": 32,
+     "spd": 22,
+     "lck": 6,
+     "def": 24,
+     "res": 39
+    },
+    "35": {
+     "hp": 50,
+     "str": 40,
+     "mag": 4,
+     "skl": 34,
+     "spd": 22,
+     "lck": 6,
+     "def": 25,
+     "res": 39
+    },
+    "36": {
+     "hp": 53,
+     "str": 41,
+     "mag": 4,
+     "skl": 35,
+     "spd": 23,
+     "lck": 6,
+     "def": 25,
+     "res": 39
+    },
+    "37": {
+     "hp": 56,
+     "str": 42,
+     "mag": 4,
+     "skl": 36,
+     "spd": 23,
+     "lck": 6,
+     "def": 26,
+     "res": 39
+    },
+    "38": {
+     "hp": 58,
+     "str": 42,
+     "mag": 5,
+     "skl": 38,
+     "spd": 23,
+     "lck": 7,
+     "def": 26,
+     "res": 40
+    },
+    "39": {
+     "hp": 61,
+     "str": 43,
+     "mag": 5,
+     "skl": 39,
+     "spd": 24,
+     "lck": 7,
+     "def": 27,
+     "res": 40
+    },
+    "40": {
+     "hp": 64,
+     "str": 44,
+     "mag": 5,
+     "skl": 40,
+     "spd": 24,
+     "lck": 7,
+     "def": 27,
+     "res": 40
+    }
+   }
+  }
+ }
+}

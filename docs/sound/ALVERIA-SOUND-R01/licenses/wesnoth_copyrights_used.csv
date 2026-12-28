@@ -1,0 +1,38 @@
+Date,File,License,Author - Real Name(other name);Real Name(other name);etc,Notes,Needs Update,MD5
+2025/09/21,data/campaigns/Heir_To_The_Throne/music/juggernaut-louder.ogg,CC BY-SA 4.0,Scott Buckley,,,afd13a99a3855b26f1fc1ceca328a22f
+2025/09/21,data/campaigns/Heir_To_The_Throne/sounds/golem-crush.wav,CC BY-SA 4.0,(Artninja);(dalas),,,b9055d7db9c9e78a338f4bf7c3c31662
+2025/01/11,data/campaigns/The_Deceivers_Gambit/sounds/skill-counterspell.wav,CC BY-SA 4.0,(qubodup);(dalas),,,a1363505ce12e79d4540aec26ce056a9
+2025/01/11,data/campaigns/The_Deceivers_Gambit/sounds/skill-shield.wav,CC BY-SA 4.0,(alonsotm);(dalas),,,6cce09dc958002366049e43970016175
+2022/08/18,data/campaigns/Winds_of_Fate/sounds/gust.wav,CC BY-SA 4.0,Lukasz Wawrowski(inferno8),,,df456c54f61cd85728ba318e6f193722
+2013/12/08,data/core/music/defeat2.ogg,GNU GPL v2+,Ryan Reilly(Rain),,,9775634e4a20c10844c823d5d79f824f
+2013/12/08,data/core/music/into_the_shadows.ogg,GNU GPL v2+,Tyler Johnson,,,334fc0ebee66c065f39fb7774bea1ced
+2013/12/08,data/core/music/loyalists.ogg,GNU GPL v2+,Joseph G. Toscano(Zhaytee),,,b33d8a13b93eca3200d64a7a9481d679
+2017/10/01,data/core/music/return_to_wesnoth.ogg,CC BY-SA 4.0,Mattias Westlund(West),,,e32bf98ade8f1c7817190b22195014d4
+2013/12/08,data/core/music/siege_of_laurelmor.ogg,GNU GPL v2+,Doug Kaufman(dkaufman),,,ba0403e8f19bb42578f83d414989ca32
+2013/12/08,data/core/music/the_city_falls.ogg,GNU GPL v2+,Doug Kaufman(dkaufman),,,d9c5b4e3ebb1f78bfd8c261a5ccd90ce
+2013/12/08,data/core/music/traveling_minstrels.ogg,GNU GPL v2+,Mattias Westlund(West),,,f178fe0f414a44ae45ed5f2488f66a55
+2007/05/16,data/core/sounds/axe.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,62f56479d526f67fd7d449442c645f57
+2007/05/16,data/core/sounds/bat-flapping.wav,GNU GPL v2+,Richard Kettering(Jetrel);Lari Nieminen(zookeeper),,,5c2a6483ed9afd05a5e2d71e76cdd576
+2007/05/16,data/core/sounds/bow.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,0b9e0e53ca6752ca9027fef927ae5f77
+2008/11/29,data/core/sounds/cave-in.ogg,GNU GPL v2+,Richard Kettering(Jetrel),,,c79d24d404ea38a5e6ef05a00e0e3fce
+2007/05/16,data/core/sounds/crossbow.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,67be47dab4f111f556cbc39f5035b8c3
+2007/08/28,data/core/sounds/explosion.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,4f9fc21a8c2d17b71ea3b12e04db6377
+2007/05/16,data/core/sounds/fanfare-short.wav,GNU GPL v2+,J.W. Bjerk(Eleazar),,,f8c7bfb5ef5ca43e7611834dccc40362
+2007/05/16,data/core/sounds/flame-big.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,755f535fc6ca348584d1527e7752cb01
+2007/05/16,data/core/sounds/hatchet.wav,GNU GPL v2+,Lari Nieminen(zookeeper),,,e36c65483c27716933ad6adf438ff05d
+2009/08/13,data/core/sounds/horn-signals/horn-1.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,c8fa587f608c916d9cca24a7379b2e30
+2007/05/16,data/core/sounds/horse-elf-canter.wav,GNU GPL v2+,J.W. Bjerk(Eleazar),,,ab9a93f3037c24156ac15c10c59c9b73
+2013/10/20,data/core/sounds/knife.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,3d0ec7f7b7ba4f25e02dbfe8b61e4204
+2007/05/16,data/core/sounds/lightning.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,fd56c731700efc94b2cbb643e99bf4ba
+2015/10/06,data/core/sounds/mace.ogg,GNU GPL v2+,Leonardo Magno Sampaio(leorock116),,,018cbec2efcbe2e7cae800ef866590a3
+2007/05/16,data/core/sounds/magic-dark-big.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,816da05273279d94b8786f864c855cef
+2007/05/16,data/core/sounds/magic-dark.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,3458e8aee3c634668b8fce4779112ee8
+2007/05/16,data/core/sounds/magic-holy-1.ogg,GNU GPL v2+,Richard Kettering(Jetrel),,,c94fb822bcbffa9b88b2d1906970774a
+2007/05/16,data/core/sounds/magic-holy-2.ogg,GNU GPL v2+,Richard Kettering(Jetrel),,,cd329a0c0a2ec136ff63ee89291823d4
+2007/05/16,data/core/sounds/magic-holy-3.ogg,GNU GPL v2+,Richard Kettering(Jetrel),,,00af7fc3ea4fcf23e5bba400976b243e
+2007/05/16,data/core/sounds/open-chest.wav,GNU GPL v2+,Egoboo,,,53f8cd6e7e925c1a8b0fac429585d884
+2007/05/16,data/core/sounds/slowed.wav,GNU GPL v2+,Lari Nieminen(zookeeper),,,e25a57c1f42d4cf8e72fc7a45a41f3d0
+2007/05/16,data/core/sounds/spear.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,dcc9e191b0ef6bb4ff8bad8f2e68fa34
+2007/05/16,data/core/sounds/sword-1.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,2dd4ec5aa86fbf941c238f0b797eb0f7
+2007/05/16,data/core/sounds/throw-1.wav,GNU GPL v2+,Lari Nieminen(zookeeper),,,875528ce2c67b6349a2528eeb3b4f8b6
+2007/05/16,data/core/sounds/throwing-knife.ogg,GNU GPL v2+,Lari Nieminen(zookeeper),,,066e17f519de41b78c492b63b981657a

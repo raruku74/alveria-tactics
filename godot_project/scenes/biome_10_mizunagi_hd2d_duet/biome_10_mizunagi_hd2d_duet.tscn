@@ -1,0 +1,166 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scenes/biome_10_mizunagi_hd2d_duet/biome_10_mizunagi_hd2d_duet.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_great_torii.res" id="2"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_bridge_west.res" id="3"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_bridge_east.res" id="4"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_shrine.res" id="5"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_gate.res" id="6"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_tide_drum.res" id="7"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_kagura_stage.res" id="8"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_lantern_terrace_north.res" id="9"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_lantern_terrace_south.res" id="10"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_lantern_court_west.res" id="11"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_lantern_court_east.res" id="12"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_storehouse_north.res" id="13"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_storehouse_south.res" id="14"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_boat_beach_west.res" id="15"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_boat_beach_east.res" id="16"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_boat_moored.res" id="17"]
+[ext_resource type="ArrayMesh" path="res://scenes/biome_10_mizunagi_hd2d_duet/res/slot_boat_sea.res" id="18"]
+
+[sub_resource type="StandardMaterial3D" id="preview"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+
+[node name="Biome10MizunagiHd2dDuet" type="Node"]
+script = ExtResource("1")
+
+[node name="TripoSlots" type="Node3D" parent="."]
+editor_description = "差し替え用の親ノード。原点は底面の中心、1単位=1m。glb を子に入れると、起動時に placeholder は隠れます。"
+
+[node name="tripo_slot_great_torii" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, -0.42, 9)
+editor_description = "海の大鳥居（高さ7.8m・笠木の端から端まで11.3m・柱の中心は左右±2.5m・控え柱は前後±1.0m。南が正面。原点は砂州の面で、柱は0.4m埋めてある。提灯6つ付き）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_great_torii"]
+material_override = SubResource("preview")
+mesh = ExtResource("2")
+
+[node name="tripo_slot_bridge_west" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, 2.5)
+editor_description = "西の反橋（長さ5.0×幅1.1m・板の高さは西端0.05、中央1.36、東端1.03m。欄干は板から0.55m）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_bridge_west"]
+material_override = SubResource("preview")
+mesh = ExtResource("3")
+
+[node name="tripo_slot_bridge_east" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, 3.5)
+editor_description = "東の反橋（長さ5.0×幅1.1m・板の高さは西端1.03、中央1.36、東端0.05m。欄干は板から0.55m）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_bridge_east"]
+material_override = SubResource("preview")
+mesh = ExtResource("4")
+
+[node name="tripo_slot_shrine" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 2, 6.5)
+editor_description = "常葉の社（向拝が盤面の2×3マスに立ち、間口7.2mの社殿は盤面の東の外。高さ6.4m、千木まで7.5m。西が正面。原点は向拝の床の中心）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_shrine"]
+material_override = SubResource("preview")
+mesh = ExtResource("5")
+
+[node name="tripo_slot_gate" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 1.02, 7)
+editor_description = "神門（柱の間2.0m・屋根は南北4.2×東西2.8m・高さ4.7m。柱はマスの角に立つ。西が正面、下を人が通る）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_gate"]
+material_override = SubResource("preview")
+mesh = ExtResource("6")
+
+[node name="tripo_slot_tide_drum" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 8.5)
+editor_description = "潮見の櫓（高さ4.9m・脚はマスの四隅。太鼓は床2.35mの上で、皮の面は南。下に人が立てる）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_tide_drum"]
+material_override = SubResource("preview")
+mesh = ExtResource("7")
+
+[node name="tripo_slot_kagura_stage" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 2, 4.5)
+editor_description = "神楽の舞台（1.0×1.0m・床の高さ0.135m・四隅の青竹2.35m）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_kagura_stage"]
+material_override = SubResource("preview")
+mesh = ExtResource("8")
+
+[node name="tripo_slot_lantern_terrace_north" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.74, 1.02, 5.24)
+editor_description = "石灯籠（直径1.0×高さ2.1m・向きなし）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_lantern_terrace_north"]
+material_override = SubResource("preview")
+mesh = ExtResource("9")
+
+[node name="tripo_slot_lantern_terrace_south" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.74, 1.02, 10.24)
+editor_description = "石灯籠（直径1.0×高さ2.1m・向きなし）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_lantern_terrace_south"]
+material_override = SubResource("preview")
+mesh = ExtResource("10")
+
+[node name="tripo_slot_lantern_court_west" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.74, 2.02, 9.24)
+editor_description = "石灯籠（直径1.0×高さ2.1m・向きなし）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_lantern_court_west"]
+material_override = SubResource("preview")
+mesh = ExtResource("11")
+
+[node name="tripo_slot_lantern_court_east" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.74, 2.02, 9.24)
+editor_description = "石灯籠（直径1.0×高さ2.1m・向きなし）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_lantern_court_east"]
+material_override = SubResource("preview")
+mesh = ExtResource("12")
+
+[node name="tripo_slot_storehouse_north" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 4)
+editor_description = "白壁の蔵（1.9×1.9m・屋根2.9×2.9m・高さ4.7m。南が正面）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_storehouse_north"]
+material_override = SubResource("preview")
+mesh = ExtResource("13")
+
+[node name="tripo_slot_storehouse_south" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 12)
+editor_description = "白壁の蔵（1.9×1.9m・屋根2.9×2.9m・高さ4.7m。南が正面）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_storehouse_south"]
+material_override = SubResource("preview")
+mesh = ExtResource("14")
+
+[node name="tripo_slot_boat_beach_west" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.66, 0.02, 5.38)
+editor_description = "浜に上げた小舟（長さ2.0m）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_boat_beach_west"]
+material_override = SubResource("preview")
+mesh = ExtResource("15")
+
+[node name="tripo_slot_boat_beach_east" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.7, 0.02, 6.36)
+editor_description = "浜に上げた小舟（長さ1.9m）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_boat_beach_east"]
+material_override = SubResource("preview")
+mesh = ExtResource("16")
+
+[node name="tripo_slot_boat_moored" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, 14.6)
+editor_description = "係留した小舟（長さ2.9×幅1.05m・舳先は北。潮と一緒に上下する。原点は船底）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_boat_moored"]
+material_override = SubResource("preview")
+mesh = ExtResource("17")
+
+[node name="tripo_slot_boat_sea" type="Node3D" parent="TripoSlots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.4, 0, 1.55)
+editor_description = "沖の小舟（長さ3.4m・舳先は北。潮と一緒に上下する。原点は船底）"
+
+[node name="placeholder" type="MeshInstance3D" parent="TripoSlots/tripo_slot_boat_sea"]
+material_override = SubResource("preview")
+mesh = ExtResource("18")

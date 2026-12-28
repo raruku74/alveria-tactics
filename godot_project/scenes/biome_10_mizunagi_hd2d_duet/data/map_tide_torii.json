@@ -1,0 +1,547 @@
+{
+ "schema_version": "draft-biome-r01",
+ "map_id": "draft_mizunagi_tide_gate",
+ "display_name": "潮待ちの鳥居道",
+ "status": "提案・未承認（elevation_step_mだけ確定）",
+ "elevation_step_m": 1.0,
+ "dimensions": {
+  "width": 28,
+  "height": 16
+ },
+ "objectives": "敵将撃破",
+ "tile_legend": {
+  ".": {
+   "terrain": "白砂の浜",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "ground"
+  },
+  "~": {
+   "terrain": "内海",
+   "elevation": 0,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "water"
+  },
+  "u": {
+   "terrain": "砂州（干潮・中潮で渡れる）",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path",
+   "cavalry_move_cost": 2
+  },
+  "t": {
+   "terrain": "干潟（干潮だけ渡れる）",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": -10,
+   "def_bonus": 0,
+   "palette": "path",
+   "cavalry_move_cost": 3
+  },
+  "j": {
+   "terrain": "反橋のたもと",
+   "elevation": 0.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "special",
+   "connects_elevations": [
+    0,
+    1
+   ]
+  },
+  "b": {
+   "terrain": "反橋の木床（欄干が朱）",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood"
+  },
+  "1": {
+   "terrain": "杜の段",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "ground"
+  },
+  "s": {
+   "terrain": "石段",
+   "elevation": 0.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall",
+   "connects_elevations": [
+    0,
+    1
+   ]
+  },
+  "v": {
+   "terrain": "参道の石段",
+   "elevation": 1.5,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall",
+   "connects_elevations": [
+    1,
+    2
+   ]
+  },
+  "2": {
+   "terrain": "社の境内",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wall"
+  },
+  "S": {
+   "terrain": "常葉の社",
+   "elevation": 2,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood"
+  },
+  "A": {
+   "terrain": "海の大鳥居の下（砂州）",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "path",
+   "cavalry_move_cost": 2
+  },
+  "Z": {
+   "terrain": "海の大鳥居（水没中）",
+   "elevation": 0,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": true
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "water"
+  },
+  "F": {
+   "terrain": "神楽の舞台",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 20,
+   "def_bonus": 2,
+   "palette": "wood",
+   "heal_pct_turn_start": 20
+  },
+  "c": {
+   "terrain": "石灯籠",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "wall"
+  },
+  "C": {
+   "terrain": "石灯籠",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "wall"
+  },
+  "f": {
+   "terrain": "松林",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "ground"
+  },
+  "e": {
+   "terrain": "松林",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "ground"
+  },
+  "E": {
+   "terrain": "桜",
+   "elevation": 2,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "wall"
+  },
+  "H": {
+   "terrain": "白壁の蔵",
+   "elevation": 0,
+   "passable": {
+    "infantry": false,
+    "cavalry": false,
+    "flier": false
+   },
+   "move_cost": 99,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "plaster"
+  },
+  "o": {
+   "terrain": "舟・網干しの陰",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "wood"
+  },
+  "r": {
+   "terrain": "岩礁（満潮でも沈まない）",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 2,
+   "avoid_bonus": 20,
+   "def_bonus": 1,
+   "palette": "wall"
+  },
+  "l": {
+   "terrain": "提灯柱",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "ground"
+  },
+  "p": {
+   "terrain": "船着き場",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood"
+  },
+  "d": {
+   "terrain": "係留した小舟",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood"
+  },
+  "k": {
+   "terrain": "宝箱",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "ground"
+  },
+  "K": {
+   "terrain": "宝箱",
+   "elevation": 1,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "ground"
+  },
+  "B": {
+   "terrain": "潮見の太鼓（潮の予告）",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood"
+  },
+  "n": {
+   "terrain": "舟の綱",
+   "elevation": 0,
+   "passable": {
+    "infantry": true,
+    "cavalry": true,
+    "flier": true
+   },
+   "move_cost": 1,
+   "avoid_bonus": 0,
+   "def_bonus": 0,
+   "palette": "wood"
+  }
+ },
+ "grid_rows": [
+  "ff...f.~~~~~~~~~~~~~f.......",
+  ".......~~~~~e1e~~~~~..111111",
+  "......ljbbbj1k1~~~~~..1e1111",
+  ".HH....~~~~~111jbbbj.s11222E",
+  ".HH....~~~~~111~~~~~n.112F22",
+  "....o..~~~~~~s~~~~~~..C122SS",
+  ".......ttttttttttttto.1v22SS",
+  "......lttrtttttttttt..1v22SS",
+  "...B...uuuuuuuuuruuuls112222",
+  ".......uuuuuuAuuuuuu.s11c2c2",
+  "......luuuuuuuuuuuuul.C1E222",
+  ".HH..o.ttttrtttttrtt..111v11",
+  ".HH....ttttttttttttt..11e1e1",
+  ".......~ttrttttt~~~~f.11111K",
+  "f.....pdtttttttt~~~~..ss....",
+  ".f.....~~~~~~~~~~~~~.f......"
+ ],
+ "state_changes": {
+  "干潮": {},
+  "中潮": {
+   "t": "~"
+  },
+  "満潮": {
+   "t": "~",
+   "u": "~",
+   "A": "Z"
+  }
+ },
+ "linked_tiles": [],
+ "chests": [
+  [
+   13,
+   2
+  ],
+  [
+   27,
+   13
+  ]
+ ],
+ "player_spawns": [
+  [
+   2,
+   6
+  ],
+  [
+   3,
+   6
+  ],
+  [
+   4,
+   7
+  ],
+  [
+   2,
+   7
+  ],
+  [
+   3,
+   7
+  ],
+  [
+   2,
+   9
+  ],
+  [
+   3,
+   9
+  ],
+  [
+   4,
+   9
+  ]
+ ],
+ "enemy_positions_draft": [
+  [
+   8,
+   2
+  ],
+  [
+   13,
+   3
+  ],
+  [
+   14,
+   4
+  ],
+  [
+   10,
+   9
+  ],
+  [
+   15,
+   9
+  ],
+  [
+   18,
+   8
+  ],
+  [
+   17,
+   3
+  ],
+  [
+   20,
+   9
+  ],
+  [
+   20,
+   7
+  ],
+  [
+   22,
+   7
+  ],
+  [
+   23,
+   9
+  ],
+  [
+   24,
+   4
+  ],
+  [
+   24,
+   6
+  ],
+  [
+   25,
+   8
+  ],
+  [
+   23,
+   13
+  ]
+ ],
+ "boss_position_draft": [
+  24,
+  6
+ ]
+}

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://lmqc1hpi2cgm"
+path="res://.godot/imported/bake.glsl-449100edab9a41449bfbc50fab4fdb91.res"
+
+[deps]
+
+source_file="res://scenes/biome_02_valgant_hd2d_claude/tools/bake.glsl"
+dest_files=["res://.godot/imported/bake.glsl-449100edab9a41449bfbc50fab4fdb91.res"]
+
+[params]
+

@@ -1,0 +1,65 @@
+{
+  "character_id": "enemy_mercenary",
+  "display_name": "帝国傭兵",
+  "weapon_family": "sword",
+  "archetype": "chappy_empire_128x64",
+  "cell_size": [
+    128,
+    64
+  ],
+  "pivot_x": 64,
+  "foot_y": 60,
+  "facing_default": "SE",
+  "mirror_for_left_sw": true,
+  "ref1_64x64": "enemy_mercenary_ref1_se.png",
+  "sheets": {
+    "idle_14f": {
+      "file": "enemy_mercenary_idle_se_14f.png",
+      "cell_size": [
+        128,
+        64
+      ],
+      "hframes": 14,
+      "vframes": 1,
+      "fps": 9.0,
+      "loop": true
+    },
+    "walk_14f": {
+      "file": "enemy_mercenary_walk_se_14f.png",
+      "cell_size": [
+        128,
+        64
+      ],
+      "hframes": 14,
+      "vframes": 1,
+      "fps": 18.0,
+      "loop": true
+    },
+    "attack_14f": {
+      "file": "enemy_mercenary_attack_se_14f.png",
+      "cell_size": [
+        128,
+        64
+      ],
+      "hframes": 14,
+      "vframes": 1,
+      "fps": 20.0,
+      "loop": false,
+      "released_frame": 7,
+      "hit_frame": 7
+    },
+    "attack_32f": {
+      "file": "enemy_mercenary_attack_se_32f.png",
+      "cell_size": [
+        128,
+        64
+      ],
+      "hframes": 32,
+      "vframes": 1,
+      "fps": 30.0,
+      "loop": false,
+      "released_frame": 18,
+      "hit_frame": 18
+    }
+  }
+}
