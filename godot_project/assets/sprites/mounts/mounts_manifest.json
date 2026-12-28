@@ -161,7 +161,17 @@
         25
       ],
       "semi_alpha_px": 0,
-      "magenta_leak_pct": 0.0
+      "magenta_leak_pct": 0.0,
+      "flight_sheet": "mount_05_dark_pegasus/flight_se_4f.png",
+      "flight_cell_size": [
+        144,
+        112
+      ],
+      "flight_frames": 4,
+      "flight_saddle_anchor": [
+        67,
+        57
+      ]
     },
     "mount_06_revenant_dragon": {
       "label": "06 レヴナント魔竜 [四脚二翼] (Revenant Dragon)",
@@ -187,7 +197,17 @@
         36
       ],
       "semi_alpha_px": 0,
-      "magenta_leak_pct": 0.0
+      "magenta_leak_pct": 0.0,
+      "flight_sheet": "mount_06_revenant_dragon/flight_se_4f.png",
+      "flight_cell_size": [
+        144,
+        112
+      ],
+      "flight_frames": 4,
+      "flight_saddle_anchor": [
+        74,
+        72
+      ]
     }
   }
 }

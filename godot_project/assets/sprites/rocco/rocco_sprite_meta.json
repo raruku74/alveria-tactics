@@ -1,0 +1,37 @@
+{
+  "character_id": "rocco",
+  "display_name": "ロッコ",
+  "archetype": "studio_64",
+  "cell_size": [
+    64,
+    64
+  ],
+  "foot_y": 60,
+  "facing_default": "SE",
+  "mirror_for_left_sw": true,
+  "sheets": {
+    "idle_4f": {
+      "file": "rocco_idle_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 4.0,
+      "loop": true
+    },
+    "walk_4f": {
+      "file": "rocco_walk_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 6.0,
+      "loop": true
+    },
+    "attack_4f": {
+      "file": "rocco_attack_se_4f.png",
+      "hframes": 4,
+      "vframes": 1,
+      "fps": 8.0,
+      "loop": false,
+      "hit_frame": 2
+    }
+  },
+  "notes": "All sheets use identical 64x64px cells anchored at foot_y=60 (0 semi-alpha, 0.00% magenta leak). Generated via approved 2-shot NB3 pipeline (ref1 + 2x4 walk/axe-chop combo). Attack sheet has bare steel axe blade with zero baked slash arcs for Godot Trail3D."
+}
