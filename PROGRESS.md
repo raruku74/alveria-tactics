@@ -158,6 +158,17 @@ Last Updated: `2026-12-27`
   - **実機確認（Galaxy S26 Ultra・APK v5 PASS）**：ユニット詳細シート「めっちゃよくなった」、新ショップも6人編成の現状は快適。**将来改善メモ**：仲間が増えた段階（15〜30人規模）では商店の上段横スクロールでキャラを探すのが大変になるため、出撃メンバー先頭表示＋グリッド選択ポップアップ方式へ調整する
   - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 32〜44
 
+- [x] **第1章 縦貫デモへ公式装備・道具・スキル・ドーピングを接続 (`godot_project/scenes/ch01_playable_hd2d/`, `2026-12-28`, 監督の試遊待ち)** — guide: [README](godot_project/scenes/ch01_playable_hd2d/README.md)
+  - 公式マスター（`weapons_items_master_official.json`）へ切り替え。商店は36品（傷薬・調合薬・毒消し・聖水、サンダーソードほか魔法武器2品を追加）。道具は仲間の所持品へ直接入り、満杯なら案内して輸送隊へ
+  - 戦闘：「道具」ボタン → 使ったあとの値を見て選択 → 光・数値・音。履歴に「エリアス：傷薬を使用」、時戻しと中断再開で残数・HP・効果が一致
+  - 初期6人の固有・兵種スキルが戦闘で働く。詳細シートと拠点は条件と効果を表示し、仮の文を撤去
+  - 輸送隊で恒久ドーピング9種を使用（前後の値、上限までの残り、上限時は無効と理由、即保存）。初期所持・店・報酬には入れていない
+  - 旧装備一覧の拠点記録は自動で引き継ぎ、原本を `.before_official` に残す
+  - Launch: `Godot_v4.8-stable_win64.exe --path godot_project res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn`
+  - 検証：回帰 47/1,989・20/1,648・16/1,118、実入力の通し 1920×1080（29,476）と 1872×864 `--mobile-test`（29,412）、道具とスキル（1,566 / 1,570）、敗北・中断再開・記録消去を両サイズ、すべて失敗0・エラー0。平均 81.7 fps / 116.2 fps、16.7ms超は 1/3,431 と 0/4,859（GTX 960、スマホはPCでの模擬）
+  - 未確認：Galaxy S26 Ultra 実機（APK は未作成）、耳での音量確認、スキルが働いたあとの難易度の試遊。習得スキルと転職後の兵種スキルの多くは戦闘コアに定義がなく未対応と表示
+  - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 45〜59
+
 ### Next Up (Phase 0 Remaining)
 - [x] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify APK on Galaxy S26 Ultra (`2026-12-27` — verified `84–120 FPS` on `alveria_s26_bench_v2.apk`)
 - [ ] Connect GitHub Private repo remote (`origin`) and push `main`

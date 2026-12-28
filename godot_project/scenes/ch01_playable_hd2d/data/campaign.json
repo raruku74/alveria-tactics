@@ -1,7 +1,7 @@
 {
- "_note": "仮の数値。成長率（合計330）、経験値、所持金、報酬、品揃えは正式な仕様ではない。兵種・装備・価格はキャンペーン基盤のマスター（R03）を読む。",
+ "_note": "仮の数値。成長率（合計330）、経験値、所持金、報酬、品揃えは正式な仕様ではない。装備・道具・価格は公式マスター（weapons_items_master_official.json）、兵種はキャンペーン基盤の R03 を読む。",
  "classes": "res://scripts/campaign/fixtures/r03/classes_master.json",
- "gear": "res://scripts/campaign/fixtures/r03/weapons_items_master.json",
+ "gear": "res://data/weapons_items_master_official.json",
  "chapter": "ch01",
  "seed": 90127,
  "gold": 5000,
@@ -17,12 +17,13 @@
   "therese": {"role": "regular", "growth": {"hp": 45, "str": 10, "mag": 55, "skl": 40, "spd": 40, "lck": 60, "def": 25, "res": 55}}
  },
  "wares": [
-  "iron_sword", "steel_sword", "armorslayer", "killer_sword",
-  "iron_lance", "steel_lance", "javelin", "horseslayer", "killer_lance",
-  "iron_axe", "steel_axe", "hand_axe", "armor_hammer", "killer_axe",
+  "iron_sword", "steel_sword", "armorslayer", "killer_sword", "storm_sword",
+  "iron_lance", "steel_lance", "javelin", "horseslayer", "killer_lance", "flame_lance",
+  "iron_axe", "steel_axe", "hand_axe", "armor_hammer", "killer_axe", "gale_axe",
   "iron_bow", "steel_bow", "killer_bow",
   "fire_tome", "wind_tome", "thunder_tome", "ice_tome", "light_tome",
   "heal_staff", "mend_staff",
+  "vulnerary", "concoction", "antitoxin", "pure_water",
   "buckler", "ward_shield", "speed_ring", "renewal_ring", "advanced_seal"
  ]
 }

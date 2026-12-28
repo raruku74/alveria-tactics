@@ -199,7 +199,7 @@ func warning() -> String:
 	if tab != "buy" or line().is_empty() or to == Link.CONVOY:
 		return ""
 	match link.detour(to, line()["id"]):
-		"tool": return "道具のため輸送隊へ送ります"
+		"tool": return "戦闘で使わない品のため輸送隊へ送ります"
 		"away": return "%sは戦線を離れているため輸送隊へ送ります" % Cast.short_name(to)
 		"trinket": return "%sの装身具枠がいっぱいのため輸送隊へ送ります" % Cast.short_name(to)
 		"full": return "%sの所持品がいっぱいのため輸送隊へ送ります" % Cast.short_name(to)
@@ -366,11 +366,7 @@ func _paint_wagon(b: Tap, r: Rect2, _a: float) -> void:
 
 
 func _medal(c: CanvasItem, at: Vector2, r: float, id: String, line_: Color = Ink.GOLD) -> void:
-	var d: Dictionary = link.definition(id)
-	if d.has("family"):
-		Ink.medal(c, at, r, Ink.family_icon(d["family"]), Ink.family_tone(d["family"]), 1.0, line_)
-	else:
-		Ink.medal(c, at, r, base.trinket_icon(id) if link.catalog.accessories.has(id) else "bag", Color("ffe0a0"), 1.0, line_)
+	base.thing_medal(c, at, r, id, line_)
 
 
 ## May the person use it? Accessories and tools suit everybody; the convoy asks nothing.
@@ -419,7 +415,10 @@ func _paint_line(c: Roll, whole: Rect2, i: int) -> void:
 		Ink.say(c, Ink.bold, Rect2(grade, r.position.y, 84.0, r.size.y), link.word(d["family"]) + d["rank"], 34, Ink.PALE if fits else Ink.FOE)
 		Ink.say(c, Ink.bold, Rect2(uses, r.position.y, 118.0, r.size.y), "耐久%d" % l["uses"], 30, Ink.PALE if l["uses"] > 5 else Ink.FOE)
 	else:
-		Ink.say(c, Ink.bold, Rect2(grade, r.position.y, 200.0, r.size.y), "装身具" if link.catalog.accessories.has(l["id"]) else "道具", 30, Ink.MUTED)
+		var trinket: bool = link.catalog.accessories.has(l["id"])
+		Ink.say(c, Ink.bold, Rect2(grade, r.position.y, 90.0 if not trinket else 200.0, r.size.y), "装身具" if trinket else "道具", 30, Ink.MUTED)
+		if link.handy(l["id"]):
+			Ink.say(c, Ink.bold, Rect2(uses, r.position.y, 118.0, r.size.y), "%d回" % l["uses"], 30, Ink.PALE)
 	if tab == "buy":
 		Ink.say(c, Ink.bold, Rect2(stock, r.position.y, 126.0, r.size.y), "いつでも" if left < 0 else ("売り切れ" if left == 0 else "残り %d" % left), 30, Ink.MUTED if left < 0 else (Ink.FOE if left == 0 else Ink.WARN))
 	Ink.say(c, Ink.serif, Rect2(price, r.position.y, 142.0, r.size.y), _price(l), 36, Ink.GOLD_HI if tab != "buy" or link.camp.shop.gold >= int(d["price"]) else Ink.FOE, 1.0)
@@ -461,6 +460,13 @@ func _paint_card() -> void:
 			Ink.say(self, Ink.bold, Rect2(at.x, at.y, 60.0, 44.0), spec[i][0], 28, Ink.MUTED)
 			Ink.say(self, Ink.serif, Rect2(at.x + 66.0, at.y, w / 3.0 - 72.0, 44.0), spec[i][1], 38, Ink.PALE)
 		y += 94.0
+	elif link.catalog.items.has(l["id"]):
+		Ink.say(self, Ink.bold, Rect2(x, y, w * 0.5, 44.0), "使える回数", 28, Ink.MUTED)
+		Ink.say(self, Ink.serif, Rect2(x + 160.0, y, w - 160.0, 44.0), "%d / %d" % [l["uses"], int(d.get("uses", 0))] if tab != "buy" else str(int(d.get("uses", 0))), 38, Ink.PALE)
+		y += 48.0
+		Ink.say(self, Ink.bold, Rect2(x, y, w * 0.5, 44.0), "使う場面", 28, Ink.MUTED)
+		Ink.say(self, Ink.serif, Rect2(x + 160.0, y, w - 160.0, 44.0), "戦闘中（使うと行動終了）" if link.handy(l["id"]) else "輸送隊で保管", 32, Ink.PALE)
+		y += 46.0
 	var traits: PackedStringArray = link.traits_of(d)
 	if not weapon and d.has("weight"):
 		traits.append("重さ%d" % int(d["weight"]))
@@ -511,8 +517,8 @@ func _paint_change(r: Rect2, l: Dictionary, d: Dictionary) -> float:
 	if trinket:
 		names = "だれでも着けられます"
 	elif not weapon:
-		title = "使い道"
-		names = d.get("description", "")
+		title = "使える仲間" if link.handy(l["id"]) else "使い道"
+		names = "だれでも使えます。所持品に入れて出撃します" if link.handy(l["id"]) else d.get("description", "")
 	elif to != Link.CONVOY and not _suits(l["id"]):
 		title = "%sは装備できません" % Cast.short_name(to)
 		names = "装備できる仲間：" + (names if names != "" else "いまはいません")

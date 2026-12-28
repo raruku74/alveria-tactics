@@ -180,7 +180,10 @@ func _order() -> Dictionary:
 	if mode == "convoy":
 		if person() == null:
 			return {"label": "", "icon": "", "ready": false}
-		return {"label": "預ける" if l.get("where", "") == "bag" else "受け取る", "icon": "bag", "ready": not l.is_empty()}
+		var b: Dictionary = link.boost(base.chosen, l["id"]) if not l.is_empty() else {}
+		if not b.is_empty():
+			return {"label": "使う", "icon": "up", "ready": b["no"] == ""}
+		return {"label": "預ける" if l.get("where", "") == "bag" else "受け取る", "icon": "bag", "ready": not l.is_empty() and (l["where"] == "bag" or link.handy(l["id"]) or not link.catalog.items.has(l["id"]))}
 	if lines.is_empty():
 		return {"label": "", "icon": "", "ready": false}
 	var can: bool = not l.is_empty() and link.demands(base.chosen, l["id"]).all(func(d: Dictionary) -> bool: return d["good"]) and Promotion.eligible(person(), l["id"])
@@ -214,6 +217,11 @@ func do_it() -> void:
 		no = link.promote(who, l["id"])
 		yes = "%sは%sになりました" % [Cast.short_name(who), thing]
 		sound = "se_level_up"
+	elif not link.boost(who, l["id"]).is_empty():
+		var b: Dictionary = link.boost(who, l["id"])
+		no = link.use_boost(who, l["where"], l["index"])
+		yes = "%sの%sが %d → %d になりました" % [Cast.short_name(who), link.STAT_WORDS[b["stat"]], b.get("now", 0), b.get("then", 0)]
+		sound = "se_stat_up"
 	else:
 		no = link.give(who, l["index"]) if l["where"] == "bag" else link.take(who, l["index"])
 		yes = ("%sを輸送隊に預けました" if l["where"] == "bag" else "%sを受け取りました") % thing
@@ -359,6 +367,17 @@ func _paint_foot() -> void:
 		var hint: String = {"convoy": "左が所持品、右が輸送隊です", "class": "行き先の兵種を選んでください"}[mode]
 		Ink.say(self, Ink.bold, Rect2(28.0, y, w, 112.0), hint, 30, Ink.MUTED)
 		return
+	var b: Dictionary = link.boost(base.chosen, l["id"]) if mode == "convoy" else {}
+	if b.has("now"):                             # what it would do for the chosen one, before it is gone
+		var stat: String = link.STAT_WORDS[b["stat"]]
+		var head: String = "%s　%s" % [_name(l["id"]), Cast.short_name(base.chosen)]
+		Ink.say(self, Ink.bold, Rect2(28.0, y + 6.0, w, 42.0), head, 30, Ink.MUTED)
+		if b["no"] != "":
+			Ink.say(self, Ink.serif, Rect2(28.0, y + 48.0, w, 58.0), "%s %d　%s" % [stat, b["now"], b["no"]], 38, Ink.WARN, 0.0, 6)
+		else:
+			var n: float = Ink.say(self, Ink.serif, Rect2(28.0, y + 48.0, w * 0.55, 58.0), "%s %d → %d" % [stat, b["now"], b["then"]], 44, Ink.GOOD, 0.0, 6)
+			Ink.say(self, Ink.bold, Rect2(28.0 + n + 24.0, y + 52.0, w - n - 24.0, 54.0), "上限まであと %d" % b["room"], 30, Ink.PALE)
+		return
 	var two: Array = _about(l)
 	Ink.say(self, Ink.serif, Rect2(28.0, y + 8.0, w, 50.0), two[0], 36, Ink.PALE)
 	Ink.say(self, Ink.bold, Rect2(28.0, y + 60.0, w, 42.0), two[1], 28, Ink.MUTED)
@@ -372,6 +391,8 @@ func _about(l: Dictionary) -> Array:
 	var title: String = d["name"]
 	if link.catalog.weapons.has(l["id"]) and person() != null:
 		title += "　%sは%s" % [Cast.short_name(base.chosen), "使えます" if link.usable(base.chosen, l["id"]) else "使えません"]
+	if link.catalog.items.has(l["id"]):
+		return [title, link.tool_words(l["id"]) + ("（戦闘中に使う）" if link.handy(l["id"]) else "（輸送隊で保管）")]
 	return [title, describe(d)]
 
 
@@ -407,9 +428,9 @@ func _paint_cell(b: Tap, r: Rect2, _a: float, cell: int) -> void:
 		_:
 			var d: Dictionary = link.definition(l["id"])
 			var weapon: bool = d.has("might")
-			Ink.medal(b, p, 38.0, Ink.family_icon(d["family"]) if weapon else (base.trinket_icon(l["id"]) if link.catalog.accessories.has(l["id"]) else "bag"), Ink.family_tone(d["family"]) if weapon else Color("ffe0a0"))
+			base.thing_medal(b, p, 38.0, l["id"])
 			var gone: bool = weapon and l["uses"] == 0
-			low = "壊れている" if gone else ("耐久 %d/%d" % [l["uses"], int(d["uses"])] if weapon else ("装身具" if link.catalog.accessories.has(l["id"]) else "道具"))
+			low = "壊れている" if gone else ("耐久 %d/%d" % [l["uses"], int(d["uses"])] if weapon else ("装身具" if link.catalog.accessories.has(l["id"]) else ("残り %d/%d 回" % [l["uses"], int(d["uses"])] if link.handy(l["id"]) else link.tool_words(l["id"]))))
 			if l["where"] == "bag" and l["index"] >= 0 and l["index"] == link.in_hand(base.chosen):
 				tail = "装備中"
 				end = Ink.ALLY

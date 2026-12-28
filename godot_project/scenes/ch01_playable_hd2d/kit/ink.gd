@@ -35,6 +35,12 @@ const FAMILY_TONE: Dictionary = {
 	"gauntlet": Color("ffd0a8"), "hidden": Color("d3c4ff"), "staff": Color("a8f2bb"), "fire": Color("ff9a68"), "wind": Color("93f2c4"),
 	"thunder": Color("ffe27a"), "ice": Color("a6e6ff"), "light": Color("fff0b0"), "dark": Color("c9a6ff"),
 }
+const TOOLS: Dictionary = {        ## tools of the battle and what makes somebody stronger for good
+	"vulnerary": ["flask", Color("a8f2bb")], "concoction": ["flask", Color("ff9fb0")], "elixir": ["flask", Color("ffe27a")],
+	"antitoxin": ["flask", Color("d3b4ff")], "pure_water": ["flask", Color("a6e6ff")],
+	"seraph_robe": ["up", Color("ffd27a")], "energy_drop": ["up", Color("ffd27a")], "spirit_dust": ["up", Color("ffd27a")], "secret_book": ["up", Color("ffd27a")],
+	"speedwing": ["up", Color("ffd27a")], "goddess_icon": ["up", Color("ffd27a")], "dracoshield": ["up", Color("ffd27a")], "talisman": ["up", Color("ffd27a")], "boots": ["boot", Color("ffd27a")],
+}
 
 static var serif: Font
 static var bold: Font
@@ -215,10 +221,39 @@ static func rule(c: CanvasItem, from: Vector2, length: float, color: Color, jewe
 
 
 static func icon(c: CanvasItem, name_: String, box: Rect2, color: Color = PALE) -> void:
+	if name_ == "flask":
+		_flask(c, box, color)
 	if not _cells.has(name_):
 		return
 	var s: float = minf(box.size.x, box.size.y)
 	c.draw_texture_rect_region(_tex["icons"], Rect2(box.get_center() - Vector2(s, s) * 0.5, Vector2(s, s)), Rect2(_cells[name_], Vector2(_cell, _cell)), color)
+
+
+## A small bottle, drawn: cork, neck, round belly, and the line of what is left in it.
+static func _flask(c: CanvasItem, box: Rect2, color: Color) -> void:
+	var s: float = minf(box.size.x, box.size.y)
+	var at: Vector2 = box.get_center() - Vector2(s, s) * 0.5
+	var glass: PackedVector2Array = PackedVector2Array([at + Vector2(0.41, 0.22) * s, at + Vector2(0.59, 0.22) * s, at + Vector2(0.59, 0.40) * s])
+	for i: int in range(17):
+		var t: float = lerpf(-1.13, PI + 1.13, float(i) / 16.0)
+		glass.append(at + (Vector2(0.5, 0.65) + Vector2(cos(t), sin(t)) * 0.28) * s)
+	glass.append(at + Vector2(0.41, 0.40) * s)
+	c.draw_colored_polygon(glass, Color(color, 0.22 * color.a))
+	outline(c, glass, color, maxf(1.5, s * 0.055))
+	c.draw_rect(Rect2(at + Vector2(0.37, 0.08) * s, Vector2(0.26, 0.10) * s), color)
+	var full: PackedVector2Array = PackedVector2Array()
+	for i: int in range(13):
+		var t: float = PI * float(i) / 12.0
+		full.append(at + (Vector2(0.5, 0.67) + Vector2(cos(t), sin(t)) * 0.20) * s)
+	c.draw_colored_polygon(full, color)
+
+
+static func tool_icon(id: String) -> String:
+	return TOOLS[id][0] if TOOLS.has(id) else "bag"
+
+
+static func tool_tone(id: String) -> Color:
+	return TOOLS[id][1] if TOOLS.has(id) else Color("ffe0a0")
 
 
 ## A round medal with an icon: weapons, skills.
@@ -231,11 +266,11 @@ static func medal(c: CanvasItem, at: Vector2, r: float, name_: String, tone: Col
 
 
 static func family_icon(family: String) -> String:
-	return FAMILY_ICON.get(family, "bag")
+	return FAMILY_ICON.get(family, tool_icon(family))
 
 
 static func family_tone(family: String) -> Color:
-	return FAMILY_TONE.get(family, Color("d8c7a2"))
+	return FAMILY_TONE.get(family, tool_tone(family))
 
 
 ## A life bar. after < 0: no prediction. The part about to go blinks; the part about to come back glows green.

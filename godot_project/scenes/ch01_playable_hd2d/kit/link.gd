@@ -18,15 +18,21 @@ const Battle := preload("res://scripts/core/battle.gd")
 const Fighter := preload("res://scripts/core/battle_unit.gd")
 const PLAN: String = "res://scenes/ch01_playable_hd2d/data/campaign.json"
 const CHAPTER: String = "res://scenes/ch01_playable_hd2d/field/data/chapter.json"
+const OLD_GEAR: String = "res://scripts/campaign/fixtures/r03/weapons_items_master.json"      ## records of the first version
+const USES: String = "res://data/items.json"          ## what can be used up in a battle, and what it does there
+const SKILLS: String = "res://data/skills.json"       ## what a skill does in a battle
 const FILE: String = "user://ch01_playable_hd2d_campaign.json"
 const CONVOY: String = "convoy"
 const TRAITS: Dictionary = {"flier": "飛行", "cavalry": "騎馬", "armor": "重装", "monster": "魔物"}
-const STAT_WORDS: Dictionary = {"hp": "HP", "str": "力", "mag": "魔力", "skl": "技", "spd": "速さ", "lck": "幸運", "def": "守備", "res": "魔防", "mov": "移動", "hit": "命中", "avoid": "回避", "crit": "必殺", "might": "威力"}
+const STAT_WORDS: Dictionary = {"hp": "HP", "str": "力", "mag": "魔力", "skl": "技", "spd": "速さ", "lck": "幸運", "def": "守備", "res": "魔防", "mov": "移動", "hit": "命中", "avoid": "回避", "crit": "必殺", "might": "威力", "crit_avoid": "必殺回避", "damage_reduction": "ダメージ", "post_combat_heal": "戦闘後HP"}
+const STATUS_WORDS: Dictionary = {"poison": "毒", "sleep": "睡眠", "silence": "沈黙"}
 const PARTY: Dictionary = {"protag_sword": "elias", "ally_lance": "celia", "ally_armor_axe": "bern", "ally_archer": "lutz", "ally_mage": "alma", "ally_cleric": "therese"}
 
 var path: String = FILE
 var catalog: Catalog = Catalog.new()
 var plan: Dictionary = {}
+var uses: Dictionary = {}
+var skills: Dictionary = {}
 var camp: State
 var war: State
 var again: bool = false                  ## the next battle repeats the last one from its preparations
@@ -42,9 +48,11 @@ func open(sheet: Dictionary, file: String = FILE, dice: int = 0) -> void:
 	path = file
 	_sheet = sheet
 	plan = V.read_object(PLAN)
+	uses = V.read_object(USES)
+	skills = V.read_object(SKILLS)
 	if not catalog.load_files(plan["classes"], plan["gear"]):
 		push_error("キャンペーンのデータを読めません: " + catalog.error)
-	if load_file():
+	if load_file() or _carry_over():
 		return
 	if FileAccess.file_exists(path):          # never write over a record that could not be read
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path("%s.unread_%d" % [path, int(Time.get_unix_time_from_system())]))
@@ -100,6 +108,41 @@ func load_file() -> bool:
 	return true
 
 
+## A record of the first version names another list of gear. Every thing in it is still sold, so it goes on: only the
+## seal, the length of use and the shelves of the shop are brought up to the official list. The original stays beside it.
+func _carry_over() -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var old: Catalog = Catalog.new()
+	var was: State = State.new(old) if old.load_files(plan["classes"], OLD_GEAR) else null
+	if was == null or not was.restore(FileAccess.get_file_as_string(path)) or not was.units.has_all(PARTY.values()):
+		return false
+	var record: Dictionary = was.snapshot()
+	record["catalog"] = catalog.signature
+	var things: Array = (record["convoy"] as Array).duplicate()
+	for p: Dictionary in record["units"].values():
+		things.append_array(p["bag"])
+	for item: Dictionary in things:
+		if not catalog.gear.has(item["id"]):
+			return false
+		item["uses"] = mini(int(item["uses"]), int(catalog.gear[item["id"]].get("uses", 0)))
+	var shelves: State = State.new(catalog)
+	for n: int in range(1, was.cleared.size() + 1):
+		shelves.shop._restock(n)
+	for id: String in shelves.shop.stock:
+		var left: int = shelves.shop.stock[id]
+		if left >= 0 and int(was.shop.stock.get(id, -1)) >= 0:
+			shelves.shop.stock[id] = mini(left, was.shop.stock[id])
+	record["stock"] = shelves.shop.stock
+	var s: State = State.new(catalog)
+	if not s.restore(JSON.stringify(record, "", true, true)):
+		return false
+	if DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".before_official")) != OK:
+		return false
+	camp = s
+	return save()
+
+
 static func _write(to: String, bytes: PackedByteArray) -> bool:
 	var f: FileAccess = FileAccess.open(to + ".writing", FileAccess.WRITE)
 	if f == null:
@@ -113,13 +156,9 @@ static func _write(to: String, bytes: PackedByteArray) -> bool:
 
 # --- Into the battle ----------------------------------------------------------------------------------------
 
-## The battle learns the shop's additional weapons and the higher classes. Always before a suspended battle is read:
-## its checksum covers the definitions.
+## The battle learns the higher classes; weapons and tools it reads from the official list itself. Always before a
+## suspended battle is read: its checksum covers the definitions.
 func teach(game: Battle) -> void:
-	for id: String in plan["wares"]:
-		if catalog.weapons.has(id) and not game.data.weapons.has(id):
-			game.data.weapons[id] = catalog.weapons[id].duplicate(true)
-			game.data.weapons[id]["id"] = id
 	for id: String in catalog.classes:
 		if not game.data.jobs.has(id):
 			game.data.jobs[id] = catalog.classes[id].duplicate(true)
@@ -147,7 +186,7 @@ func enter(game: Battle) -> void:
 			f.equipped = -1
 			continue
 		for i: int in range(p.bag.size() - 1, -1, -1):
-			if not game.data.weapons.has(p.bag[i]["id"]):
+			if not game.data.weapons.has(p.bag[i]["id"]) and not handy(p.bag[i]["id"]):
 				war.inventory.deposit(p, i)
 		_fit(game, f, p)
 		f.hp = int(f.stats.hp)
@@ -156,9 +195,11 @@ func enter(game: Battle) -> void:
 		for family: String in p.proficiency:
 			f.proficiency[family] = float(p.proficiency[family]) / 100.0
 		f.select_available()
+		if not f.set_skills(p.slots().filter(func(s: String) -> bool: return game.data.skills.has(s))):
+			push_error("スキルを戦闘へ渡せません: " + PARTY[id])
 	var rest: Array = []
 	for item: Dictionary in war.inventory.convoy:
-		if game.data.weapons.has(item["id"]):
+		if game.data.weapons.has(item["id"]) or handy(item["id"]):
 			game.state.convoy.append(item.duplicate())
 		elif game.data.accessories.has(item["id"]):
 			game.state.convoy.append({"id": item["id"], "accessory": true})
@@ -194,6 +235,9 @@ func after(game: Battle, events: Array) -> void:
 		return
 	while _ledger.size() < game.history.size():
 		_ledger.append(_now)
+	for e: Dictionary in events:                  # the scroll of time names the tool; the rules only note that one was used
+		if e["kind"] == "item" and not game.history.is_empty():
+			game.history[-1]["item"] = e["item"]
 	var gains: Array = []
 	var earned: Dictionary = _earned(game, events)
 	for id: String in earned:
@@ -383,10 +427,52 @@ func take(id: String, index: int) -> String:
 	if index < 0 or index >= camp.inventory.convoy.size():
 		return "選び直してください"
 	var item: Dictionary = camp.inventory.convoy[index]
-	if catalog.items.has(item["id"]):
-		return "道具は輸送隊に置いたまま使います"
+	if catalog.items.has(item["id"]) and not handy(item["id"]):
+		return "戦闘で使わない品は輸送隊で保管します"
 	if not camp.inventory.withdraw(p, index):
 		return "装身具の枠がふさがっています" if catalog.accessories.has(item["id"]) else "所持品がいっぱいです"
+	save()
+	return ""
+
+
+## A tool that is used up in a battle and may therefore be carried: the rest stays in the convoy.
+func handy(id: String) -> bool:
+	return catalog.items.has(id) and uses.has(id)
+
+
+## What a tool does, in one short phrase.
+func tool_words(id: String) -> String:
+	var b: Dictionary = catalog.rules.get("boosters", {}).get(id, {})
+	if not b.is_empty():
+		return "%sを永久に+%d" % [STAT_WORDS[b["stat"]], int(b["amount"])]
+	return catalog.items[id].get("description", "")
+
+
+## What a permanent booster would do for somebody: {stat, now, then, room, no}. {} = not a booster. `room` is what is
+## left to the limit of the class; `no` says why it cannot be used.
+func boost(who: String, id: String) -> Dictionary:
+	var b: Dictionary = catalog.rules.get("boosters", {}).get(id, {})
+	if b.is_empty():
+		return {}
+	var p: Person = person(who)
+	if p == null or not p.available():
+		return {"stat": b["stat"], "no": "この人には使えません"}
+	var now: int = p.value(b["stat"])
+	var room: int = p.cap(b["stat"]) - now
+	return {"stat": b["stat"], "now": now, "then": now + clampi(int(b["amount"]), 0, maxi(0, room)), "room": maxi(0, room), "no": "" if room > 0 else "%sはもう上限です" % STAT_WORDS[b["stat"]]}
+
+
+func use_boost(who: String, where: String, index: int) -> String:
+	var from: Array = belongings(who, where).filter(func(l: Dictionary) -> bool: return l["index"] == index and index >= 0)
+	if from.is_empty():
+		return "選び直してください"
+	var b: Dictionary = boost(who, from[0]["id"])
+	if b.is_empty():
+		return "ここでは使えません"
+	if b["no"] != "":
+		return b["no"]
+	if not camp.use_booster(who, where, index):
+		return "使えません"
 	save()
 	return ""
 
@@ -406,7 +492,7 @@ func detour(who: String, id: String) -> String:
 	var p: Person = person(who)
 	if p == null or not p.available():
 		return "away"
-	if catalog.items.has(id):
+	if catalog.items.has(id) and not handy(id):
 		return "tool"
 	if catalog.accessories.has(id):
 		return "" if p.accessory.is_empty() else "trinket"
@@ -445,12 +531,18 @@ func figures(id: String, item: Dictionary, trinket: String) -> Dictionary:
 	var d: Dictionary = catalog.weapons.get(item.get("id", ""), {})
 	var worn: Dictionary = catalog.accessories.get(trinket, {})
 	var s: Dictionary = {}
-	for k: String in ["str", "mag", "skl", "spd", "lck", "def", "res", "hit", "avoid", "crit"]:
-		s[k] = int(own.get(k, 0)) + int(d.get("bonus", {}).get(k, 0)) + int(worn.get("bonus", {}).get(k, 0))
+	var gifts: Array = [d.get("bonus", {}), worn.get("bonus", {})]
+	for k: String in person(id).slots():             # what holds unhurt and alone, before any opponent is known
+		var skill: Dictionary = skills.get(k, {})
+		var c: String = skill.get("condition", "")
+		if c in ["always", "full_hp", "hp_above_50", "no_adjacent_ally"] or c == "weapon_family" and d.get("family", "") == skill["family"]:
+			gifts.append(skill["bonus"])
+	for k: String in ["str", "mag", "skl", "spd", "lck", "def", "res", "hit", "avoid", "crit", "might"]:
+		s[k] = gifts.reduce(func(sum: int, g: Dictionary) -> int: return sum + int(g.get(k, 0)), int(own.get(k, 0)))
 	var speed: int = s["spd"] - maxi(0, int(d.get("weight", 0)) + int(worn.get("weight", 0)) - floori(s["str"] / 5.0))
 	var out: Dictionary = {"speed": speed, "avoid": speed * 2 + s["lck"] + s["avoid"], "def": s["def"], "res": s["res"]}
 	if not d.is_empty():
-		out["attack"] = s["mag" if d["kind"] in ["magic", "heal"] else "str"] + camp.inventory.might(item)
+		out["attack"] = s["mag" if d["kind"] in ["magic", "heal"] else "str"] + camp.inventory.might(item) + s["might"]
 		out["hit"] = int(d["hit"]) + s["skl"] * 2 + floori(s["lck"] / 2.0) + s["hit"]
 		out["crit"] = 0 if d.get("no_crit", false) else int(d["crit"]) + floori(s["skl"] / 2.0) + s["crit"]
 	return out
@@ -523,7 +615,7 @@ func demands(id: String, target: String) -> Array:
 	out.append({"what": "熟練度", "need": "・".join(need) + (" のどれか" if need.size() > 1 else ""), "have": "・".join(have), "good": met})
 	if dst["tier"] > p.highest_tier:
 		var n: int = seals(id, dst["promotion_item"])
-		out.append({"what": "プルフ", "need": catalog.items[dst["promotion_item"]]["name"], "have": "%d 個" % n, "good": n > 0})
+		out.append({"what": "転職証", "need": catalog.items[dst["promotion_item"]]["name"], "have": "%d 個" % n, "good": n > 0})
 	return out
 
 
@@ -541,6 +633,40 @@ static func bonus_words(bonus: Dictionary, way: int = 1) -> String:
 	for k: String in bonus:
 		out.append("%s%+d" % [STAT_WORDS.get(k, k), int(bonus[k]) * way])
 	return "・".join(out)
+
+
+## When a skill works and what it does, by the rules of the battle. "" = the battle does not know it.
+static func skill_words(d: Dictionary) -> String:
+	if d.is_empty():
+		return ""
+	var bonus: Dictionary = d["bonus"]
+	var when: String = {"always": "常に", "adjacent_ally": "味方隣接時", "no_adjacent_ally": "味方が隣にいない時", "initiate": "自分から攻撃時",
+		"defend": "被弾時" if bonus.has("damage_reduction") else "攻撃された時", "stationary": "移動していない時", "player_phase": "自軍の番",
+		"enemy_phase": "敵の番", "hp_below_50": "HP半分未満の時", "hp_above_50": "HPが半分より多い時", "full_hp": "HP満タン時",
+		"weapon_family": word(d.get("family", d.get("weapon_family", ""))) + "を装備時"}.get(d["condition"], "")
+	var out: PackedStringArray = PackedStringArray()
+	for k: String in bonus:
+		out.append("%s%+d" % [STAT_WORDS.get(k, k), -int(bonus[k]) if k == "damage_reduction" else int(bonus[k])])
+	return when + " " + "・".join(out)
+
+
+## The five places of somebody: [{name, tag, icon, words, works}]. A skill the battle does not know yet says so.
+func skill_rows(p: Person) -> Array:
+	var out: Array = []
+	var all: Array = p.slots()
+	for i: int in range(all.size()):
+		var id: String = all[i]
+		if id == "":
+			continue
+		var entry: Dictionary = catalog.skills.get(id, {})
+		var works: bool = skills.has(id)
+		var text: String = skill_words(skills.get(id, {}))
+		if not works:
+			text = str(entry.get("description", ""))
+		elif i == 1 and p.job().get("break_immune", false):
+			text += "・ブレイク無効"
+		out.append({"name": skills[id]["name"] if works else entry.get("name", id), "tag": ["固有", "兵種", "自由枠"][mini(i, 2)], "icon": ["crown", "helm", "star"][mini(i, 2)], "words": text, "works": works})
+	return out
 
 
 ## What a thing does besides its numbers, one short phrase each.

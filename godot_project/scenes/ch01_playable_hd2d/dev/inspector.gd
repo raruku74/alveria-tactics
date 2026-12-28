@@ -3,6 +3,7 @@ extends "res://scenes/ch01_playable_hd2d/field/dev/inspector.gd"
 ##   --run=all       old map -> settings -> talk -> camp -> battle with forecast, danger, rewind -> victory -> camp
 ##   --run=defeat    the hero falls: defeat screen, back in time, then again and back to the camp
 ##   --run=renew     a victory fought once more is taken back; the record starts over from the settings
+##   --run=tools     bought tools are used in the battle, taken back in time and suspended; the skills of the six at work
 ##   --run=leave / --run=return  with the same --slot=<name>: the battle survives closing the game
 ## Every screen is also measured: words fit, nothing overlaps, keys are large enough. --album=<dir> keeps pictures.
 ## Run with --fixed-fps 12: the staging is played in full, only faster than on the clock.
@@ -59,6 +60,7 @@ func _go() -> void:
 	match args["run"]:
 		"all", "1": await _all_of_it()
 		"defeat": await _defeat()
+		"tools": await _with_tools()
 		"leave": await _leave()
 		"return": await _return()
 		"renew": await _renew()
@@ -149,6 +151,7 @@ func _measure_screen(state: String, top: Node = null) -> void:
 		sayings += 1
 		least = mini(least, w["px"])
 		_ok(not w["over"], "%s: '%s' fits (%s)" % [state, w["text"], w["who"]])
+		_ok(not "準備中" in w["text"] and not "この人だけの力" in w["text"], "%s: '%s' is no placeholder" % [state, w["text"]])
 		_ok(w["px"] >= Ink.FINE, "%s: '%s' is large enough (%d)" % [state, w["text"], w["px"]])
 		if w["who"] != "Feet":
 			_ok(screen.encloses(w["rect"]), "%s: '%s' is on the screen %s" % [state, w["text"], w["rect"]])
@@ -373,11 +376,118 @@ func _camp() -> void:
 	await _hit(b.menu["skill"], "skill")
 	await _sit(0.4)
 	await _measure_screen("camp, skill")
+	await _powers()
 	await _hit(b.rows[2], "free skill")
 	_ok(b.says != "", "a free place without a learned skill says why")
 	await _measure_screen("camp, free skill")
 	await _trade()
 	await _hit(b.menu["roster"], "roster")
+
+
+## Did the screen that was measured last say this?
+func _said(text: String) -> bool:
+	return Ink.words.any(func(w: Dictionary) -> bool: return w["text"] == text)
+
+
+const POWERS: Dictionary = {          ## what data/skills.json gives the first six, in words
+	"elias": ["自分から攻撃時 威力+2", "味方隣接時 命中+5・回避+5"], "celia": ["槍を装備時 技+2", "攻撃された時 命中+10"],
+	"bern": ["被弾時 ダメージ-2", "常に 守備+1・ブレイク無効"], "lutz": ["HP満タン時 命中+10・必殺+5", "移動していない時 命中+15"],
+	"alma": ["自軍の番 魔力+2", "自分から攻撃時 命中+5"], "therese": ["HP半分未満の時 戦闘後HP+3", "杖を装備時 魔力+3"]}
+
+
+func _powers() -> void:
+	var b: Control = app.base
+	for id: String in POWERS:
+		await _hit(b.cells[id], id)
+		await _measure_screen("camp, skills of " + id)
+		_ok(_said(POWERS[id][0]) and _said(POWERS[id][1]), "%s's own and class skill are explained" % id)
+		if id == "elias":
+			await _picture("04_skill")
+
+
+## Tools for the battle: bought into the bag, to the convoy and back. A bag that is full is part of _special().
+func _tools() -> void:
+	var b: Control = app.base
+	var h: Control = b.shop
+	var link: RefCounted = app.link
+	await _hit(b.menu["shop"], "shop")
+	await _hit(h.kinds["other"], "others")
+	for o: Array in [["elias", "vulnerary", 300], ["elias", "pure_water", 900], ["celia", "vulnerary", 300], ["celia", "antitoxin", 450]]:
+		await _hit(h.faces[o[0]], o[0])
+		await _ware(o[1])
+		_ok(h.warning() == "", "%s goes to %s directly" % [o[1], o[0]])
+		await _measure_screen("shop, " + o[1])
+		if o[1] == "vulnerary" and o[0] == "elias":
+			await _picture("04_shop_tool")
+		var gold: int = link.camp.shop.gold
+		var n: int = link.person(o[0]).bag.size()
+		await _order("buy")
+		var last: Dictionary = link.person(o[0]).bag[-1]
+		_ok(link.person(o[0]).bag.size() == n + 1 and last["id"] == o[1] and int(last["uses"]) == 3 and link.camp.shop.gold == gold - int(o[2]), "%s lies in the bag of %s: %s" % [o[1], o[0], h.word])
+	await _hit(b.menu["convoy"], "convoy")
+	await _line("bag", "antitoxin")
+	await _measure_screen("convoy, a tool")
+	await _do("give")
+	_ok(link.camp.inventory.convoy[-1]["id"] == "antitoxin", "a tool goes to the convoy")
+	await _line("convoy", "antitoxin")
+	await _do("take")
+	_ok(link.person("celia").bag[-1]["id"] == "antitoxin", "and comes back")
+	await _hit(b.menu["gear"], "gear")
+	await _measure_screen("camp, gear with tools")
+	await _hit(b.menu["roster"], "roster")
+	await _measure_screen("camp, roster with tools")
+
+
+## All nine boosters, laid into the convoy for the test only. Afterwards the camp is what it was.
+func _boosters() -> void:
+	var b: Control = app.base
+	var d: Control = b.depot
+	var link: RefCounted = app.link
+	var had: String = link.camp.serialize()
+	var all: Dictionary = link.catalog.rules["boosters"]
+	_ok(all.size() == 9, "nine boosters are known")
+	for id: String in all:
+		link.camp.inventory.convoy.append({"id": id, "uses": 1})
+	link.camp.inventory.convoy.append({"id": "advanced_seal", "uses": 1})
+	b.refresh()
+	await _hit(b.cells["elias"], "elias")
+	await _hit(b.menu["convoy"], "convoy")
+	var p: RefCounted = link.person("elias")
+	for id: String in all:
+		var stat: String = all[id]["stat"]
+		var was: int = p.value(stat)
+		var room: int = p.cap(stat) - was
+		var goal: int = was + mini(room, int(all[id]["amount"]))
+		await _line("convoy", id)
+		_ok(d.act.label == "使う" and p.value(stat) == was, "%s can be used, nothing has happened yet" % id)
+		await _measure_screen("booster " + id)
+		_ok(_said("%s %d → %d" % [link.STAT_WORDS[stat], was, goal]) and _said("上限まであと %d" % room), "%s: %d → %d is shown before" % [id, was, goal])
+		if id == "seraph_robe":
+			await _picture("04_booster")
+		var heard: int = Sound.heard.count("se_stat_up")
+		await _do("use")
+		_ok(p.value(stat) == goal and goal > was and d.seek("convoy", id) < 0, "%s: %s is %d now" % [id, stat, p.value(stat)])
+		_ok(Sound.heard.count("se_stat_up") == heard + 1 and _reads(link), "it is heard and written down at once")
+	link.camp.inventory.convoy.append_array([{"id": "seraph_robe", "uses": 1}, {"id": "seraph_robe", "uses": 1}])
+	p.gains["hp"] = p.cap("hp") - p.base("hp") - 3
+	b.refresh()
+	await _line("convoy", "seraph_robe")
+	await _measure_screen("booster, nearly at the limit")
+	_ok(_said("HP %d → %d" % [p.cap("hp") - 3, p.cap("hp")]), "only what is left to the limit is promised")
+	await _do("use")
+	_ok(p.value("hp") == p.cap("hp"), "and given")
+	await _line("convoy", "seraph_robe")
+	_ok(d.act.disabled and _reads(link), "at the limit it cannot be used")
+	await _measure_screen("booster, at the limit")
+	_ok(_said("HP %d　HPはもう上限です" % p.cap("hp")), "and says why")
+	await _picture("04_booster_limit")
+	await _line("convoy", "advanced_seal")
+	_ok(d.act.disabled, "a seal stays in the convoy")
+	await _measure_screen("convoy, a seal")
+	link.camp.restore(had)
+	link.save()
+	b.refresh()
+	_ok(link.camp.serialize() == had and _reads(link), "the boosters of the test are gone again")
 
 
 ## Taps a line of the depot, leafing with the arrows.
@@ -579,6 +689,8 @@ func _trade() -> void:
 	_ok(b.mode == "convoy", "an empty place leads to the convoy")
 	await _line("convoy", "iron_lance")
 	await _do("take")
+	await _tools()
+	await _boosters()
 	await _hit(b.cells["elias"], "elias")
 	await _hit(b.menu["class"], "class")
 	await _line("class", "master_lord")
@@ -618,6 +730,11 @@ func _special() -> void:
 	await _order("buy")
 	_ok(bern.bag.size() == 5 and link.camp.inventory.convoy.size() == 1 and h.word == "鋼の斧を購入し、輸送隊へ送りました", "and after: " + h.word)
 	await _hit(h.kinds["other"], "others")
+	await _ware("vulnerary")
+	_ok(h.warning() == "ベルンの所持品がいっぱいのため輸送隊へ送ります", "so it is for a tool: " + h.warning())
+	await _measure_screen("shop, tool and a full bag")
+	await _order("buy")
+	_ok(bern.bag.size() == 5 and link.camp.inventory.convoy.pop_back()["id"] == "vulnerary", "which goes to the convoy")
 	await _ware("speed_ring")
 	_ok(h.warning() == "" and h.compare("speed_ring")[1]["speed"] > h.compare("speed_ring")[0]["speed"], "a full bag has still a place for a ring")
 	await _order("buy")
@@ -635,7 +752,7 @@ func _special() -> void:
 	await _order("buy")
 	_ok(bern.accessory["id"] == "speed_ring" and link.camp.inventory.convoy.size() == 2 and h.word.ends_with("輸送隊へ送りました"), "and goes to the convoy")
 	await _ware(tool)
-	_ok(h.warning() == "道具のため輸送隊へ送ります", "a tool is told before: " + h.warning())
+	_ok(h.warning() == "戦闘で使わない品のため輸送隊へ送ります", "a tool is told before: " + h.warning())
 	await _measure_screen("shop, tool")
 	await _order("buy")
 	_ok(link.camp.inventory.convoy[-1]["id"] == tool and h.word.ends_with("輸送隊へ送りました"), "and goes to the convoy")
@@ -806,7 +923,8 @@ func _sheets() -> void:
 			await _measure_screen("sheet of %s, rolled" % u.id, s)
 		if u.id == "protag_sword":
 			var f: Dictionary = Dossier.figures(scene.game.state, u)
-			_ok(f["attack"] == _promise["attack"] and f["hit"] == _promise["hit"] and f["crit"] == _promise["crit"] and f["speed"] == _promise["speed"], "the battle keeps what the shop promised %s %s" % [f, _promise])
+			var beside: int = u.stat("hit", u.weapon(), f["near"]) - u.stat("hit", u.weapon(), false)      # the shop knows of no neighbours
+			_ok(f["attack"] == _promise["attack"] and f["hit"] - beside == _promise["hit"] and f["crit"] == _promise["crit"] and f["speed"] == _promise["speed"], "the battle keeps what the shop promised %s %s" % [f, _promise])
 		if i % 3 == 2:
 			await _key(KEY_RIGHT)
 		else:
@@ -830,11 +948,23 @@ func _check_numbers(u: Unit) -> void:
 			break
 		var p: Dictionary = Rules.profile(state, u, v, u.pos, v.pos, item, v.weapon())
 		var edge: int = int(p["advantage"])
-		var hit: int = f["hit"] + edge * int(state.data.rules.triangle_hit) + int(p["height_hit"]) - g["avoid"]
-		var good: bool = f["speed"] == p["speed"] and g["avoid"] == p["avoid"] and clampi(hit, 0, 100) == p["hit"] and maxi(0, f["crit"] - v.stat("lck", v.weapon(), g["near"])) == p["crit"]
+		# what only counts in this phase, for the one who begins or the one who is struck, is not on the sheet
+		var more: Dictionary = _besides(u, item, f["near"], state.phase, "initiate")
+		var less: Dictionary = _besides(v, v.weapon(), g["near"], state.phase, "defend")
+		var skl: int = int(more.get("skl", 0))
+		var hit: int = f["hit"] + skl * 2 + int(more.get("hit", 0)) + edge * int(state.data.rules.triangle_hit) + int(p["height_hit"]) - g["avoid"] - int(less.get("avoid", 0))
+		var good: bool = f["speed"] == p["speed"] and g["avoid"] + int(less.get("avoid", 0)) == p["avoid"] and clampi(hit, 0, 100) == p["hit"] and maxi(0, f["crit"] + int(more.get("crit", 0)) - v.stat("lck", v.weapon(), g["near"])) == p["crit"]
 		if not p["effective"]:
-			good = good and f["attack"] + edge * int(state.data.rules.triangle_might) == p["attack"]
+			good = good and f["attack"] + int(more.get("might", 0)) + int(more.get("mag" if item["kind"] == "magic" else "str", 0)) + edge * int(state.data.rules.triangle_might) == p["attack"]
 		_ok(good, "the numbers of %s against %s are those of the rules" % [u.id, v.id])
+
+
+static func _besides(u: Unit, item: Dictionary, near: bool, phase: String, role: String) -> Dictionary:
+	var out: Dictionary = u.effects(item, near, phase, role, true)
+	var plain: Dictionary = u.effects(item, near, "")
+	for k: String in out.keys():
+		out[k] = int(out[k]) - int(plain.get(k, 0))
+	return out
 
 
 ## A foe is tapped on the board, the strip speaks of them, the sheet opens.
@@ -1079,10 +1209,175 @@ func _to_battle() -> void:
 		await _hit(app.base.menu["shop"], "shop")
 		await _ware("iron_sword")
 		await _order("buy")
+		await _hit(app.base.shop.kinds["other"], "others")
+		await _ware("vulnerary")
+		await _order("buy")
+		await _hit(app.base.shop.faces["celia"], "celia")
+		await _ware("pure_water")
+		await _order("buy")
+	if args["run"] == "tools":
+		await _hit(app.base.menu["shop"], "shop")
+		await _hit(app.base.shop.kinds["other"], "others")
+		for id: String in ["vulnerary", "concoction", "antitoxin", "pure_water"]:
+			await _ware(id)
+			await _order("buy")
 	await _hit(app.base.menu["battle"], "march")
 	await _arrive("battle")
 	await _press(ui.size * 0.5)
 	await _still()
+
+
+## Chooses somebody, a tile to go to, the key "道具", a tool, and uses it: all by hand.
+func _use_tool(id: String, to: Vector2i, item: String, picture: String = "") -> void:
+	var u: Unit = scene.game.state.units[id]
+	await _tap_tile(u.pos)
+	if to != u.pos:
+		await _tap_tile(to)
+		_ok(scene.selection.destination == to, "%s is the place to go" % to)
+	await _hit(ui.tools, "tools")
+	_ok(ui.dialog == "item", "the bag opens")
+	var n: int = range(u.inventory.size()).filter(func(i: int) -> bool: return u.inventory[i].id == item)[0]
+	await _dialog("row_%d" % n)
+	await _measure_screen("battle, tools", ui._shield)
+	if picture != "":
+		await _picture(picture)
+	await _dialog("accept")
+	if picture != "":
+		await _sit(1.8 if item == "vulnerary" else 1.0)      # the test walks before this one
+		await _picture(picture + "_used")
+	await _still()
+	_ok(u.acted and u.pos == to, "%s has used %s" % [id, item])
+
+
+## A record of the first version, with its own list of gear, goes on under the official one.
+func _old_record() -> void:
+	var file: String = app.link.path + ".old_test"
+	var was: Link = Link.new()
+	was.open(app.base.sheet, file)
+	var list: RefCounted = was.catalog.get_script().new()
+	_ok(list.load_files(was.plan["classes"], Link.OLD_GEAR) and list.signature != was.catalog.signature, "the first version had another list")
+	was.catalog = list
+	was.renew(4711)
+	for id: String in ["iron_axe", "iron_sword", "vulnerary"]:
+		was.camp.inventory.convoy.append({"id": id, "uses": int(list.gear[id]["uses"])})
+	was.camp.shop.gold = 1234
+	_ok(was.save(), "an old record is written")
+	var old: String = FileAccess.get_file_as_string(file)
+	var now: Link = Link.new()
+	now.open(app.base.sheet, file)
+	_ok(now.camp.shop.gold == 1234 and now.camp.inventory.convoy.size() == 3 and now.camp.units.size() == was.camp.units.size() and now.camp.units.has_all(was.camp.units.keys()), "money, convoy and people have come over")
+	_ok(now.camp.inventory.convoy.all(func(i: Dictionary) -> bool: return int(i["uses"]) > 0 and int(i["uses"]) <= int(now.catalog.gear[i["id"]]["uses"])), "nothing lasts longer than the official list allows")
+	_ok(FileAccess.get_file_as_string(file + ".before_official") == old, "the original is kept")
+	var again: Link = Link.new()
+	again.open(app.base.sheet, file)
+	_ok(again.camp.serialize() == now.camp.serialize(), "and it is read directly from now on")
+	for f: String in DirAccess.get_files_at("user://"):
+		if f.begins_with(file.get_file()):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("user://" + f))
+
+
+func _with_tools() -> void:
+	_old_record()
+	await _to_battle()
+	var game: Battle = scene.game
+	var hero: Unit = game.state.units["protag_sword"]
+	_ok(hero.inventory.map(func(i: Dictionary) -> String: return i.id) == ["iron_sword", "vulnerary", "concoction", "antitoxin", "pure_water"], "the bought tools are in the bag")
+	await _skills_at_work()
+	await _tap_tile(game.state.units["ally_lance"].pos)
+	_ok(not ui.tools.visible, "without a tool there is no key")
+	await _key(KEY_ESCAPE)
+	hero.hp = 11                                 # a wound and poison for the test; everything after it is played
+	hero.statuses = {"poison": 3, "silence": 1}
+	scene.actors["protag_sword"].sync(hero.snapshot(), scene.ground, "sword")
+	var state: Dictionary = game.state.snapshot()
+	var war: String = app.link.war.serialize()
+	var step: Vector2i = hero.pos
+	for t: Vector2i in game.state.destinations(hero):
+		if t != hero.pos and Battle.Grid.distance(t, hero.pos) == 2:
+			step = t
+	# a potion after a walk, with the sheet looked at before
+	await _tap_tile(hero.pos)
+	_ok(ui.tools.visible, "a wound offers the key")
+	await _measure_screen("battle, tools offered")
+	await _picture("11_tools_key")
+	await _key(KEY_I)
+	await _measure_screen("sheet with tools and poison", ui.dossier)
+	_ok(_said("毒 残3・沈黙 残1") and _said("HPを10回復") and _said("残り 3/3") and _said("自分から攻撃時 威力+2"), "the sheet tells of tools, poison and skills")
+	await _picture("11_sheet_tools")
+	await _key(KEY_ESCAPE)
+	await _key(KEY_ESCAPE)
+	var places: Array = [step, hero.pos, hero.pos]
+	var items: Array = ["vulnerary", "antitoxin", "pure_water"]
+	for i: int in range(3):
+		var at: int = game.history.size()
+		await _use_tool("protag_sword", places[i], items[i], "11_" + items[i])
+		var left: Array = hero.inventory.filter(func(x: Dictionary) -> bool: return x.id == items[i])
+		_ok(int(left[0].uses) == 2, "%s has two uses left" % items[i])
+		match items[i]:
+			"vulnerary": _ok(hero.hp == 21 and roundi(scene.actors["protag_sword"].shown_hp) == 21 and Sound.heard.has("se_staff_heal"), "ten points come back, bar and sound too (%d)" % hero.hp)
+			"antitoxin": _ok(not hero.statuses.has("poison") and hero.statuses.has("silence") and Sound.heard.has("se_staff_cure"), "the poison is gone")
+			"pure_water": _ok(int(hero.buffs["res"]) == 7 and Sound.heard.has("se_staff_shield"), "seven points of resistance")
+		_ok(ui.told(game.history[at]) == "エリアス：%sを使用" % game.data.items[items[i]].name, "the scroll says: " + ui.told(game.history[at]))
+		var copy: Battle = Battle.new(scene.CHAPTER)
+		var other: Link = Link.new()
+		other.open(app.base.sheet, app.link.path)
+		other.teach(copy)
+		_ok(Suspend.resume(copy, scene.suspend_path) and other.resume(copy, scene.suspend_path) and copy.state.snapshot() == game.state.snapshot() and ui.told(copy.history[at]) == ui.told(game.history[at]), "a suspended battle keeps uses, life, blessing and the words")
+		if items[i] == "pure_water":
+			await _tap_tile(hero.pos)
+			await _key(KEY_I)
+			await _measure_screen("sheet with holy water", ui.dossier)
+			_ok((_said("毒 残3・沈黙 残1・魔防+7") or _said("毒 残3・沈黙 残1・")), "the sheet tells of the blessing")
+			await _picture("11_sheet_blessed")
+			await _key(KEY_ESCAPE)
+			await _key(KEY_ESCAPE)
+		await _hit(ui.rewind, "rewind")
+		await _sit(0.3)
+		await _moment(at)
+		await _measure_screen("rewind of a tool", ui._shield)
+		await _picture("11_rewind_" + items[i])
+		await _dialog("accept")
+		await _still()
+		_ok(game.state.snapshot() == state and app.link.war.serialize() == war and game.history.size() == at, "back in time: uses, life, poison and blessing as before")
+	_ok(not Sound.heard.has("se_weapon_broken"), "no weapon has broken")
+	# the last sip empties the bottle
+	hero.inventory[1].uses = 1
+	await _use_tool("protag_sword", hero.pos, "vulnerary")
+	_ok(hero.inventory.size() == 4 and hero.weapon().id == "iron_sword" and not Sound.heard.has("se_weapon_broken"), "an empty bottle leaves the bag, the sword stays in hand")
+
+
+## The numbers of the rules with and without the skills that kit/link.gd has handed over.
+func _skills_at_work() -> void:
+	var s: RefCounted = scene.game.state
+	for id: String in Link.PARTY:
+		var p: RefCounted = app.link.war.units[Link.PARTY[id]]
+		_ok(s.units[id].skills == [p.personal_skill, p.job()["class_skill"]], "%s fights with %s" % [id, s.units[id].skills])
+	var foe: Unit = s.units["e_a1_axe"]
+	var way: Callable = func(a: Unit, b: Unit) -> Array:
+		var who: Unit = a if a.team == "player" else b
+		var had: Array = who.skills
+		var out: Array = [Rules.profile(s, a, b, a.pos, b.pos, a.weapon(), b.weapon())]
+		who.skills = []
+		out.append(Rules.profile(s, a, b, a.pos, b.pos, a.weapon(), b.weapon()))
+		who.skills = had
+		return out
+	var by: Callable = func(two: Array, k: String) -> int: return int(two[0][k]) - int(two[1][k])
+	var elias: Array = way.call(s.units["protag_sword"], foe)
+	_ok(by.call(elias, "attack") == 2, "Elias begins: attack +2")
+	var bern: Array = way.call(foe, s.units["ally_armor_axe"])
+	_ok(by.call(bern, "base_damage") == -3, "Bern is struck: 2 less and one point of defence")
+	var alma: Array = way.call(s.units["ally_mage"], foe)
+	_ok(by.call(alma, "attack") == 2, "Alma in our phase: magic +2")
+	var lutz: Array = way.call(s.units["ally_archer"], foe)
+	_ok(by.call(lutz, "crit") == 5, "Lutz unhurt: critical +5")
+	var celia: Unit = s.units["ally_lance"]
+	_ok(celia.stat("skl", celia.weapon()) == int(celia.stats.skl) + 2, "Celia with a lance: skill +2")
+	var therese: Unit = s.units["ally_cleric"]
+	_ok(Rules.healing(therese, foe, therese.weapon()) >= 0 and therese.stat("mag", therese.weapon()) == int(therese.stats.mag) + 3, "Therese with a staff: magic +3")
+	var hp: int = therese.hp
+	therese.hp = 1
+	_ok(int(therese.effects(therese.weapon(), false, "player").get("post_combat_heal", 0)) == 3, "Therese badly hurt: three points after a fight")
+	therese.hp = hp
 
 
 func _defeat() -> void:
@@ -1131,15 +1426,18 @@ func hero_lives() -> bool:
 func _leave() -> void:
 	await _to_battle()
 	var pilot: Pilot = Pilot.new()
-	for i: int in range(3):
-		await _obey(pilot.order(scene.game), i + 1, {"attack": true, "heal": true})
-		await _still()
+	var hero: Unit = scene.game.state.units["protag_sword"]
+	hero.hp = 11                                 # a wound for the test
+	await _use_tool("protag_sword", hero.pos, "vulnerary")
+	await _use_tool("ally_lance", scene.game.state.units["ally_lance"].pos, "pure_water")
+	await _obey(pilot.order(scene.game), 1, {"attack": true, "heal": true})
+	await _still()
 	print("[LEAVE] state %d  war %d  camp %d" % [hash(var_to_str(scene.game.state.snapshot())), hash(app.link.war.serialize()), hash(app.link.camp.serialize())])
 
 
 func _return() -> void:
 	print("[RETURN] state %d  war %d  camp %d" % [hash(var_to_str(scene.game.state.snapshot())), hash(app.link.war.serialize()), hash(app.link.camp.serialize())])
-	_ok(app.link.camp.shop.gold == 5000 - 480 and app.link.person("elias").bag.size() == 2, "the camp's purchase has survived closing the game")
+	_ok(app.link.camp.shop.gold == 5000 - 480 - 300 - 900 and app.link.person("elias").bag.size() == 3, "the camp's purchase has survived closing the game")
 	_ok(app.chart.can_resume, "the battle that was left is offered")
 	await _hit(app.chart.skip_key, "skip")
 	await _sit(1.5)
@@ -1149,6 +1447,10 @@ func _return() -> void:
 	await _arrive("battle")
 	await _still()
 	_ok(scene.game.history.size() == 3 and scene.game.state.turn == 1, "the battle goes on where it was left")
+	var hero: Unit = scene.game.state.units["protag_sword"]
+	var mended: bool = ui.told(scene.game.history[2]).begins_with("テレーゼ：エリアスを回復")      # the third order may be hers
+	_ok(hero.hp == (30 if mended else 21) and int(hero.inventory[-1].uses) == 2 and int(scene.game.state.units["ally_lance"].buffs["res"]) == 7, "life, uses and blessing have survived closing the game (%d, %s, %s; %s)" % [hero.hp, hero.inventory, scene.game.state.units["ally_lance"].buffs, ui.told(scene.game.history[2])])
+	_ok(ui.told(scene.game.history[0]) == "エリアス：傷薬を使用" and ui.told(scene.game.history[1]) == "セリア：聖水を使用", "and so has the scroll")
 	await _pass_turn()
 	_ok(scene.game.state.turn == 2, "and can be played")
 

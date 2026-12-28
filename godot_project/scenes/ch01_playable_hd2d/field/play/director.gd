@@ -20,6 +20,7 @@ const Cutin := preload("res://scenes/ch01_playable_hd2d/field/play/cutin.gd")
 const Player := preload("res://scripts/vfx/vfx_player.gd")
 const WALK: float = 4.3                ## tiles per second
 const MELEE: Dictionary = {"sword": &"sword_slash", "lance": &"lance_thrust", "axe": &"axe_cleave"}
+const SPIRIT: Dictionary = {"storm_sword": "thunder", "flame_lance": "fire", "gale_axe": "wind"}      ## magic weapons: from afar they cast
 const THROWN: Dictionary = {"lance": &"lance_throw", "axe": &"axe_throw", "bow": &"bow_shot"}
 ## The last picture of the chapter: the whole window, the goddess, and whoever is left standing under her.
 const ALTAR: Dictionary = {"at": Vector3(9.6, 5.0, 0.5), "ppm": 24.0, "yaw": -14.0, "pitch": 6.0}
@@ -126,7 +127,7 @@ func _settle(snapshot: Dictionary) -> void:
 
 func _note_bags(snapshot: Dictionary, aloud: bool) -> void:
 	for id: String in snapshot["units"]:
-		var n: int = (snapshot["units"][id]["inventory"] as Array).size()
+		var n: int = (snapshot["units"][id]["inventory"] as Array).filter(func(i: Dictionary) -> bool: return game.data.weapons.has(i["id"])).size()
 		if aloud and n < int(_bags.get(id, n)) and (actors[id] as Actor).alive:
 			Sound.se("se_weapon_broken")
 		_bags[id] = n
@@ -176,6 +177,15 @@ func _play_all(events: Array, gen: int) -> void:
 				Sound.se("se_staff_heal")
 				_mend(v, int(e["amount"]))
 				await _wait(0.45, gen)
+			"item":
+				await _use(e, gen)
+			"poison":
+				var v: Actor = actors[e["unit"]]
+				await _look_at(v.position, gen)
+				Sound.se("se_debuff")
+				fx.motes(v.position, Color(0.72, 0.42, 0.95), 18, 0.36)
+				_drain(v, int(e["amount"]))
+				await _wait(0.45, gen)
 			"status":
 				await _hinder(e, gen)
 			"barricade":
@@ -190,7 +200,7 @@ func _play_all(events: Array, gen: int) -> void:
 				var at: Vector3 = (actors[e["unit"]] as Actor).position
 				fx.motes(at + Vector3(0.0, 0.3, -0.4), Color(1.0, 0.86, 0.46), 26)
 				fx.glow(at + Vector3(0.0, 0.7, -0.3), Color(1.0, 0.80, 0.42), 1.4, 2.6, 0.1, 0.3, 0.6)
-				banner.emit(str(game.data.weapons[e["item"]]["name"]) + " を手に入れた", "", false)
+				banner.emit(str(game.data.weapons.get(e["item"], game.data.items.get(e["item"], {})).get("name", "")) + " を手に入れた", "", false)
 				await _wait(1.0, gen)
 			"telegraph":
 				await _announce(e, gen)
@@ -340,6 +350,8 @@ func _strike(e: Dictionary, gen: int) -> void:
 	var grand: bool = art != "" or critical
 	_act = "quick" if bool(e.get("follow", false)) or brisk else "attack"
 	var gap: float = Vector2(a.position.x - b.position.x, a.position.z - b.position.z).length()
+	if gap > 1.2 and SPIRIT.has(e["item"]):                 # two tiles, also around a corner
+		family = SPIRIT[e["item"]]
 	var tone: Color = Fx.TONE.get(family, Color.WHITE)
 	_face(a, b)
 	if art != "":
@@ -818,6 +830,46 @@ func _heal(e: Dictionary, gen: int) -> void:
 	await _wait(0.80, gen)
 	if gen == _gen:
 		await _recover(a, gen)
+
+
+## Somebody drinks or sprinkles what they carry: the name over the field, light from the ground, the number, the bar.
+func _use(e: Dictionary, gen: int) -> void:
+	var v: Actor = actors[e["unit"]]
+	var item: Dictionary = game.data.items[e["item"]]
+	var use: Dictionary = item["battle"]
+	banner.emit(str(item["name"]), str(e["item"]), v.team == "enemy")
+	await _look_at(v.position, gen)
+	if gen != _gen:
+		return
+	var tone: Color = Color(0.72, 1.0, 0.70)
+	if use.has("buff"):
+		tone = Color(0.62, 0.84, 1.0)
+	elif use.has("cure"):
+		tone = Color(0.86, 0.74, 1.0)
+	fx.circle(v.position, tone, 1.7, 0.24, 0.4, 0.4, 0.55)
+	fx.motes(v.position, tone, 18, 0.4)
+	Sound.se("se_staff_shield" if use.has("buff") else ("se_staff_cure" if use.has("cure") else "se_staff_heal"))
+	await _wait(0.34, gen)
+	if gen != _gen:
+		return
+	fx.pillar(v.position, tone, 0.46, 2.4, 0.9, 0.12, 0.7)
+	if use.has("heal"):
+		_mend(v, int(e["amount"]))
+	else:
+		fx.motes(v.position, tone, 30, 0.36)
+		fx.glow(v.chest() + Vector3(0.0, 0.4, 0.0), tone, 1.8, 3.0, 0.15, 0.35, 0.6)
+		if use.has("buff"):
+			fx.halo(v.chest(), tone, 1.2, 0.5)
+			marks.pop(v, "魔防%+d" % int(e["amount"]), "blue", 0.08, 0, 0.72)
+		else:
+			marks.pop(v, "毒が消えた", "green", 0.08, 0, 0.72)
+	await _wait(0.95, gen)
+
+
+func _drain(v: Actor, amount: int) -> void:
+	marks.pop(v, "毒 -%d" % amount, "red", 0.08, 0, 0.8)
+	var tw: Tween = create_tween()
+	tw.tween_method(func(x: float) -> void: v.shown_hp = x, v.shown_hp, maxf(1.0, v.shown_hp - float(amount)), 0.35)
 
 
 func _mend(v: Actor, amount: int) -> void:

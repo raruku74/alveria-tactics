@@ -154,9 +154,9 @@ static func figures(state: RefCounted, u: Unit) -> Dictionary:
 	var ground: Dictionary = state.grid.tile(u.pos)
 	var speed: int = Math.speed(u, item, near)
 	var out: Dictionary = {"kind": item.get("kind", ""), "speed": speed, "near": near,
-		"avoid": speed * 2 + u.stat("lck", item, near) + int(ground.avoid_bonus) + u.stat("avoid", item, near)}
+		"avoid": speed * 2 + u.stat("lck", item, near) + int(ground.avoid_bonus) + u.stat("avoid", item, near)}      # what needs a phase or an opponent is told by the skills themselves
 	if not item.is_empty():
-		out["attack"] = u.stat("mag" if item.kind in ["magic", "heal"] else "str", item, near) + int(item.might)
+		out["attack"] = u.stat("mag" if item.kind in ["magic", "heal"] else "str", item, near) + int(item.might) + u.stat("might", item, near)
 		out["hit"] = int(item.hit) + u.stat("skl", item, near) * 2 + floori(u.stat("lck", item, near) / 2.0) + u.stat("hit", item, near)
 		out["crit"] = 0 if item.get("no_crit", false) else int(item.crit) + floori(u.stat("skl", item, near) / 2.0) + u.stat("crit", item, near)
 		out["reach"] = Link.reach(item)
@@ -180,7 +180,12 @@ static func signed(n: int) -> String:
 func _gather() -> void:
 	_things = [{"kind": "head", "h": 46.0, "title": "所持品", "note": "%d / %d" % [unit.inventory.size(), int(unit.data.rules.max_items)]}]
 	for i: int in range(unit.inventory.size()):
-		var d: Dictionary = unit.data.weapons[unit.inventory[i].id]
+		var id: String = unit.inventory[i].id
+		if not unit.data.weapons.has(id):
+			var tool: Dictionary = unit.data.items[id]
+			_things.append({"kind": "tool", "h": 90.0, "id": id, "def": tool, "uses": int(unit.inventory[i].uses), "more": tool.get("description", "")})
+			continue
+		var d: Dictionary = unit.data.weapons[id]
 		var more: String = "・".join(Link.traits_of(d))
 		_things.append({"kind": "item", "h": 90.0 if more == "" else 126.0, "def": d, "uses": int(unit.inventory[i].uses), "held": i == unit.equipped, "able": not unit.weapon(i).is_empty(), "more": more})
 	var worn: Dictionary = unit.accessory()
@@ -197,7 +202,7 @@ func _gather() -> void:
 	if list.is_empty():
 		_things.append({"kind": "none", "h": 50.0, "title": "なし"})
 	var known: Array = _skills()
-	_things.append({"kind": "head", "h": 54.0, "title": "スキル", "note": "固有・兵種・習得の効果は準備中" if own() else ""})
+	_things.append({"kind": "head", "h": 54.0, "title": "スキル", "note": ""})
 	_things.append_array(known)
 	if known.is_empty():
 		_things.append({"kind": "none", "h": 50.0, "title": "なし"})
@@ -224,15 +229,12 @@ func _art(id: String) -> Dictionary:
 func _skills() -> Array:
 	var out: Array = []
 	if own():
-		var p: RefCounted = person()
-		var all: Dictionary = p.catalog.skills
-		out.append({"kind": "skill", "h": 90.0, "name": p.personal_skill, "tag": "固有", "icon": "crown", "more": "この人だけの力"})
-		out.append({"kind": "skill", "h": 90.0, "name": all[p.job()["class_skill"]]["name"], "tag": "兵種", "icon": "helm", "more": all[p.job()["class_skill"]].get("description", "")})
-		for s: String in p.free_skills:
-			out.append({"kind": "skill", "h": 90.0, "name": all[s]["name"], "tag": "自由枠", "icon": "star", "more": all[s].get("description", "")})
-	for id: String in unit.skills:
-		var s: Dictionary = unit.data.skills[id]
-		out.append({"kind": "skill", "h": 90.0, "name": s.name, "tag": "能力", "icon": "star", "more": ("味方が隣にいる時、" if s.condition == "adjacent_ally" else "") + Link.bonus_words(s.bonus)})
+		for s: Dictionary in ui.link.skill_rows(person()):
+			out.append({"kind": "skill", "h": 90.0, "name": s["name"], "tag": s["tag"], "icon": s["icon"], "more": s["words"] + ("" if s["works"] else "（戦闘では未対応）")})
+	else:
+		for id: String in unit.skills:
+			var s: Dictionary = unit.data.skills[id]
+			out.append({"kind": "skill", "h": 90.0, "name": s.name, "tag": "能力", "icon": "star", "more": Link.skill_words(s)})
 	if not own() and unit.break_immune():
 		out.append({"kind": "skill", "h": 90.0, "name": "重装の壁", "tag": "兵種", "icon": "helm", "more": "ブレイク無効"})
 	return out
@@ -354,6 +356,8 @@ func _identity(r: Rect2) -> void:
 			Ink.gem(self, Vector2(x + 116.0 + 36.0 * float(i), y + LINE * 0.5), 14.0, Ink.WARN if i < unit.shields else Color("28304a"), Ink.GOLD, 2.0)
 		Ink.say(self, Ink.bold, Rect2(x + 110.0 + 36.0 * float(unit.max_shields), y, 110.0, LINE), "%d / %d" % [unit.shields, unit.max_shields], 30, Ink.PALE if unit.shields > 0 else Ink.GOOD)
 		y += LINE
+		if not ails(unit).is_empty():
+			y = _fact(x, y, w, "状態", _condition(), Ink.PALE if unit.statuses.is_empty() else Ink.FOE)
 		y = _fact(x, y, w, "弱点", "・".join((unit.spawn.get("shield_weaknesses", []) as Array).map(func(f: String) -> String: return unit.data.rules.family_titles.get(f, f))), Ink.PALE)
 	else:
 		var marks: PackedStringArray = PackedStringArray()
@@ -361,7 +365,9 @@ func _identity(r: Rect2) -> void:
 			if unit.has_trait(t):
 				marks.append(Link.TRAITS[t])
 		y = _fact(x, y, w, "特性", "・".join(marks) if not marks.is_empty() else "歩兵", Ink.PALE)
-		y = _fact(x, y, w, "状態", _condition(), Ink.PALE)
+		var lines: PackedStringArray = Ink.fold(Ink.bold, _condition(), Ink.FINE, w - 100.0)
+		for i: int in range(lines.size()):
+			y = _fact(x, y, w, "状態" if i == 0 else "", lines[i], Ink.PALE if unit.statuses.is_empty() else Ink.FOE)
 	if not unit.ultimate.is_empty():
 		y = _fact(x, y, w, "予告技", unit.data.arts[unit.ultimate.art_id].name, Ink.WARN)
 		var word: String = "まだ構えていない"
@@ -378,8 +384,18 @@ func _fact(x: float, y: float, w: float, what: String, text: String, tone: Color
 	return y + LINE
 
 
-func _condition() -> String:
+## Poison, sleep, silence with the turns that are left, and what holy water still gives.
+static func ails(u: Unit) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
+	for s: String in u.statuses:
+		out.append("%s 残%d" % [Link.STATUS_WORDS.get(s, s), int(u.statuses[s])])
+	for k: String in u.buffs:
+		out.append("%s%+d" % [Link.STAT_WORDS.get(k, k), int(u.buffs[k])])
+	return out
+
+
+func _condition() -> String:
+	var out: PackedStringArray = ails(unit)
 	if unit.broken > 0:
 		out.append("ブレイク中")
 	var low: Dictionary = unit.debuffs.duplicate()
@@ -387,7 +403,7 @@ func _condition() -> String:
 		low[k] = int(low.get(k, 0)) + int(unit.timed[k].amount)
 	if not low.is_empty():
 		out.append(Link.bonus_words(low, -1))
-	if own():
+	if own() and out.is_empty():
 		out.append("行動済み" if unit.acted else "行動できる")
 	elif out.is_empty():
 		out.append("通常")
@@ -478,6 +494,11 @@ func _paint_thing(c: Roll, r: Rect2, t: Dictionary) -> void:
 			numbers(c, Rect2(x, y + 41.0, end - x, 38.0), [["威力", str(int(d.might))], ["命中", str(int(d.hit))], ["必殺", str(int(d.crit))], ["重さ", str(int(d.weight))], ["射程", Link.reach(d)]])
 			if t["more"] != "":
 				Ink.say(c, Ink.bold, Rect2(x, y + 77.0, end - x, 38.0), t["more"], 28, Ink.WARN)
+		"tool":
+			Ink.medal(c, m, 32.0, Ink.tool_icon(t["id"]), Ink.tool_tone(t["id"]))
+			Ink.say(c, Ink.bold, Rect2(end - 150.0, y, 150.0, 42.0), "残り %d/%d" % [t["uses"], int(t["def"].uses)], 30, Ink.GOLD_HI, 1.0)
+			Ink.say(c, Ink.serif, Rect2(x, y, end - x - 160.0, 42.0), t["def"].name, 34, Ink.PALE)
+			Ink.say(c, Ink.bold, Rect2(x, y + 41.0, end - x, 38.0), t["more"], 28, Ink.MUTED)
 		"art":
 			var a: Dictionary = t["def"]
 			Ink.medal(c, m, 32.0, Ink.family_icon(a.family), Ink.family_tone(a.family), 1.0, Ink.WARN if a.get("ultimate", false) else Ink.GOLD)

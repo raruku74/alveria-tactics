@@ -410,11 +410,10 @@ func record(id: String) -> Dictionary:
 		r["accessory"] = p.accessory.get("id", "")
 		r["level"] = p.level
 		r["exp"] = p.exp
-		r["skills"] = [p.personal_skill, link.catalog.skills[p.job()["class_skill"]]["name"]]
-		for s: String in p.free_skills:
-			r["skills"].append(link.catalog.skills[s]["name"])
+		r["powers"] = link.skill_rows(p)
+		r["skills"] = (r["powers"] as Array).map(func(s: Dictionary) -> String: return s["name"])
 		var last: Dictionary = link.catalog.skills[p.job()["mastery_skill"]]
-		r["way"] = "極めるまで %d / %d 回" % [int(p.mastery.get(p.job_id, 0)), int(last["mastery_count"])]
+		r["way"] = "習得 %d/%d" % [int(p.mastery.get(p.job_id, 0)), int(last["mastery_count"])]
 		r["job"] = job_name(id)
 		_records[id] = r
 		return r
@@ -622,7 +621,7 @@ func _paint_shelf(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 		if i == 0 and k < (who["items"] as Array).size():
 			var d: Dictionary = link.definition(who["items"][k]["id"])
 			var held: bool = k == in_hand()
-			Ink.medal(b, p, 36.0, Ink.family_icon(d["family"]), Ink.family_tone(d["family"]), 1.0, Ink.GOLD_HI if held else Ink.GOLD_LO)
+			thing_medal(b, p, 36.0, who["items"][k]["id"], Ink.GOLD_HI if held else Ink.GOLD_LO)
 			if held:
 				Ink.gem(b, p + Vector2(26.0, -26.0), 11.0, Ink.ALLY_FILL, Ink.GOLD_HI, 1.5)
 		elif i == 1 and k < (who["skills"] as Array).size():
@@ -634,6 +633,17 @@ func _paint_shelf(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 
 func in_hand() -> int:
 	return link.in_hand(chosen) if link.person(chosen) != null else 0
+
+
+## The medal of anything that can be owned.
+func thing_medal(c: CanvasItem, at: Vector2, r: float, id: String, line: Color = Ink.GOLD) -> void:
+	var d: Dictionary = link.definition(id)
+	if d.has("family"):
+		Ink.medal(c, at, r, Ink.family_icon(d["family"]), Ink.family_tone(d["family"]), 1.0, line)
+	elif link.catalog.accessories.has(id):
+		Ink.medal(c, at, r, trinket_icon(id), Color("ffe0a0"), 1.0, line)
+	else:
+		Ink.medal(c, at, r, Ink.tool_icon(id), Ink.tool_tone(id), 1.0, line)
 
 
 func trinket_icon(id: String) -> String:
@@ -676,6 +686,12 @@ func _paint_gear(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 		_empty(b, p, x, r, "空き")
 		return
 	var d: Dictionary = link.definition(items[i]["id"])
+	if not d.has("family"):
+		thing_medal(b, p, 38.0, items[i]["id"])
+		Ink.say(b, Ink.serif, Rect2(x, r.position.y + 10.0, w - 176.0, 48.0), d["name"], 36, Ink.PALE)
+		Ink.say(b, Ink.bold, Rect2(r.end.x - 178.0, r.position.y + 10.0, 160.0, 48.0), "残り %d" % int(items[i]["uses"]), 30, Ink.GOLD_HI, 1.0)
+		Ink.say(b, Ink.bold, Rect2(x, r.position.y + 60.0, w, 42.0), link.tool_words(items[i]["id"]), 28, Ink.MUTED)
+		return
 	Ink.medal(b, p, 38.0, Ink.family_icon(d["family"]), Ink.family_tone(d["family"]), 1.0, Ink.GOLD_HI if on else Ink.GOLD)
 	Ink.say(b, Ink.serif, Rect2(x, r.position.y + 10.0, w - 176.0, 48.0), d["name"], 36, Ink.PALE)
 	if on:
@@ -713,9 +729,15 @@ func _paint_skill(b: Tap, r: Rect2, i: int, who: Dictionary) -> void:
 		return
 	Ink.gem(b, p, 42.0, [Color("7a5a1e"), Color("2c5fa8"), Color("2b3e74")][mini(i, 2)], Ink.GOLD_HI, 2.0)
 	Ink.icon(b, ["crown", "helm", "star"][mini(i, 2)], Rect2(p - Vector2(20, 20), Vector2(40, 40)), Ink.PALE)
-	Ink.say(b, Ink.serif, Rect2(x, r.position.y + 10.0, w - 110.0, 48.0), who["skills"][i], 36, Ink.PALE)
-	Ink.say(b, Ink.bold, Rect2(r.end.x - 118.0, r.position.y + 10.0, 100.0, 48.0), kind, 28, Ink.GOLD, 1.0)
-	Ink.say(b, Ink.bold, Rect2(x, r.position.y + 60.0, w, 42.0), ["この人だけの力。外せない", "いまの兵種でいる間だけ働く" if who["way"] == "" else who["way"], "兵種を極めて得た力を付け替える"][mini(i, 2)], 28, Ink.MUTED)
+	var side: String = kind if i != 1 or who["way"] == "" else kind + "　" + who["way"]
+	var wide: float = Ink.wide(Ink.bold, side, 28) + 8.0
+	Ink.say(b, Ink.serif, Rect2(x, r.position.y + 10.0, w - wide - 8.0, 48.0), who["skills"][i], 36, Ink.PALE)
+	Ink.say(b, Ink.bold, Rect2(r.end.x - 18.0 - wide, r.position.y + 10.0, wide, 48.0), side, 28, Ink.GOLD, 1.0)
+	if who.has("powers"):
+		var one: Dictionary = who["powers"][i]
+		Ink.say(b, Ink.bold, Rect2(x, r.position.y + 60.0, w, 42.0), one["words"] if one["works"] else "この効果は戦闘では未対応です", 28, Ink.PALE if one["works"] else Ink.WARN)
+		return
+	Ink.say(b, Ink.bold, Rect2(x, r.position.y + 60.0, w, 42.0), "仲間に加わると効果を確かめられます", 28, Ink.MUTED)
 
 
 func _empty(b: Tap, p: Vector2, x: float, r: Rect2, words: String) -> void:

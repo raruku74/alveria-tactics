@@ -54,9 +54,10 @@ var rewind: Tap
 var finish: Tap
 var cancel: Tap
 var supply: Tap                        ## the convoy, next to the protagonist
+var tools: Tap                         ## what the chosen one carries and could use now
 var resume_key: Tap                    ## the enemy phase waits after a resume or a turn back in time
 var order_key: Tap                     ## the order of action; a tap goes on to the next one who can act
-var dialog: String = ""                ## "", rewind, end, supply, unit, result
+var dialog: String = ""                ## "", rewind, end, supply, item, unit, result
 var choice: int = -1
 var _page: int = 0
 var active: bool = false
@@ -140,10 +141,13 @@ func _ready() -> void:
 	finish = _key("終了", "moon", "finish")
 	cancel = _key("戻る", "back", "back")
 	supply = _key("輸送隊", "bag", "supply")
+	tools = _key("道具", "flask", "item")
+	tools.tone = Ink.GOOD
 	danger.voice = "ui_danger_toggle"
 	rewind.voice = "ui_menu_open"
 	finish.voice = "ui_menu_open"
 	supply.voice = "ui_menu_open"
+	tools.voice = "ui_menu_open"
 	resume_key = Tap.make(Tap.Look.GOLD, "敵の番を再開", "next", 38)
 	resume_key.pressed.connect(func() -> void: order("resume"))
 	add_child(resume_key)
@@ -191,6 +195,7 @@ func _seat() -> void:
 		[danger, rewind, finish][i].place(Rect2(s.end.x - (w + 10.0) * float(3 - i) + 10.0, y, w, 124.0))
 	cancel.place(Rect2(s.end.x - w, y - 134.0, w, 124.0))
 	supply.place(Rect2(s.end.x - w * 2.0 - 10.0, y - 134.0, w, 124.0))
+	tools.place(Rect2(s.end.x - w * 3.0 - 20.0, y - 134.0, w, 124.0))
 	resume_key.place(Rect2(size.x * 0.5 - 210.0, s.end.y - 132.0, 420.0, 124.0))
 	var from: float = corner_width(false) - 20.0
 	order_key.place(Rect2(from, s.position.y, size.x - corner_width(true) + 20.0 - from, 116.0))
@@ -352,6 +357,10 @@ func order(key: String) -> void:
 				_page = 0
 				_open_dialog("supply")
 			return
+		"item":
+			if not usable().is_empty():
+				_open_dialog("item")
+			return
 		"inspect":
 			var who: Unit = inspected()
 			if who != null:
@@ -394,6 +403,27 @@ func inspected() -> Unit:
 func can_supply() -> bool:
 	var sel: RefCounted = scene.selection
 	return sel.actionable() and sel.destination in [NONE, sel.unit.pos] and scene.game.state.convoy_access(sel.unit) and not scene.game.state.convoy.is_empty()
+
+
+## The plans of every tool that would do something for the chosen one where they are about to stand.
+func usable() -> Array:
+	var sel: RefCounted = scene.selection
+	var out: Array = []
+	if not sel.actionable() or sel.pending.has("other"):
+		return out
+	var to: Vector2i = sel.destination if sel.destination != NONE else sel.unit.pos
+	for i: int in range(sel.unit.inventory.size()):
+		if scene.game.data.items.has(sel.unit.inventory[i].id):
+			var plan: Dictionary = scene.game.preview(sel.unit.id, to, to, i)
+			if plan.get("kind", "") == "item":
+				out.append(plan)
+	return out
+
+
+## Tools in the bag of the chosen one, whether they would help now or not.
+func carried() -> Array:
+	var u: Unit = scene.selection.unit
+	return range(u.inventory.size()).filter(func(i: int) -> bool: return scene.game.data.items.has(u.inventory[i].id)) if u != null else []
 
 
 ## Weapons and combat arts share one pair of arrows; only what reaches the target from here is offered.
@@ -459,6 +489,20 @@ func _open_dialog(what: String) -> void:
 			var go_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "受け取る", "bag", 38), "accept", Rect2(box.position.x + 320.0, y, box.size.x - 360.0, 112.0))
 			go_.voice = "ui_item_get"
 			go_.enable(false)
+		"item":
+			var bag: Array = carried()
+			var plans: Array = usable()
+			for i: int in range(bag.size()):
+				var row: Tap = _dialog_key(Tap.make(Tap.Look.PLAIN), "row/%d" % bag[i], Rect2(box.position.x + 40.0, box.position.y + 156.0 + 122.0 * float(i), box.size.x - 80.0, 114.0))
+				var fit: Array = plans.filter(func(p: Dictionary) -> bool: return p["slot"] == bag[i])
+				row.painter = _paint_tool.bind(bag[i], fit[0] if not fit.is_empty() else {})
+				row.voice = "ui_cursor_move"
+				row.enable(not fit.is_empty())
+			_dialog_key(Tap.make(Tap.Look.PLAIN, "閉じる", "cross", 34), "dialog_close", Rect2(box.position.x + 40.0, y, 260.0, 112.0))
+			var use_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "使う", "check", 38), "accept", Rect2(box.position.x + 320.0, y, box.size.x - 360.0, 112.0))
+			use_.enable(false)
+			if plans.size() == 1:                # nothing to choose between
+				_dialog_order("row/%d" % plans[0]["slot"])
 		"end":
 			_dialog_key(Tap.make(Tap.Look.PLAIN, "まだ続ける", "back", 34), "dialog_close", Rect2(box.position.x + 40.0, y, 300.0, 112.0))
 			_dialog_key(Tap.make(Tap.Look.GOLD, "ターンを終える", "moon", 38), "accept", Rect2(box.position.x + 360.0, y, box.size.x - 400.0, 112.0))
@@ -489,6 +533,9 @@ func _dialog_key(b: Tap, key: String, r: Rect2) -> Tap:
 func dialog_box() -> Rect2:
 	if dialog == "rewind":
 		return Rect2((size - Vector2(1320.0, 1000.0)) * 0.5, Vector2(1320.0, 1000.0))
+	if dialog == "item":
+		var high: float = 306.0 + 122.0 * float(maxi(1, carried().size()))
+		return Rect2((size - Vector2(1040.0, high)) * 0.5 + Vector2(0.0, 26.0), Vector2(1040.0, high))
 	var s: Vector2 = Vector2(980.0, 800.0) if dialog == "supply" else Vector2(860.0, 420.0)
 	return Rect2((size - s) * 0.5 + Vector2(0.0, 26.0), s)
 
@@ -544,6 +591,14 @@ func _dialog_order(key: String) -> void:
 			"end":
 				_close_dialog()
 				_end_turn()
+			"item":
+				var chosen: Array = usable().filter(func(p: Dictionary) -> bool: return p["slot"] == choice)
+				if chosen.is_empty():
+					return
+				_close_dialog()
+				if scene.game.act(chosen[0]["unit"], chosen[0]["to"], chosen[0]["to"], chosen[0]["slot"]):
+					scene.selection.reset()
+				scene._refresh()
 			"supply":
 				var take: int = choice
 				_close_dialog()
@@ -577,6 +632,7 @@ func told(h: Dictionary) -> String:
 		"heal": deed = other + "を回復"
 		"status": deed = other + "を妨害"
 		"wait", "move": deed = "待機"
+		"item": deed = str(scene.game.data.items.get(h.get("item", ""), {}).get("name", "道具")) + "を使用"
 		"supply": deed = "輸送隊から受け取る"
 		"repair": deed = "武器を修理"
 		"barricade": deed = "障害物を攻撃"
@@ -739,6 +795,8 @@ func key(e: InputEventKey) -> bool:
 			order("rewind")
 		KEY_T:
 			order("finish")
+		KEY_U:
+			order("item")
 		_:
 			return false
 	return true
@@ -828,6 +886,7 @@ func _refresh() -> void:
 		b.visible = not fight and not quiet and (not scene.hud.paused or b != finish)
 	resume_key.visible = scene.hud.paused and not quiet
 	supply.visible = not fight and not quiet and can_supply()
+	tools.visible = not fight and not quiet and not usable().is_empty()
 	_line_up()
 	_tune()
 	order_key.visible = not scene.opening and scene.game.state.result == ""
@@ -1189,8 +1248,11 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 			if p.x + 26.0 > inner - 6.0:
 				break
 			if i < u.inventory.size():
-				var d: Dictionary = scene.game.data.weapons[u.inventory[i].id]
-				Ink.medal(c, p, 25.0, Ink.family_icon(d.family), Ink.family_tone(d.family), k, Ink.GOLD_HI if i == u.equipped else Ink.GOLD_LO)
+				var d: Dictionary = scene.game.data.weapons.get(u.inventory[i].id, {})
+				if d.is_empty():
+					Ink.medal(c, p, 25.0, Ink.tool_icon(u.inventory[i].id), Ink.tool_tone(u.inventory[i].id), k, Ink.GOLD_LO)
+				else:
+					Ink.medal(c, p, 25.0, Ink.family_icon(d.family), Ink.family_tone(d.family), k, Ink.GOLD_HI if i == u.equipped else Ink.GOLD_LO)
 			else:
 				c.draw_arc(p, 23.0, 0.0, TAU, 40, Color(Ink.GOLD_LO, 0.6 * k), 1.5, true)
 		var note: String = ""
@@ -1198,6 +1260,8 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 			note = "盾 %d/%d" % [u.shields, u.max_shields]
 		elif u.broken > 0:
 			note = "ブレイク中"
+		elif not Dossier.ails(u).is_empty():
+			note = "・".join(Dossier.ails(u))
 		elif not own:
 			note = scene.game.data.rules.ai_titles.get(u.ai, "")
 		elif u.acted:
@@ -1258,6 +1322,9 @@ func _paint_dialog() -> void:
 			var idle: int = scene.game.state.living("player").filter(func(u: Unit) -> bool: return scene.game.state.ready(u)).size()
 			Ink.say(c, Ink.serif, title, "ターン終了", 48, Ink.GOLD_HI, 0.5, 6)
 			Ink.say(c, Ink.bold, Rect2(line.position + Vector2(0, 38), line.size + Vector2(0, 20)), "まだ動ける仲間が %d 人います" % idle if idle > 0 else "全員が行動を終えました", 34, Ink.PALE, 0.5)
+		"item":
+			Ink.say(c, Ink.serif, title, "道具", 48, Ink.GOLD_HI, 0.5, 6)
+			Ink.say(c, Ink.bold, line, "使うと、%sの行動は終わります" % scene.selection.unit.title if scene.selection.unit != null else "", 30, Ink.MUTED, 0.5)
 		"supply":
 			Ink.say(c, Ink.serif, title, "輸送隊", 48, Ink.GOLD_HI, 0.5, 6)
 			Ink.say(c, Ink.bold, line, "受け取ると、この人の行動は終わります", 30, Ink.MUTED, 0.5)
@@ -1298,6 +1365,13 @@ func _paint_supply(b: Tap, r: Rect2, a: float, n: int) -> void:
 	var item: Dictionary = scene.game.state.convoy[n]
 	var weapon: Dictionary = scene.game.data.weapons.get(item["id"], {})
 	var at: Vector2 = r.position + Vector2(52.0, r.size.y * 0.5)
+	var tool: Dictionary = scene.game.data.items.get(item["id"], {})
+	if not tool.is_empty():
+		Ink.medal(b, at, 34.0, Ink.tool_icon(item["id"]), Ink.tool_tone(item["id"]), a)
+		Ink.say(b, Ink.serif, Rect2(r.position.x + 104.0, r.position.y + 10.0, 480.0, 50.0), tool["name"], 38, Color(Ink.PALE, a))
+		Ink.say(b, Ink.bold, Rect2(r.position.x + 104.0, r.position.y + 62.0, 480.0, 40.0), tool.get("description", ""), 28, Color(Ink.MUTED, a))
+		Ink.say(b, Ink.bold, Rect2(r.end.x - 260.0, r.position.y, 236.0, r.size.y), "残り %d 回" % int(item.get("uses", 0)), 32, Color(Ink.MUTED, a), 1.0)
+		return
 	if weapon.is_empty():
 		Ink.medal(b, at, 34.0, "ring", Color("ffe0a0"), a)
 		Ink.say(b, Ink.serif, Rect2(r.position.x + 104.0, r.position.y, 480.0, r.size.y), scene.game.data.accessories[item["id"]]["name"], 38, Color(Ink.PALE, a))
@@ -1306,3 +1380,34 @@ func _paint_supply(b: Tap, r: Rect2, a: float, n: int) -> void:
 	Ink.medal(b, at, 34.0, Ink.family_icon(weapon["family"]), Ink.family_tone(weapon["family"]), a)
 	Ink.say(b, Ink.serif, Rect2(r.position.x + 104.0, r.position.y, 480.0, r.size.y), weapon["name"], 38, Color(Ink.PALE, a))
 	Ink.say(b, Ink.bold, Rect2(r.end.x - 260.0, r.position.y, 236.0, r.size.y), "残り %d 回" % int(item.get("uses", 0)), 32, Color(Ink.MUTED, a), 1.0)
+
+
+## A tool of the chosen one: what it is, how often it still works, and what it would do now.
+func _paint_tool(b: Tap, r: Rect2, a: float, slot_: int, plan: Dictionary) -> void:
+	var u: Unit = scene.selection.unit
+	if u == null or slot_ >= u.inventory.size():
+		return
+	var id: String = u.inventory[slot_].id
+	var item: Dictionary = scene.game.data.items.get(id, {})
+	Ink.medal(b, r.position + Vector2(56.0, r.size.y * 0.5), 38.0, Ink.tool_icon(id), Ink.tool_tone(id), a)
+	Ink.say(b, Ink.serif, Rect2(r.position.x + 112.0, r.position.y + 10.0, 260.0, 50.0), item.get("name", ""), 40, Color(Ink.PALE, a))
+	Ink.say(b, Ink.bold, Rect2(r.position.x + 380.0, r.position.y + 10.0, 160.0, 50.0), "残り %d 回" % int(u.inventory[slot_].uses), 30, Color(Ink.GOLD_HI, a))
+	Ink.say(b, Ink.bold, Rect2(r.position.x + 112.0, r.position.y + 62.0, 430.0, 40.0), item.get("description", ""), 28, Color(Ink.MUTED, a))
+	var says: String = _effect(u, item, plan)
+	Ink.say(b, Ink.serif, Rect2(r.position.x + 552.0, r.position.y, r.size.x - 576.0, r.size.y), says, 44 if not plan.is_empty() else 32, Color(Ink.GOOD if not plan.is_empty() else Ink.MUTED, a), 1.0, 6)
+
+
+func _effect(u: Unit, item: Dictionary, plan: Dictionary) -> String:
+	var use: Dictionary = item.get("battle", {})
+	if plan.has("target_hp"):
+		return "HP %d → %d" % [u.hp, int(plan["target_hp"])]
+	if plan.has("cure"):
+		return "毒 → 回復"
+	if plan.has("buff"):
+		var now: int = int(u.stats["res"]) + int(u.buffs.get("res", 0))
+		return "魔防 %d → %d" % [now, int(u.stats["res"]) + int(plan["buff"])]
+	if use.has("heal"):
+		return "HPは満タンです"
+	if use.has("cure"):
+		return "毒を受けていません"
+	return "効果が続いています" if use.has("buff") else "戦闘では使えません"

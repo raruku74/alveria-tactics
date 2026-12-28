@@ -226,12 +226,17 @@ func _battle_shots() -> void:
 		b.growth.push([{"person": "elias", "unit": "protag_sword", "amount": 42, "exp": 70, "exp_after": 12, "level": 1, "ups": [{"level": 2, "gains": {"hp": 1, "str": 1, "skl": 1, "spd": 1, "def": 1}, "stats": p.stats()}]}])
 		await shot("level", 3.2)
 		b.growth.clear()
-	for take: Array in [["alma_cast", "fire", [0.95, 1.30, 1.62, 1.95]], ["alma_thunder", "thunder", [1.62, 1.95]], ["therese_heal", "heal", [0.9, 1.5, 1.9]], ["cutin", "critsword", [0.30, 0.52, 0.80]], ["break", "slash", [0.95, 1.10]], ["art", "art", [0.9, 1.25]], ["telegraph", "telegraph", [1.5]], ["ultimate", "ultimate", [1.0, 1.75]]]:
+	for take: Array in [["alma_cast", "fire", [0.95, 1.30, 1.62, 1.95]], ["alma_thunder", "thunder", [1.62, 1.95]], ["storm_sword", "storm", [0.5, 0.9, 1.2, 1.5, 1.8]], ["therese_heal", "heal", [0.9, 1.5, 1.9]], ["cutin", "critsword", [0.30, 0.52, 0.80]], ["break", "slash", [0.95, 1.10]], ["art", "art", [0.9, 1.25]], ["telegraph", "telegraph", [1.5]], ["ultimate", "ultimate", [1.0, 1.75]]]:
 		if not want(take[0]):
 			continue
 		b._restart()
 		await sit(0.6)
-		var events: Array = studio._take(take[1])
+		var events: Array = []
+		if take[1] == "storm":                   # a sword of magic, from two tiles away
+			studio._place("protag_sword", Vector2i(8, 9))
+			events = [studio._blow("protag_sword", "e_a1_axe", "storm_sword", {"amount": 9})]
+		else:
+			events = studio._take(take[1])
 		f.director.push(f.game.state.snapshot(), events)
 		var at: float = 0.0
 		for i: int in range((take[2] as Array).size()):
