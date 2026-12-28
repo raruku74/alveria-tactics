@@ -4,6 +4,8 @@ extends "res://scenes/ch01_playable_hd2d/field/dev/inspector.gd"
 ##   --run=defeat    the hero falls: defeat screen, back in time, then again and back to the camp
 ##   --run=renew     a victory fought once more is taken back; the record starts over from the settings
 ##   --run=tools     bought tools are used in the battle, taken back in time and suspended; the skills of the six at work
+##   --run=trade     belongings change hands in the battle, with companions and with the convoy, and what follows
+##   --run=leave_locked / --run=return_locked  with the same --slot=<name>: closed between a deal and the attack after it
 ##   --run=leave / --run=return  with the same --slot=<name>: the battle survives closing the game
 ## Every screen is also measured: words fit, nothing overlaps, keys are large enough. --album=<dir> keeps pictures.
 ## Run with --fixed-fps 12: the staging is played in full, only faster than on the clock.
@@ -61,12 +63,15 @@ func _go() -> void:
 		"all", "1": await _all_of_it()
 		"defeat": await _defeat()
 		"tools": await _with_tools()
+		"trade": await _with_trade()
+		"leave_locked": await _leave_locked()
+		"return_locked": await _return_locked()
 		"leave": await _leave()
 		"return": await _return()
 		"renew": await _renew()
 	print("[RULER] %d states, %d words (smallest %d px), smallest key %s" % [states, sayings, least, smallest])
 	print("[TUNES] ", " > ".join(tunes))
-	if args["run"] != "leave":
+	if not args["run"] in ["leave", "leave_locked"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(scene.suspend_path))
 	_done("run=" + str(args["run"]))
 
@@ -1221,6 +1226,13 @@ func _to_battle() -> void:
 		for id: String in ["vulnerary", "concoction", "antitoxin", "pure_water"]:
 			await _ware(id)
 			await _order("buy")
+	if args["run"] in ["trade", "leave_locked"]:
+		await _hit(app.base.menu["shop"], "shop")
+		await _hit(app.base.shop.kinds["other"], "others")
+		await _ware("vulnerary")
+		await _order("buy")
+		for id: String in ["steel_lance", "speed_ring", "vulnerary", "iron_sword", "fire_tome", "iron_axe", "iron_bow", "heal_staff", "concoction", "steel_sword"]:      # laid there for the test
+			app.link.camp.inventory.convoy.append({"id": id, "uses": int(app.link.definition(id).get("uses", 0))})
 	await _hit(app.base.menu["battle"], "march")
 	await _arrive("battle")
 	await _press(ui.size * 0.5)
@@ -1511,3 +1523,393 @@ func _renew() -> void:
 	await _hit(app.base.menu["battle"], "march")
 	await _arrive("battle")
 	_ok(link.war.growth.mode == "fixed" and link.camp.growth.mode == "fixed", "the battle grows as it was chosen")
+
+
+# --- Belongings change hands -----------------------------------------------------------------------------------
+
+func _bag(u: Unit) -> Array:
+	return u.inventory.map(func(i: Dictionary) -> String: return i.id)
+
+
+## Puts somebody somewhere for the test only.
+func _stage(id: String, at: Vector2i) -> void:
+	var u: Unit = scene.game.state.units[id]
+	u.pos = at
+	scene.actors[id].sync(u.snapshot(), scene.ground, str(u.weapon().get("family", "")))
+
+
+## Everything the player sees agrees with the rules: figures, weapons in hand, the only square left to go to.
+func _settled(u: Unit, at: Vector2i, what: String) -> void:
+	var a: Actor = scene.actors[u.id]
+	_ok(u.pos == at and u.move_locked and not u.acted and scene.game.state.ready(u), what + ": the walk is settled, the order is still open")
+	_ok(a.tile == at and a.position.is_equal_approx(scene.ground.stand(at)) and a.family == str(u.weapon().get("family", "")), what + ": the figure stands there with the right weapon")
+	_ok(scene.selection.unit == u and scene.selection.moves == {at: 0} and scene.selection.slot == u.equipped and scene.selection.pending.get("kind", "") == "wait", what + ": every older plan is void")
+
+
+## A row of the convoy, rolled into sight by hand.
+func _load(id: String) -> void:
+	var x: Control = ui.exchange
+	var row: int = -1
+	for i: int in range(x.lines.size()):
+		if scene.game.state.convoy[x.lines[i]]["id"] == id:
+			row = i
+	if not _ok(row >= 0, "%s lies in the convoy" % id):
+		return
+	for i: int in range(12):
+		await _until(x.roll.settled, 3.0)
+		var y: float = x.ROW * (float(row) + 0.5) - x.roll.at
+		_touch = not _touch
+		if y > 10.0 and y < x.roll.size.y - 10.0:
+			await _press(x.roll.global_position + Vector2(x.roll.room() * 0.4, y))
+			return
+		var by: float = clampf(x.roll.size.y * 0.5 - y, -440.0, 440.0)
+		await _drag(x.roll.global_position + Vector2(x.roll.room() * 0.4, x.roll.size.y * 0.5 - by * 0.5), Vector2(0.0, by))
+	_ok(false, "%s is found by rolling" % id)
+
+
+func _walk_to(u: Unit, to: Vector2i) -> void:
+	await _tap_tile(u.pos)
+	_ok(scene.selection.unit == u, "%s is chosen" % u.id)
+	if to != u.pos:
+		await _tap_tile(to)
+	_ok(ui.place() == to, "%s is the place to go" % to)
+
+
+## A square to walk to with an enemy put beside it: {to, foe}. The hero and one more stand next to it.
+func _meeting(u: Unit) -> Dictionary:
+	var g: Battle = scene.game
+	for t: Vector2i in g.state.destinations(u):
+		if t == u.pos or g.trade_partners(u.id, t).size() < 2 or not g.state.hero_id in g.trade_partners(u.id, t):
+			continue
+		for d: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
+			if g.state.grid.cells.has(t + d) and g.state.unit_at(t + d) == null and not scene.ground.symbol(t + d) in "W#c~" and absf(g.state.grid.elevation(t + d) - g.state.grid.elevation(t)) < 0.6:
+				return {"to": t, "foe": t + d}
+	return {}
+
+
+func _with_trade() -> void:
+	await _to_battle()
+	var g: Battle = scene.game
+	var x: Control = ui.exchange
+	var hero: Unit = g.state.units["protag_sword"]
+	var celia: Unit = g.state.units["ally_lance"]
+	_ok(_bag(hero) == ["iron_sword", "vulnerary"] and _bag(celia) == ["iron_lance", "javelin"] and g.state.convoy.size() == 10, "everybody has what the camp gave %s %s" % [_bag(hero), _bag(celia)])
+	_stage("ally_armor_axe", Vector2i(8, 10))
+	var plan: Dictionary = _meeting(celia)
+	if not _ok(not plan.is_empty(), "there is a square between two companions"):
+		return
+	var to: Vector2i = plan["to"]
+	var home: Vector2i = celia.pos
+	_stage("e_a1_axe", plan["foe"])
+	var foe: Unit = g.state.units["e_a1_axe"]
+	g.changed.connect(func(events: Array) -> void: _events.append_array(events.duplicate(true)))
+	var state: Dictionary = g.state.snapshot()
+	var war: String = app.link.war.serialize()
+	# opened and closed without a deed
+	await _walk_to(celia, to)
+	_ok(ui.trade.visible and ui.supply.visible, "both keys are offered beside the hero")
+	await _measure_screen("battle, trade offered")
+	await _picture("60_trade_key")
+	var pending: Dictionary = scene.selection.pending.duplicate(true)
+	for way: String in ["key", "beside", "escape"]:
+		await _hit(ui.trade, "trade")
+		_ok(ui.dialog == "trade" and x.visible, "the sheet opens")
+		if way == "key":
+			await _hit(x.other[0], "a look at a thing")
+			await _hit(x.close_key, "close")
+		elif way == "beside":
+			await _press(Vector2(x.box().position.x * 0.5, ui.size.y * 0.5))
+		else:
+			await _key(KEY_ESCAPE)
+		_ok(ui.dialog == "" and not x.visible and g.state.snapshot() == state and g.history.is_empty() and scene.selection.pending == pending and scene.selection.destination == to, "closed by %s without a deed, the proposal is as before" % way)
+	await _hit(ui.supply, "supply")
+	await _hit(x.close_key, "close")
+	_ok(g.state.snapshot() == state and scene.selection.pending == pending, "so it is with the convoy")
+	await _hit(ui.cancel, "back")
+	_ok(scene.selection.destination == NONE and scene.selection.moves.size() > 1 and celia.pos == home, "and the walk can still be taken back")
+	await _tap_tile(to)
+	# companions
+	await _hit(ui.trade, "trade")
+	await _measure_screen("trade, two companions", x)
+	_ok(x.partners.size() >= 2 and x.tabs[1].visible, "two companions have their tabs")
+	while x.ally != hero:
+		await _hit(x.tabs[posmod(x.partners.find(x.ally.id) + 1, x.partners.size())], "the other companion")
+	await _hit(x.own[3], "an empty place")
+	await _hit(x.other[3], "another empty place")
+	_ok(not x.good and g.history.is_empty() and Sound.heard[-1] == "ui_error", "nothing for nothing: " + x.word)
+	await _hit(x.other[1], "the potion")
+	await _measure_screen("trade, a thing is chosen", x)
+	_ok(_said("ここへ受け取る"), "the empty place invites")
+	await _picture("61_trade_pick")
+	await _hit(x.own[2], "the empty place")
+	_ok(_bag(celia) == ["iron_lance", "javelin", "vulnerary"] and _bag(hero) == ["iron_sword"] and x.word == "傷薬をエリアスから受け取りました", "taken: " + x.word)
+	_ok(Sound.heard[-1] == "ui_item_get", "and heard")
+	_settled(celia, to, "taken")
+	await _measure_screen("trade, taken", x)
+	await _picture("62_trade_done")
+	_ok(ui.told(g.history[0]) == "セリア：エリアスと交換" and g.history[0]["turn"] == 1, "the scroll says: " + ui.told(g.history[0]))
+	await _hit(x.own[4], "an empty place first")
+	await _hit(x.other[0], "then the sword")
+	_ok(_bag(celia)[-1] == "iron_sword" and hero.inventory.is_empty() and scene.actors["protag_sword"].family == "", "an empty place may be chosen first; the hero's hands are empty")
+	await _hit(x.own[3], "the sword")
+	await _measure_screen("trade, not for her", x)
+	_ok(_said("鉄の剣　エリアスは装備できます") and x.wield.disabled, "who can hold it is said, she cannot")
+	await _hit(x.other[0], "back to the hero")
+	_ok(hero.weapon().get("id", "") == "iron_sword" and scene.actors["protag_sword"].family == "sword", "the hero holds it again")
+	await _hit(x.own[0], "the lance")
+	await _hit(x.other[0], "for the sword")
+	_ok(_bag(celia)[0] == "iron_sword" and _bag(hero) == ["iron_lance"] and x.word == "鉄の槍と鉄の剣を交換しました", "swapped: " + x.word)
+	await _hit(x.other[0], "the lance")
+	await _hit(x.own[0], "for the sword again")
+	_ok(_bag(celia) == ["iron_lance", "javelin", "vulnerary"], "and swapped back")
+	var first: Unit = x.ally
+	await _hit(x.tabs[posmod(x.partners.find(first.id) + 1, x.partners.size())], "the other companion")
+	_ok(x.ally != first and x.pick.is_empty(), "turned to " + x.ally.title)
+	var had: int = x.ally.inventory.size()
+	await _hit(x.own[2], "the potion")
+	await _hit(x.other[had], "to the second companion")
+	_ok(_bag(x.ally)[-1] == "vulnerary" and _bag(celia).size() == 2, "one session serves two companions")
+	await _hit(x.other[had], "the potion")
+	await _hit(x.own[2], "back")
+	await _hit(x.own[0], "the lance in hand")
+	_ok(x.wield.disabled == (celia.equipped == 0), "what is in hand and first is not taken up again")
+	await _hit(x.own[1], "the javelin")
+	await _measure_screen("trade, to take up", x)
+	await _hit(x.wield, "take up")
+	_ok(_bag(celia)[0] == "javelin" and celia.equipped == 0 and x.word == "手槍を装備しました", "taken up: " + x.word)
+	_ok(ui.told(g.history[-1]) == "セリア：装備を持ち替え", "the scroll says: " + ui.told(g.history[-1]))
+	await _measure_screen("trade, taken up", x)
+	await _picture("63_trade_wield")
+	await _hit(x.close_key, "close")
+	_settled(celia, to, "closed")
+	await _measure_screen("battle, walk settled")
+	_ok(_said("移動は確定済み　この場から行動できます"), "it is said that the walk is settled")
+	await _picture("64_locked")
+	# no way back
+	await _tap_tile(home)
+	_ok(celia.pos == to and scene.selection.destination != home, "the old square cannot be chosen any more")
+	await _key(KEY_ESCAPE)
+	await _key(KEY_ESCAPE)
+	_ok(celia.pos == to and celia.move_locked, "back does not lead back either")
+	_ok(not ui.all_done() and g.state.ready(celia), "she still counts as somebody who can act")
+	_same_on_disk("a settled walk")
+	if scene.selection.unit != celia:
+		await _tap_tile(to)
+	# again, then the blow from where she stands
+	var deeds: int = g.history.size()
+	await _hit(ui.trade, "trade again")
+	await _hit(x.close_key, "close")
+	_ok(g.history.size() == deeds, "looking again costs nothing")
+	await _tap_tile(foe.pos)
+	_ok(scene.selection.pending.get("other", "") == foe.id and scene.selection.pending["to"] == to, "the forecast is for the blow from here")
+	await _sit(0.5)
+	await _picture("65_locked_forecast")
+	await _hit(ui.forecast.go, "attack")
+	await _still()
+	_ok(celia.acted and celia.pos == to and _events.any(func(e: Dictionary) -> bool: return e["kind"] == "strike" and e["unit"] == celia.id), "she strikes and her order is over")
+	_ok(not Sound.heard.has("se_weapon_broken"), "nothing that was given away counts as broken")
+	# back to the moment before the deal
+	await _back_to(0, state, war, "66_trade_rewind", "before the deal")
+	_ok(scene.actors["ally_lance"].tile == home, "the figure is at home again")
+	# deal and wait
+	await _walk_to(celia, to)
+	await _hit(ui.trade, "trade")
+	while x.ally != hero:
+		await _hit(x.tabs[posmod(x.partners.find(x.ally.id) + 1, x.partners.size())], "the other companion")
+	await _hit(x.own[1], "the javelin")
+	await _hit(x.other[2], "to the hero")
+	_ok(x.word == "手槍をエリアスに渡しました" and Sound.heard[-1] == "ui_confirm", "given: " + x.word)
+	await _hit(x.close_key, "close")
+	await _hit(ui.finish, "wait")
+	await _still()
+	_ok(celia.acted and celia.pos == to and g.history.size() == 2, "a deal and waiting")
+	await _convoy_run(hero)
+	await _chest_run()
+
+
+## Turns back by hand and compares with what was noted.
+func _back_to(n: int, state: Dictionary, war: String, picture: String, what: String) -> void:
+	await _hit(ui.rewind, "rewind")
+	await _sit(0.3)
+	await _moment(n)
+	await _measure_screen("rewind, " + what, ui._shield)
+	await _picture(picture)
+	await _dialog("accept")
+	await _still()
+	_ok(scene.game.state.snapshot() == state and app.link.war.serialize() == war and scene.game.history.size() == n, "back %s: places, belongings, convoy and growth" % what)
+
+
+func _same_on_disk(what: String) -> void:
+	var copy: Battle = Battle.new(scene.CHAPTER)
+	var twin: Link = Link.new()
+	twin.open(app.base.sheet, app.link.path)
+	twin.teach(copy)
+	_ok(Suspend.resume(copy, scene.suspend_path) and twin.resume(copy, scene.suspend_path) and copy.state.snapshot() == scene.game.state.snapshot() and copy.history.size() == scene.game.history.size(), what + " is written down exactly")
+
+
+func _convoy_run(hero: Unit) -> void:
+	var g: Battle = scene.game
+	var x: Control = ui.exchange
+	var state: Dictionary = g.state.snapshot()
+	var war: String = app.link.war.serialize()
+	var at: int = g.history.size()
+	await _tap_tile(hero.pos)
+	await _hit(ui.supply, "supply")
+	_ok(ui.dialog == "supply" and x.lines.size() == 10, "the convoy opens")
+	await _measure_screen("convoy", x)
+	var seen: int = 0
+	for k: String in x.kinds:
+		await _hit(x.kinds[k], k)
+		await _measure_screen("convoy, kind " + k, x)
+		seen += x.lines.size() if k != "all" else 0
+	_ok(seen == 10, "every thing has its kind (%d)" % seen)
+	await _hit(x.kinds["all"], "all")
+	var mid: Vector2 = x.roll.global_position + Vector2(x.roll.room() * 0.4, x.roll.size.y * 0.8)
+	for finger: bool in [true, false]:
+		_touch = finger
+		await _drag(mid, Vector2(0.0, -300.0))
+		_ok(x.roll.at > 100.0 and x.pick.is_empty(), "a drag rolls and chooses nothing")
+		await _drag(mid - Vector2(0.0, 320.0), Vector2(0.0, 600.0))
+		await _until(func() -> bool: return x.roll.settled() and x.roll.at == 0.0, 3.0)
+	await _load("steel_sword")
+	await _measure_screen("convoy, a sword is chosen", x)
+	await _picture("67_convoy_pick")
+	await _hit(x.act, "take")
+	_ok(_bag(hero) == ["iron_sword", "vulnerary", "javelin", "steel_sword"] and g.state.convoy.size() == 9 and x.word == "鋼の剣を受け取りました", "taken: " + x.word)
+	_settled(hero, hero.pos, "convoy")
+	_ok(ui.told(g.history[at]) == "エリアス：輸送隊を使用", "the scroll says: " + ui.told(g.history[at]))
+	await _hit(x.own[3], "the steel sword")
+	await _hit(x.wield, "take up")
+	_ok(hero.weapon().id == "steel_sword" and hero.equipped == 0, "it can be taken up at once")
+	await _hit(x.own[3], "the javelin")
+	await _hit(x.act, "put away")
+	_ok(g.state.convoy.size() == 10 and g.state.convoy[-1]["id"] == "javelin" and hero.inventory.size() == 3, "put away: " + x.word)
+	await _load("concoction")
+	await _hit(x.own[2], "for the potion")
+	_ok(_bag(hero)[2] == "concoction" and x.word == "傷薬を預け、調合薬を受け取りました", "swapped: " + x.word)
+	# the ring
+	await _hit(x.own[5], "the place of the ring")
+	await _load("speed_ring")
+	_ok(hero.accessory_id == "speed_ring" and x.word == "速さの指輪を受け取りました", "worn by two taps: " + x.word)
+	await _measure_screen("convoy, ring worn", x)
+	await _picture("68_convoy_ring")
+	await _hit(x.own[5], "the ring")
+	await _hit(x.act, "take off")
+	_ok(hero.accessory_id == "" and g.state.convoy[-1].get("accessory", false), "taken off: " + x.word)
+	await _load("speed_ring")
+	_ok(x.act.label == "着ける", "the key says so")
+	await _hit(x.act, "wear")
+	_ok(hero.accessory_id == "speed_ring", "worn by the key")
+	# a full bag
+	for id: String in ["iron_axe", "iron_bow"]:
+		await _load(id)
+		await _hit(x.act, "take")
+	_ok(hero.inventory.size() == 5, "five things")
+	await _load("fire_tome")
+	_ok(x.act.disabled, "a sixth cannot be taken")
+	await _measure_screen("convoy, bag full", x)
+	_ok(_said("所持品がいっぱいです。左の品を選ぶと入れ替えます"), "and it is said what to do")
+	await _picture("69_convoy_full")
+	await _hit(x.own[3], "for the axe")
+	_ok(_bag(hero)[3] == "fire_tome" and hero.inventory.size() == 5, "but it can be swapped: " + x.word)
+	await _hit(x.close_key, "close")
+	_settled(hero, hero.pos, "convoy closed")
+	hero.hp = 11                                 # a wound for the test
+	scene.actors["protag_sword"].sync(hero.snapshot(), scene.ground, "sword")
+	ui._sig = ""
+	await _frames(3)
+	await _use_open_tool(hero, "concoction")
+	await _back_to(at, state, war, "70_convoy_rewind", "before the convoy")
+	# a companion walks to the hero and uses the convoy
+	var bern: Unit = g.state.units["ally_armor_axe"]
+	var to: Vector2i = NONE
+	for t: Vector2i in g.state.destinations(bern):
+		if t != bern.pos and g.can_supply(bern.id, t):
+			to = t
+	if not _ok(to != NONE, "Bern can walk to the hero"):
+		return
+	await _walk_to(bern, to)
+	await _hit(ui.supply, "supply")
+	await _load("iron_axe")
+	await _hit(x.act, "take")
+	_settled(bern, to, "Bern at the convoy")
+	await _hit(x.close_key, "close")
+	await _hit(ui.finish, "wait")
+	await _still()
+	_ok(bern.acted and bern.pos == to and ui.told(g.history[-2]) == "ベルン：輸送隊を使用", "and waits")
+	_same_on_disk("the convoy")
+
+
+func _use_open_tool(u: Unit, item: String) -> void:
+	await _hit(ui.tools, "tools")
+	await _dialog("row_%d" % _bag(u).find(item))
+	await _dialog("accept")
+	await _still()
+	_ok(u.acted and u.hp > 11, "a tool is used after the deal (%d)" % u.hp)
+
+
+## A deal on the square of the chest opens it as well: two people are put there for the test.
+func _chest_run() -> void:
+	var g: Battle = scene.game
+	var x: Control = ui.exchange
+	var spot: Vector2i = g.state.grid.chests.keys()[0]
+	var lutz: Unit = g.state.units["ally_archer"]
+	var free: Array = [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP].map(func(d: Vector2i) -> Vector2i: return spot + d).filter(func(t: Vector2i) -> bool: return g.state.grid.cells.has(t) and g.state.unit_at(t) == null and not scene.ground.symbol(t) in "W#c~")
+	if not _ok(free.size() >= 2, "there is room beside the chest"):
+		return
+	_stage("ally_archer", free[0])
+	_stage("ally_mage", free[1])
+	await _walk_to(lutz, spot)
+	await _hit(ui.trade, "trade")
+	await _hit(x.other[0], "a book")
+	await _hit(x.own[lutz.inventory.size()], "for Lutz")
+	_ok(g.state.grid.chests.is_empty() and x.more.begins_with("宝箱から") and Sound.heard.has("map_chest_open"), "the chest is opened with it: " + x.more)
+	await _measure_screen("trade on a chest", x)
+	_settled(lutz, spot, "on the chest")
+	await _hit(x.close_key, "close")
+
+
+func _leave_locked() -> void:
+	await _to_battle()
+	var g: Battle = scene.game
+	var x: Control = ui.exchange
+	var celia: Unit = g.state.units["ally_lance"]
+	_stage("ally_armor_axe", Vector2i(8, 10))
+	var plan: Dictionary = _meeting(celia)
+	_stage("e_a1_axe", plan["foe"])
+	await _walk_to(celia, plan["to"])
+	await _hit(ui.trade, "trade")
+	while x.ally.id != "protag_sword":
+		await _hit(x.tabs[posmod(x.partners.find(x.ally.id) + 1, x.partners.size())], "the other companion")
+	await _hit(x.other[1], "the potion")
+	await _hit(x.own[2], "for Celia")
+	_settled(celia, plan["to"], "left behind")
+	print("[LEAVE] state %d  war %d  camp %d" % [hash(var_to_str(g.state.snapshot())), hash(app.link.war.serialize()), hash(app.link.camp.serialize())])
+
+
+func _return_locked() -> void:
+	var g: Battle = scene.game
+	var celia: Unit = g.state.units["ally_lance"]
+	print("[RETURN] state %d  war %d  camp %d" % [hash(var_to_str(g.state.snapshot())), hash(app.link.war.serialize()), hash(app.link.camp.serialize())])
+	var to: Vector2i = celia.pos
+	_ok(celia.move_locked and to != celia.home, "the settled walk has survived closing the game")
+	await _hit(app.chart.skip_key, "skip")
+	await _hit(app.chart.resume_key, "resume")
+	await _arrive("battle")
+	await _still()
+	_settled(celia, to, "after the return")
+	_ok(_bag(celia) == ["iron_lance", "javelin", "vulnerary"] and ui.told(g.history[0]) == "セリア：エリアスと交換", "with the belongings and the scroll")
+	await _measure_screen("battle, resumed with a settled walk")
+	await _picture("71_resumed_locked")
+	var foe: Unit = g.state.units["e_a1_axe"]
+	await _tap_tile(foe.pos)
+	_ok(scene.selection.pending.get("other", "") == foe.id and scene.selection.pending["to"] == to, "the blow from there is offered")
+	await _hit(ui.forecast.go, "attack")
+	await _still()
+	_ok(celia.acted and celia.pos == to, "and struck")
+	await _hit(ui.rewind, "rewind")
+	await _sit(0.3)
+	await _moment(0)
+	await _dialog("accept")
+	await _still()
+	_ok(celia.pos == celia.home and not celia.move_locked and _bag(g.state.units["protag_sword"]) == ["iron_sword", "vulnerary"], "even then time leads back before the deal")

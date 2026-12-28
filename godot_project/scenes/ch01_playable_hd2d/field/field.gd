@@ -414,6 +414,8 @@ func _on_changed(events: Array) -> void:
 		director.cancel(game.state.snapshot())       # a rewind: nothing is ever replayed
 	elif events.is_empty():
 		director.cancel(game.state.snapshot())
+	elif events.any(func(e: Dictionary) -> bool: return e["kind"] in ["trade", "supply"] and e.has("give")):
+		director.cancel(game.state.snapshot())       # behind the open sheet: everybody stands there at once, in the new arms
 	else:
 		director.push(game.state.snapshot(), events.duplicate(true))
 	_note_phase()

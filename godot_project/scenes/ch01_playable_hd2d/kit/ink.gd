@@ -223,6 +223,8 @@ static func rule(c: CanvasItem, from: Vector2, length: float, color: Color, jewe
 static func icon(c: CanvasItem, name_: String, box: Rect2, color: Color = PALE) -> void:
 	if name_ == "flask":
 		_flask(c, box, color)
+	elif name_ == "swap":
+		_swap(c, box, color)
 	if not _cells.has(name_):
 		return
 	var s: float = minf(box.size.x, box.size.y)
@@ -246,6 +248,17 @@ static func _flask(c: CanvasItem, box: Rect2, color: Color) -> void:
 		var t: float = PI * float(i) / 12.0
 		full.append(at + (Vector2(0.5, 0.67) + Vector2(cos(t), sin(t)) * 0.20) * s)
 	c.draw_colored_polygon(full, color)
+
+
+## Two arrows passing each other, drawn: something changes hands.
+static func _swap(c: CanvasItem, box: Rect2, color: Color) -> void:
+	var s: float = minf(box.size.x, box.size.y)
+	var at: Vector2 = box.get_center() - Vector2(s, s) * 0.5
+	for way: float in [1.0, -1.0]:
+		var p: PackedVector2Array = PackedVector2Array()
+		for v: Vector2 in [Vector2(-0.42, -0.07), Vector2(0.14, -0.07), Vector2(0.14, -0.20), Vector2(0.44, 0.0), Vector2(0.14, 0.20), Vector2(0.14, 0.07), Vector2(-0.42, 0.07)]:
+			p.append(at + (Vector2(0.5, 0.5 - 0.21 * way) + v * way) * s)
+		c.draw_colored_polygon(p, color)
 
 
 static func tool_icon(id: String) -> String:

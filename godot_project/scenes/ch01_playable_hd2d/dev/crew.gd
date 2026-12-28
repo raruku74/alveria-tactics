@@ -193,13 +193,17 @@ func _battle_shots() -> void:
 		if want(c[0]):
 			b.show_case(c[1])
 			await shot(c[0], 1.5)
-	if want("supply"):
+	if _any(["trade", "supply"]):
 		b._restart()
 		f.game.state.convoy = [{"id": "iron_sword", "uses": 30}, {"id": "steel_lance", "uses": 30}, {"id": "speed_ring", "accessory": true}]
 		b.pick(f.game.state.units["protag_sword"].pos)
 		await sit(0.3)
+		b.order("trade")
+		b.exchange.tap("own", 0)
+		await shot("trade", 0.5)
+		b._close_dialog()
 		b.order("supply")
-		b.order("row/1")
+		b.exchange.tap("other", 0)
 		await shot("supply", 0.5)
 		b._close_dialog()
 	if want("rewind"):
@@ -298,6 +302,14 @@ func _bench() -> void:
 	app.battle.order("inspect")
 	all.append_array(await _time("battle: unit sheet", 3.0))
 	app.battle._close_dialog()
+	f.game.state.units["protag_sword"].inventory.append({"id": "vulnerary", "uses": 3})
+	for i: int in range(16):
+		f.game.state.convoy.append({"id": ["iron_sword", "steel_lance", "vulnerary", "fire_tome"][i % 4], "uses": 3})
+	for what: String in ["trade", "supply"]:
+		app.battle.order(what)
+		app.battle.exchange.tap("own", 0)
+		all.append_array(await _time("battle: %s sheet" % what, 3.0))
+		app.battle._close_dialog()
 	app.battle.order("back")
 	f.stage.eye.smoothing = 1.6
 	for i: int in range(3):
@@ -345,7 +357,7 @@ func _tell(what: String, ms: PackedFloat32Array) -> void:
 
 ## The trial battle's slot goes with the trial.
 func _exit_tree() -> void:
-	if app.battle != null and app.battle.slot != "" and args.get("run", "") != "leave":
+	if app.battle != null and app.battle.slot != "" and not args.get("run", "") in ["leave", "leave_locked"]:
 		for file: String in [app.battle.slot, app.battle.slot + ".campaign", app.link.path]:
 			if FileAccess.file_exists(file):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(file))

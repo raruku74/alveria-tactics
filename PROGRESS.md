@@ -172,6 +172,16 @@ Last Updated: `2026-12-28`
   - **実機確認（Galaxy S26 Ultra・APK v6）**：戦闘中「道具」は概ね良好（道具演出は現時点では仮採用・将来ブラッシュアップ余地あり）。サンダーソードは剣レベルB必要（エリアス初期D）のため第1章単体では未試用。**重要UXフィードバック**：本家FE定番の **戦闘中「持ち物交換（トレード）」（隣接味方と交換）**（および仕様済みの **主人公隣接「輸送隊」**）を次回コア＋UI改修の最優先候補として登録済み
   - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 45〜59
 
+- [x] **第1章 縦貫デモへ持ち物交換・移動後の輸送隊の画面を接続 (`godot_project/scenes/ch01_playable_hd2d/`, `2026-12-28`, 監督の試遊待ち)** — guide: [README](godot_project/scenes/ch01_playable_hd2d/README.md)
+  - 交換：移動先の隣に仲間がいると「交換」。2回のタップで交換・片渡し、複数の相手の切り替え、「装備する」で持ち替え。実行すると移動が確定し、その場から攻撃・杖・道具・再交換・輸送隊・待機へ続く
+  - 輸送隊：主人公本人か隣で「輸送隊」。所持品5＋装身具1と輸送隊の間で預入・引出・入替・着脱、種類の絞り込みと縦スクロール。旧 `battle.supply` の画面は `supply_from` に置き換え
+  - 時戻し履歴に「セリア：エリアスと交換」「エリアス：輸送隊を使用」。実行直前への復元と、移動確定中の中断・再開を接続
+  - Launch: `Godot_v4.8-stable_win64.exe --path godot_project res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn`
+  - Verified（PC、GTX 960）：回帰4本 47/20/16/11 ケース失敗0・エラー0。実入力の試遊は 1920×1080 と 1872×864 `--mobile-test` で全項目合格（通し 29,488 / 29,424、交換・輸送隊 4,113 ずつ、移動確定中の中断→再開 27＋184 ずつ、既存の道具・敗北・やり直し・中断再開も合格）
+  - 速度（VSync なし、戦闘合計）：1920×1080 は2回で 80.2 / 79.8 fps、16.7ms 超 8 / 3,849 と 2 / 3,823。1872×864 模擬は4回で 111.3 / 110.5 / 112.6 / 112.3 fps、超過 7 / 28 / 0 / 0（各約5,300コマ）。超過の原因は未特定
+  - 未確認：Galaxy S26 Ultra 実機、耳での音の確認、この版の APK（未作成）。検査では輸送隊の10品と一部のユニットの位置を置いている
+  - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 60〜77
+
 ### Next Up (Phase 0 Remaining)
 - [x] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify APK on Galaxy S26 Ultra (`2026-12-27` — verified `84–120 FPS` on `alveria_s26_bench_v2.apk`)
 - [x] Connect GitHub Private repo remote (`origin`: `https://github.com/raruku74/alveria-tactics.git`) and push `main` (`2026-12-28` — initial production backup `4581ad8` + Codex `53d810d` pushed)
