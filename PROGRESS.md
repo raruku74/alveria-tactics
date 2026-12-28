@@ -1,6 +1,6 @@
 # Alveria Tactics — Project Progress (`PROGRESS.md`)
 
-Last Updated: `2026-12-27`
+Last Updated: `2026-12-28`
 
 ## Current phase — Phase 2 Mobile Standard Locked on Real Galaxy S26 Ultra (120 FPS Verified) -> Ready for Playable True-HD-2D Chapter 1 Integration
 
@@ -87,6 +87,7 @@ Last Updated: `2026-12-27`
 - [x] **Named Hero `64×64px` `ref1` Pixel Masters — Wave 2A Approved (`2026-12-28`, 4/4 COMPLETE -> 10/60 Heroes Done)**:
   - `#007` Miriam (`miriam`), `#008` Rocco (`rocco`), `#010` Sakunosuke (`sakunosuke`), `#011` Finn (`finn`) generated via Nano Banana 3 + `tools/extract_ref1_wave.py` (`pitch=16.0`, exact `56px` height matching Elias, `foot_y=60`, `semi=0`, `leak=0.0%`) -> `godot_project/assets/sprites/<id>/<id>_ref1_se.png` + Chappy handoff ZIP `assets_raw/pixel_chars/Alveria_Ref1_wave2a_infantry4.zip`
   - **Director Policy Approved (`2026-12-28`)**: All named heroes (including mounted/flying classes like Saran, Lieselotte, Arnaud) first get unified `64×64px` on-foot `ref1` masters so upper bodies/heads stay 100% consistent across Camp, events, dismounted states, class changes, and mounted composites.
+  - **Animation Craft Rule Locked (`2026-12-28`)**: Melee/bow heroes use **NB3 `2×4` Walk+Attack 1-shot combo sheets** (2 NB3 shots total per hero = `ref1` + `2×4` Walk/Attack; avoids Python cut-out moonwalk/stick-arm look while halving NB3 quota cost); flying mounts (`02/03/05/06`) get **1 NB3 `1×4` Mid-Air Wing-Flap strip per flyer** (legs tucked in flight + full upstroke/downstroke) plugged into Codex's `mount_lab_codex` 3D dive system (`d51f9b6`). Warhorses (`01/04`) animations from `Alveria_Mounts_6_chappy_v1.zip` approved as-is. First validation targets once NB3 503 clears: (1) `03_imperial_wyvern` `1×4` wing-flap, (2) `sakunosuke` `2×4` walk+katana combo.
 
 - [x] **Official Weapons, Magic, Staves, Personal Gear, Items & Regalia Catalog Locked (`2026-12-27` Approved & Synced across Notion + `SPEC.md` + `docs/balance/weapons_items_master_official.json`)**:
   - Locked Elias's starting personal **`レイピア`** (Iron-tier Might + Cavalry & Armor effectiveness, Broken-repairable) & character personal gear rule (same-tier stats scaled to recruitment timing; Alma's Six-Petal Ice Tome, Therese's `白百合の杖`, Sakunosuke's `夕凪`, Satsuki's `花時雨`)
@@ -166,12 +167,13 @@ Last Updated: `2026-12-27`
   - 旧装備一覧の拠点記録は自動で引き継ぎ、原本を `.before_official` に残す
   - Launch: `Godot_v4.8-stable_win64.exe --path godot_project res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn`
   - 検証：回帰 47/1,989・20/1,648・16/1,118、実入力の通し 1920×1080（29,476）と 1872×864 `--mobile-test`（29,412）、道具とスキル（1,566 / 1,570）、敗北・中断再開・記録消去を両サイズ、すべて失敗0・エラー0。平均 81.7 fps / 116.2 fps、16.7ms超は 1/3,431 と 0/4,859（GTX 960、スマホはPCでの模擬）
-  - 未確認：Galaxy S26 Ultra 実機（APK は未作成）、耳での音量確認、スキルが働いたあとの難易度の試遊。習得スキルと転職後の兵種スキルの多くは戦闘コアに定義がなく未対応と表示
+  - **APK v6 ビルド完了 (`builds/alveria_ch01_playable_v6.apk`, `188.51 MB`)**：`version/code=6`（`0.7-ch01-full`）で署名済み APK を生成・検証（`apksigner` v2/v3 PASS、`weapons_items_master_official.json`・`items.json`・`skills.json`・`scripts/campaign/` 全10 `.gdc`＋3 JSON・`campaign.json`・BGM 11・SE 97・Fonts 7 同梱、`mount_lab_codex` 除外、`project.godot` 差分ゼロ）
+  - 未確認：Galaxy S26 Ultra 実機試遊（APK v6 完成・実機テスト待ち）、耳での音量確認、スキルが働いたあとの難易度の試遊。習得スキルと転職後の兵種スキルの多くは戦闘コアに定義がなく未対応と表示
   - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 45〜59
 
 ### Next Up (Phase 0 Remaining)
 - [x] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify APK on Galaxy S26 Ultra (`2026-12-27` — verified `84–120 FPS` on `alveria_s26_bench_v2.apk`)
-- [ ] Connect GitHub Private repo remote (`origin`) and push `main`
+- [x] Connect GitHub Private repo remote (`origin`: `https://github.com/raruku74/alveria-tactics.git`) and push `main` (`2026-12-28` — initial production backup `4581ad8` + Codex `53d810d` pushed)
 - [ ] **Tripo 3D Pro Asset Sprint (Pro 3,000 cr by `2027-01-17`)**:
   - Continue through `docs/alveria_prop_master_list.md` (v2 numbering: `#08`–`#87`, 80 props remaining; start with the priority S batch `#08`–`#25`) using unified `H3.0 (30 cr)` mode & 35–45° oblique reference art
 
