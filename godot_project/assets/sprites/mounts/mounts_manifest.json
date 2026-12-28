@@ -62,7 +62,17 @@
         25
       ],
       "semi_alpha_px": 0,
-      "magenta_leak_pct": 0.0
+      "magenta_leak_pct": 0.0,
+      "flight_sheet": "mount_02_pegasus/flight_se_4f.png",
+      "flight_cell_size": [
+        144,
+        112
+      ],
+      "flight_frames": 4,
+      "flight_saddle_anchor": [
+        67,
+        61
+      ]
     },
     "mount_03_imperial_wyvern": {
       "label": "03 帝国飛竜 [四脚二翼] (Imperial Wyvern)",
@@ -89,7 +99,17 @@
         28
       ],
       "semi_alpha_px": 0,
-      "magenta_leak_pct": 0.0
+      "magenta_leak_pct": 0.0,
+      "flight_sheet": "mount_03_imperial_wyvern/flight_se_4f.png",
+      "flight_cell_size": [
+        144,
+        112
+      ],
+      "flight_frames": 4,
+      "flight_saddle_anchor": [
+        78,
+        56
+      ]
     },
     "mount_04_armored_warhorse": {
       "label": "04 重装軍馬 (Armored Warhorse)",

@@ -527,6 +527,38 @@
             91,
             91
           ]
+        },
+        "flight_nb3_4f": {
+          "file": "mount_02_pegasus/flight_se_4f.png",
+          "cell_width": 144,
+          "cell_height": 112,
+          "frames": 4,
+          "fps": 7.7,
+          "loop": true,
+          "hit_frame": null,
+          "saddle_anchor": [
+            67,
+            61
+          ],
+          "saddle_offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              -2,
+              -17
+            ],
+            [
+              -2,
+              -19
+            ],
+            [
+              -1,
+              -7
+            ]
+          ],
+          "note": "Approved 2026-12-28 NB3 2x2 mid-air wing-flap (airborne tucked hooves, 0 semi-alpha, 0% magenta/lilac leak)."
         }
       }
     },
@@ -788,6 +820,38 @@
             91,
             91
           ]
+        },
+        "flight_nb3_4f": {
+          "file": "mount_03_imperial_wyvern/flight_se_4f.png",
+          "cell_width": 144,
+          "cell_height": 112,
+          "frames": 4,
+          "fps": 7.5,
+          "loop": true,
+          "hit_frame": null,
+          "saddle_anchor": [
+            78,
+            56
+          ],
+          "saddle_offsets": [
+            [
+              0,
+              0
+            ],
+            [
+              -4,
+              -13
+            ],
+            [
+              -4,
+              -18
+            ],
+            [
+              -1,
+              -5
+            ]
+          ],
+          "note": "Approved 2026-12-28 NB3 2x2 mid-air wing-flap (4-legs + 2-wings tucked in flight, 0 semi-alpha, 0% magenta leak)."
         }
       }
     },
