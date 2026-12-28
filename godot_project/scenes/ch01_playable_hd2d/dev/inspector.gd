@@ -15,6 +15,8 @@ const Tap := preload("res://scenes/ch01_playable_hd2d/kit/tap.gd")
 const Sound := preload("res://scenes/ch01_playable_hd2d/kit/sound.gd")
 const Options := preload("res://scenes/ch01_playable_hd2d/kit/options.gd")
 const Link := preload("res://scenes/ch01_playable_hd2d/kit/link.gd")
+const Roll := preload("res://scenes/ch01_playable_hd2d/kit/roll.gd")
+const Settings := preload("res://scenes/ch01_playable_hd2d/screens/settings.gd")
 const Unit := preload("res://scripts/core/battle_unit.gd")
 const Dossier := preload("res://scenes/ch01_playable_hd2d/screens/unit_sheet.gd")
 const Rules := preload("res://scripts/core/combat_math.gd")
@@ -176,6 +178,52 @@ func _measure_screen(state: String, top: Node = null) -> void:
 			var both: Rect2 = r.intersection(taps[j].get_global_rect())
 			if both.size.x > 1.0 and both.size.y > 1.0:
 				_ok(false, "%s: keys %s and %s overlap" % [state, taps[i].name, taps[j].name])
+	_crosses(state, top, seen_ones, taps, texts)
+
+
+## Every sheet has one cross, in its upper right corner, and nothing else reaches into it.
+func _crosses(state: String, top: Node, all: Array, taps: Array, texts: Array) -> void:
+	var found: Array = taps.filter(func(t: Tap) -> bool: return t.look == Tap.Look.CLOSE)
+	if top != null and (top in [app.settings.sheet, app.talk._log, ui.dossier, ui.exchange] or top == ui._shield and ui.dialog != "result"):
+		_ok(found.size() == 1, "%s: one cross (%d)" % [state, found.size()])
+		_ok(not texts.any(func(w: Dictionary) -> bool: return "閉じる" in w["text"]), "%s: no second key to close" % state)
+	for t: Tap in found:
+		var r: Rect2 = t.get_global_rect()
+		var box: Rect2 = ui.dialog_box()
+		if t == app.settings.close_key:
+			box = app.settings.box()
+		elif t == app.talk.close_key:
+			box = app.talk.log_box()
+		elif t == ui.dossier.close_key:
+			box = ui.dossier.box()
+		elif t == ui.exchange.close_key:
+			box = ui.exchange.box()
+		_ok(box.encloses(r) and box.end.x - r.end.x < 12.0 and r.position.y - box.position.y < 12.0, "%s: the cross is in the corner %s of %s" % [state, r, box])
+		for w: Dictionary in texts:
+			_ok(not r.intersects(w["rect"]), "%s: '%s' keeps clear of the cross" % [state, w["text"]])
+		for c: Variant in all:
+			if is_instance_valid(c) and (c == ui.past or c is Roll or c is Settings.Dial):
+				_ok(not r.intersects((c as Control).get_global_rect()), "%s: %s keeps clear of the cross" % [state, c.name])
+		if app.settings.gear.is_visible_in_tree():
+			_ok(not r.intersects(app.settings.gear.get_global_rect()), "%s: the settings key keeps clear of the cross" % state)
+
+
+## A dialog of the battle put away by mouse, finger and Escape; a tap beside it leaves it open. Nothing may change.
+func _put_away(opener: Control, what: String) -> void:
+	var sel: RefCounted = scene.selection
+	var was: Array = [scene.game.state.snapshot(), scene.game.history.size(), scene.game.rewinds, sel.unit, sel.destination, sel.pending.duplicate(true)]
+	for way: String in ["cross", "cross again", "escape"]:
+		await _hit(opener, what)
+		_ok(ui.dialog == what, "%s opens" % what)
+		await _press(Vector2(ui.dialog_box().position.x * 0.5, ui.size.y * 0.5))
+		_ok(ui.dialog == what, "a tap beside %s leaves it open, as before" % what)
+		if way == "escape":
+			await _key(KEY_ESCAPE)
+		else:
+			_touch = way == "cross"                  # _hit turns it round: once the mouse, once the finger
+			await _dialog("dialog_close")
+		_ok(ui.dialog == "" and not ui._shield.visible, "%s is put away by %s" % [what, way])
+		_ok(was == [scene.game.state.snapshot(), scene.game.history.size(), scene.game.rewinds, sel.unit, sel.destination, sel.pending], "and nothing has changed")
 
 
 # --- The board under the new screen --------------------------------------------------------------------------
@@ -333,6 +381,16 @@ func _settings() -> void:
 	await _hit(s.keys["lines/%d" % had[0]], "lines back")
 	await _hit(s.close_key, "close")
 	_ok(not s.opened and not get_tree().paused, "the settings close and the game goes on")
+	await _hit(s.gear, "gear")
+	await _hit(s.close_key, "close with the other pointer")
+	_ok(not s.opened and not get_tree().paused, "with mouse and finger")
+	await _key(KEY_O)
+	_ok(s.opened, "O opens them")
+	await _key(KEY_ESCAPE)
+	_ok(not s.opened and not get_tree().paused, "Escape closes them")
+	await _key(KEY_O)
+	await _key(KEY_O)
+	_ok(not s.opened and not get_tree().paused, "O closes them, too")
 	Engine.max_fps = 0
 	app.uncapped = true
 
@@ -350,7 +408,12 @@ func _talk() -> void:
 	await _hit(t.log_key, "log")
 	_ok(t.logging, "the log opens")
 	await _measure_screen("talk log", t._log)
+	await _picture("03_talk_log")
 	await _hit(t.close_key, "close log")
+	_ok(not t.logging, "the log closes")
+	await _key(KEY_L)
+	await _key(KEY_ESCAPE)
+	_ok(not t.logging and not t.over, "Escape closes only the log")
 	await _hit(t.auto_key, "auto")
 	at = t.at
 	_ok(await _until(func() -> bool: return t.at > at, 12.0), "auto turns the page")
@@ -368,6 +431,11 @@ func _camp() -> void:
 	await _sit(0.8)
 	await _measure_screen("camp")
 	await _picture("04_camp")
+	await _hit(app.settings.gear, "gear")
+	await _measure_screen("settings, camp", app.settings.sheet)
+	await _picture("04_settings_camp")
+	await _hit(app.settings.close_key, "close")
+	_ok(not app.settings.opened, "the settings close in the camp")
 	for id: String in ["celia", "bern", "alma", "therese", "lutz", "elias"]:
 		await _hit(b.cells[id], id)
 		_ok(b.chosen == id, "%s is shown" % id)
@@ -874,8 +942,15 @@ func _board_keys() -> void:
 	await _hit(ui.finish, "finish")
 	_ok(ui.dialog == "end", "ending the turn is asked for")
 	await _measure_screen("battle, end", ui._shield)
-	await _dialog("dialog_close")
+	await _picture("05_end")
+	await _dialog("stay")
 	_ok(ui.dialog == "" and scene.game.state.phase == "player", "and can be refused")
+	await _put_away(ui.finish, "end")
+	await _hit(app.settings.gear, "gear")
+	await _measure_screen("settings, battle", app.settings.sheet)
+	await _picture("05_settings_battle")
+	await _hit(app.settings.close_key, "close")
+	_ok(not app.settings.opened and scene.game.state.phase == "player", "the settings leave the battle alone")
 
 
 ## The sheet of a fighter: opened and closed in every way, leafed through the whole field, checked against the rules.
@@ -1164,6 +1239,7 @@ func _no_misfire() -> void:
 
 func _wind_back() -> void:
 	var left: int = scene.game.rewinds
+	await _put_away(ui.rewind, "rewind")
 	await _hit(ui.rewind, "rewind")
 	await _sit(0.3)
 	await _measure_screen("battle, rewind", ui._shield)
@@ -1312,6 +1388,7 @@ func _with_tools() -> void:
 	_ok(ui.tools.visible, "a wound offers the key")
 	await _measure_screen("battle, tools offered")
 	await _picture("11_tools_key")
+	await _put_away(ui.tools, "item")
 	await _key(KEY_I)
 	await _measure_screen("sheet with tools and poison", ui.dossier)
 	_ok(_said("毒 残3・沈黙 残1") and _said("HPを10回復") and _said("残り 3/3") and _said("自分から攻撃時 威力+2"), "the sheet tells of tools, poison and skills")

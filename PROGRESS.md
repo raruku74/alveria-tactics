@@ -183,6 +183,15 @@ Last Updated: `2026-12-28`
   - **実機確認（Galaxy S26 Ultra・APK v7 PASS）**：戦闘中の持ち物交換（トレード）＆移動後の輸送隊どちらも実機で問題なく動作！**UI 改善ルール確定（`SPEC.md` 反映済み）**：全モーダル画面（交換・輸送隊・詳細・道具・時戻し等）の閉じる操作は左下の「閉じる」ボタンだと押しづらいため、今後は **右上に統一した `✕` アイコンボタン配置** へ改修する
   - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 60〜77
 
+- [x] **第1章 縦貫デモの閉じる操作を右上「✕」に統一 (`godot_project/scenes/ch01_playable_hd2d/`, `2026-12-29`, 監督の試遊待ち)** — guide: [README](godot_project/scenes/ch01_playable_hd2d/README.md)
+  - 対象：交換・輸送隊・ユニット詳細・道具・時戻し・ターン終了の確認・設定（戦闘／拠点）・会話ログ。共通部品は `kit/tap.gd` の `closer()` / `corner()`、押せる範囲 112×112（約48dp）。下部の「閉じる」は撤去
+  - 併せて修正：設定を開いている間、キーボードの Escape / O が効かなかった不具合（一時停止で親画面がキーを受け取れなかった）
+  - Launch: `Godot_v4.8-stable_win64.exe --path godot_project res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn`
+  - Verified（PC、GTX 960）：回帰4本 47/20/16/11 ケース失敗0・エラー0。実入力の試遊は 1920×1080 と 1872×864 `--mobile-test` で全シナリオ合格・エラー0（通し 31,659 / 31,595、交換・輸送隊 4,850 ずつ）
+  - 速度（VSync なし、戦闘合計、各1回）：1920×1080 は 80.3 fps・16.7ms 超 0 / 3,855、1872×864 模擬は 110.8 fps・6 / 5,295（うち交換画面で5）
+  - 未確認：Galaxy S26 Ultra 実機での押しやすさ。今回の変更を入れた APK は未作成
+  - Screenshots: `docs/screenshots/ch01_playable_hd2d/` の 78〜95（87 以降はスマホ模擬）
+
 ### Next Up (Phase 0 Remaining)
 - [x] Run Godot 4.8 built-in Android SDK Manager (install `java-sdk-17`, `android-sdk`, `debug.keystore` + `4.8.stable` export templates) and verify APK on Galaxy S26 Ultra (`2026-12-27` — verified `84–120 FPS` on `alveria_s26_bench_v2.apk`)
 - [x] Connect GitHub Private repo remote (`origin`: `https://github.com/raruku74/alveria-tactics.git`) and push `main` (`2026-12-28` — initial production backup `4581ad8` + Codex `53d810d` pushed)

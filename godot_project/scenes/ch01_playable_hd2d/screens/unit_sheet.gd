@@ -49,7 +49,7 @@ func _ready() -> void:
 		tabs[t[0]] = b
 	prev = Tap.make(Tap.Look.PLAIN, "前", "prev", 30)
 	next = Tap.make(Tap.Look.PLAIN, "次", "next", 30)
-	close_key = Tap.make(Tap.Look.PLAIN, "閉じる", "cross", 30)
+	close_key = Tap.closer()
 	prev.voice = "ui_cursor_move"
 	next.voice = "ui_cursor_move"
 	prev.pressed.connect(leaf.bind(-1))
@@ -269,9 +269,9 @@ func _seat() -> void:
 		return
 	var b: Rect2 = box()
 	var y: float = b.position.y + 10.0
-	close_key.place(Rect2(b.end.x - 168.0, y, 156.0, 114.0))
-	next.place(Rect2(b.end.x - 332.0, y, 156.0, 114.0))
-	prev.place(Rect2(b.end.x - 496.0, y, 156.0, 114.0))
+	close_key.place(Tap.corner(b))
+	next.place(Rect2(close_key.position.x - 180.0, y, 156.0, 114.0))      # a wider gap: leafing must not close
+	prev.place(Rect2(next.position.x - 164.0, y, 156.0, 114.0))
 	tabs["now"].place(Rect2(b.position.x + 370.0, y, 226.0, 114.0))
 	tabs["rates"].place(Rect2(b.position.x + 600.0, y, 190.0, 114.0))
 	for t: Tap in tabs.values():

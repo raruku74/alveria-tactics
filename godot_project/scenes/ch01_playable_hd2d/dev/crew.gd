@@ -193,6 +193,21 @@ func _battle_shots() -> void:
 		if want(c[0]):
 			b.show_case(c[1])
 			await shot(c[0], 1.5)
+	if want("tools"):
+		b._restart()
+		f.game.state.units["protag_sword"].hp = 11
+		f.game.state.units["protag_sword"].inventory.append({"id": "vulnerary", "uses": 3})
+		f.game.state.units["protag_sword"].inventory.append({"id": "pure_water", "uses": 3})
+		b.pick(f.game.state.units["protag_sword"].pos)
+		await sit(0.3)
+		b.order("item")
+		await shot("tools", 0.5)
+		b._close_dialog()
+	if want("end"):
+		b._restart()
+		b.order("finish")
+		await shot("end", 0.5)
+		b._close_dialog()
 	if _any(["trade", "supply"]):
 		b._restart()
 		f.game.state.convoy = [{"id": "iron_sword", "uses": 30}, {"id": "steel_lance", "uses": 30}, {"id": "speed_ring", "accessory": true}]

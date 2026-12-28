@@ -78,7 +78,7 @@ func _ready() -> void:
 	_log.mouse_filter = Control.MOUSE_FILTER_STOP
 	_log.gui_input.connect(_log_input)
 	add_child(_log)
-	close_key = Tap.make(Tap.Look.GOLD, "閉じる", "cross", 36)
+	close_key = Tap.closer()
 	close_key.pressed.connect(func() -> void: show_log(false))
 	_log.add_child(close_key)
 	resized.connect(_seat)
@@ -98,6 +98,11 @@ func box() -> Rect2:
 	return Rect2(s.get_center().x - w * 0.5, s.end.y - 316.0, w, 316.0)
 
 
+## The settings key keeps its corner beside the log.
+func log_box() -> Rect2:
+	return Safe.rect(self).grow_individual(0.0, 0.0, -Safe.GEAR - 14.0, 0.0)
+
+
 func _seat() -> void:
 	var s: Rect2 = Safe.rect(self)
 	var x: float = s.end.x - 144.0 - Safe.GEAR
@@ -111,7 +116,7 @@ func _seat() -> void:
 	if story:
 		again.place(Rect2(m - 360.0, size.y * 0.5 + 10.0, 320.0, 120.0))
 		leave.place(Rect2(m - 10.0, size.y * 0.5 + 10.0, 370.0, 120.0))
-	close_key.place(Rect2(s.end.x - 280.0, s.end.y - 126.0, 260.0, 116.0))
+	close_key.place(Tap.corner(log_box()))
 	if not talks.is_empty():
 		_fold()
 	_stand()
@@ -357,14 +362,13 @@ func _paint_box() -> void:
 func _paint_log() -> void:
 	var c: Control = _log
 	c.draw_rect(Rect2(Vector2.ZERO, size), Color(Ink.NIGHT, 0.72))
-	var s: Rect2 = Safe.rect(self)
-	var r: Rect2 = Rect2(s.position.x, s.position.y, s.size.x, s.size.y)
+	var r: Rect2 = log_box()
 	Ink.plate(c, r, 1.0, 22.0, Ink.NAVY2, Ink.NIGHT, Ink.GOLD, 0.97)
-	Ink.say(c, Ink.serif, Rect2(r.position.x + 40.0, r.position.y + 14.0, 500.0, 70.0), "会話ログ", 46, Ink.GOLD_HI, 0.0, 6)
-	Ink.rule(c, Vector2(r.position.x + 30.0, r.position.y + 92.0), r.size.x - 60.0, Ink.GOLD)
+	Ink.say(c, Ink.serif, Rect2(r.position.x + 40.0, r.position.y + 26.0, 500.0, 76.0), "会話ログ", 46, Ink.GOLD_HI, 0.0, 6)
+	Ink.rule(c, Vector2(r.position.x + 30.0, r.position.y + 126.0), r.size.x - 60.0, Ink.GOLD)
 	var width: float = r.size.x - 480.0
-	var top: float = r.position.y + 104.0
-	var bottom: float = r.end.y - 144.0
+	var top: float = r.position.y + 142.0
+	var bottom: float = r.end.y - 34.0
 	var entries: Array = []
 	var whole: float = 0.0
 	for i: int in range(at + 1):

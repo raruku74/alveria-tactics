@@ -12,6 +12,7 @@ const Safe := preload("res://scenes/ch01_playable_hd2d/kit/safe.gd")
 const Options := preload("res://scenes/ch01_playable_hd2d/kit/options.gd")
 const Sound := preload("res://scenes/ch01_playable_hd2d/kit/sound.gd")
 const BOX: Vector2 = Vector2(1180.0, 1012.0)
+const FOOT: float = 132.0                   ## the last row, only there while there is something to begin anew
 const ROW: float = 120.0
 
 var gear: Tap
@@ -100,8 +101,7 @@ func _ready() -> void:
 				Sound.se("se_hit_flesh"))
 		sheet.add_child(dial)
 		dials[id] = dial
-	close_key = Tap.make(Tap.Look.GOLD, "閉じる", "check", 38)
-	close_key.voice = "ui_cancel"
+	close_key = Tap.closer()
 	close_key.pressed.connect(close)
 	sheet.add_child(close_key)
 	again_key = Tap.make(Tap.Look.PLAIN, "この戦いをはじめから", "restart", 32)
@@ -112,7 +112,8 @@ func _ready() -> void:
 
 
 func box() -> Rect2:
-	return Rect2((size - BOX) * 0.5, BOX)
+	var s: Vector2 = BOX if again_key.visible else BOX - Vector2(0.0, FOOT)
+	return Rect2(((size - s) * 0.5).round(), s)
 
 
 func _seat() -> void:
@@ -131,8 +132,8 @@ func _seat() -> void:
 	dials["se"].position = Vector2(x, y + ROW * 5.0)
 	for d: Dial in dials.values():
 		d.size = Vector2(w - 90.0, ROW - 6.0)
-	close_key.place(Rect2(b.end.x - 400.0, b.end.y - 142.0, 360.0, 116.0))
-	again_key.place(Rect2(b.position.x + 40.0, b.end.y - 142.0, 480.0, 116.0))
+	close_key.place(Tap.corner(b))
+	again_key.place(Rect2(b.get_center().x - 260.0, b.end.y - 142.0, 520.0, 116.0))
 	sheet.queue_redraw()
 
 
@@ -150,6 +151,7 @@ func open() -> void:
 	sheet.visible = true
 	gear.visible = false
 	again_key.visible = in_battle or in_camp
+	_seat()
 	_show()
 	get_tree().paused = true
 
@@ -211,6 +213,13 @@ func _ask() -> void:
 		renew.emit()
 
 
+## While the sheet is up the game is paused and the root no longer hears any keys: the sheet listens for itself.
+func _input(event: InputEvent) -> void:
+	var e: InputEventKey = event as InputEventKey
+	if opened and e != null and e.pressed and not e.echo and key(e):
+		get_viewport().set_input_as_handled()
+
+
 func key(e: InputEventKey) -> bool:
 	if not opened:
 		return false
@@ -237,8 +246,6 @@ func _paint() -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, size), Color(Ink.NIGHT, 0.45))
 	var b: Rect2 = box()
 	Ink.plate(c, b, 1.0, 24.0, Ink.NAVY2, Ink.NIGHT, Ink.GOLD, 0.97)
-	Ink.scroll(c, b.position + Vector2(14, 14), 118.0, 0, Color(Ink.GOLD, 0.55))
-	Ink.scroll(c, Vector2(b.end.x - 14.0, b.position.y + 14.0), 118.0, 1, Color(Ink.GOLD, 0.55))
 	Ink.say(c, Ink.serif, Rect2(b.position.x + 200.0, b.position.y + 18.0, b.size.x - 400.0, 66.0), "設 定", 48, Ink.GOLD_HI, 0.5, 6)
 	Ink.rule(c, Vector2(b.position.x + 160.0, b.position.y + 98.0), b.size.x - 320.0, Color(Ink.GOLD, 0.7))
 	var x: float = b.position.x + 44.0

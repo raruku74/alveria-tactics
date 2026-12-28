@@ -69,8 +69,7 @@ func _ready() -> void:
 	roll.painter = _paint_convoy
 	roll.tapped.connect(func(y: float) -> void: tap("other", int(y / ROW)))
 	add_child(roll)
-	close_key = Tap.make(Tap.Look.PLAIN, "閉じる", "cross", 34)
-	close_key.name = "Close"
+	close_key = Tap.closer()
 	close_key.pressed.connect(func() -> void: closed.emit())
 	wield = Tap.make(Tap.Look.PLAIN, "装備する", "sword", 34)
 	wield.name = "Wield"
@@ -395,18 +394,19 @@ func _seat() -> void:
 		own[i].place(Rect2(column("own") + Vector2(0.0, ROW * float(i)), Vector2(half(), 112.0)))
 	for i: int in range(5):
 		other[i].place(Rect2(column("other") + Vector2(0.0, ROW * float(i)), Vector2(half(), 112.0)))
+	close_key.place(Tap.corner(r))
+	var right: float = close_key.position.x - 12.0            # tabs and kinds end here
 	var n: int = maxi(1, partners.size())
-	var wide: float = minf(268.0, (r.size.x - 480.0) / float(n))
+	var wide: float = minf(268.0, (right - r.position.x - 460.0) / float(n))
 	for i: int in range(4):
-		tabs[i].place(Rect2(r.end.x - EDGE - wide * float(n - mini(i, n - 1)), r.position.y + 14.0, wide - 6.0, TOP))
-	var x: float = r.end.x - EDGE - 112.0 * float(kinds.size())
+		tabs[i].place(Rect2(right - wide * float(n - mini(i, n - 1)), r.position.y + 14.0, wide - 6.0, TOP))
+	var x: float = right - 112.0 * float(kinds.size())
 	for k: String in kinds:
 		kinds[k].place(Rect2(x, r.position.y + 12.0, 112.0, TOP))
 		x += 112.0
 	roll.position = column("other")
 	roll.size = Vector2(half(), ROW * 6.0)
 	var y: float = r.end.y - 14.0 - TOP
-	close_key.place(Rect2(r.position.x + EDGE, y, 220.0, TOP))
 	act.place(Rect2(r.end.x - EDGE - 310.0, y, 310.0, TOP))
 	wield.place(Rect2((act.position.x if mode == "supply" else r.end.x - EDGE + 10.0) - 260.0, y, 250.0, TOP))
 	queue_redraw()
@@ -421,7 +421,7 @@ func _draw() -> void:
 	var r: Rect2 = box()
 	Ink.plate(self, r, 1.0, 22.0, Ink.NAVY2, Ink.NIGHT, Ink.GOLD, 0.97)
 	var x: float = r.position.x + EDGE
-	var state: String = "移動は確定済みです" if unit.move_locked else ("交換すると移動が確定します" if mode == "trade" else "出し入れで移動が確定します")
+	var state: String = "移動は確定済みです" if unit.move_locked else ("交換すると移動が確定します" if mode == "trade" else "出し入れで移動確定")
 	var tone: Color = Ink.GOLD_HI if unit.move_locked else Ink.MUTED
 	if mode == "trade":
 		Ink.say(self, Ink.serif, Rect2(x, r.position.y + 14.0, 420.0, 62.0), "持ち物交換", 46, Ink.GOLD_HI, 0.0, 6)
@@ -449,8 +449,8 @@ func _who(u: Unit, at: Vector2) -> void:
 
 
 func _foot(r: Rect2) -> void:
-	var y: float = close_key.position.y
-	var x: float = close_key.get_rect().end.x + 22.0
+	var y: float = wield.position.y
+	var x: float = r.position.x + EDGE + 8.0
 	var w: float = wield.position.x - 18.0 - x
 	Ink.rule(self, Vector2(r.position.x + 20.0, y - 6.0), r.size.x - 40.0, Color(Ink.GOLD, 0.5), false)
 	var item: Dictionary = picked()

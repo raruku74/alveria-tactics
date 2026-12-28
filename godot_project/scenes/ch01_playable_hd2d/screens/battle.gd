@@ -361,7 +361,7 @@ func order(key: String) -> void:
 	if scene == null or not active:
 		return
 	var sel: RefCounted = scene.selection
-	if key in ["dialog_close"]:
+	if key in ["dialog_close", "stay"]:
 		_close_dialog()
 		return
 	if dialog != "":
@@ -515,14 +515,15 @@ func _open_dialog(what: String) -> void:
 	_shield.visible = true
 	var box: Rect2 = dialog_box()
 	var y: float = box.end.y - 134.0
+	if what != "result":                         # victory and defeat want an answer
+		_dialog_key(Tap.closer(), "dialog_close", Tap.corner(box))
 	match what:
 		"rewind":
 			past.visible = true
 			past.position = box.position + Vector2(36.0, 156.0)
 			past.size = Vector2(box.size.x - 72.0, Past.ROW * 6.0)
 			past.show_past(scene.game.history)
-			_dialog_key(Tap.make(Tap.Look.PLAIN, "閉じる", "cross", 34), "dialog_close", Rect2(box.position.x + 40.0, y, 300.0, 112.0))
-			var turn_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "ここまで戻す", "hourglass", 40), "accept", Rect2(box.position.x + 380.0, y, box.size.x - 420.0, 112.0))
+			var turn_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "ここまで戻す", "hourglass", 40), "accept", Rect2(box.get_center().x - 320.0, y, 640.0, 112.0))
 			turn_.voice = "-"
 			turn_.enable(false)
 		"item":
@@ -534,13 +535,12 @@ func _open_dialog(what: String) -> void:
 				row.painter = _paint_tool.bind(bag[i], fit[0] if not fit.is_empty() else {})
 				row.voice = "ui_cursor_move"
 				row.enable(not fit.is_empty())
-			_dialog_key(Tap.make(Tap.Look.PLAIN, "閉じる", "cross", 34), "dialog_close", Rect2(box.position.x + 40.0, y, 260.0, 112.0))
-			var use_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "使う", "check", 38), "accept", Rect2(box.position.x + 320.0, y, box.size.x - 360.0, 112.0))
+			var use_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "使う", "check", 38), "accept", Rect2(box.get_center().x - 260.0, y, 520.0, 112.0))
 			use_.enable(false)
 			if plans.size() == 1:                # nothing to choose between
 				_dialog_order("row/%d" % plans[0]["slot"])
 		"end":
-			_dialog_key(Tap.make(Tap.Look.PLAIN, "まだ続ける", "back", 34), "dialog_close", Rect2(box.position.x + 40.0, y, 300.0, 112.0))
+			_dialog_key(Tap.make(Tap.Look.PLAIN, "まだ続ける", "back", 34), "stay", Rect2(box.position.x + 40.0, y, 300.0, 112.0))
 			_dialog_key(Tap.make(Tap.Look.GOLD, "ターンを終える", "moon", 38), "accept", Rect2(box.position.x + 360.0, y, box.size.x - 400.0, 112.0))
 		"result":
 			var at: Rect2 = Safe.rect(self)
@@ -1339,18 +1339,16 @@ func _paint_dialog() -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, size), Color(Ink.NIGHT, 0.62))
 	var r: Rect2 = dialog_box()
 	Ink.plate(c, r, 1.0, 22.0, Ink.NAVY2, Ink.NIGHT, Ink.GOLD, 0.97)
-	if dialog == "end":
-		Ink.scroll(c, r.position + Vector2(14, 14), 118.0, 0, Color(Ink.GOLD, 0.55))
-		Ink.scroll(c, Vector2(r.end.x - 14.0, r.position.y + 14.0), 118.0, 1, Color(Ink.GOLD, 0.55))
+	var right: float = Tap.corner(r).position.x - 24.0         # words end before the cross
 	var title: Rect2 = Rect2(r.position.x + 130.0, r.position.y + 22.0, r.size.x - 260.0, 66.0)
 	var line: Rect2 = Rect2(r.position.x + 150.0, r.position.y + 100.0, r.size.x - 300.0, 44.0)
 	match dialog:
 		"rewind":
 			Ink.say(c, Ink.serif, Rect2(r.position.x + 44.0, r.position.y + 18.0, 560.0, 74.0), "時戻し履歴", 52, Ink.GOLD_HI, 0.0, 6)
 			var most: int = int(scene.game.data.map.objectives.rewind_uses)
-			Ink.say(c, Ink.serif, Rect2(r.end.x - 344.0, r.position.y + 18.0, 300.0, 74.0), "残り %d/%d 回" % [scene.game.rewinds, most], 46, Ink.PALE if scene.game.rewinds > 0 else Ink.FOE, 1.0, 6)
+			Ink.say(c, Ink.serif, Rect2(right - 300.0, r.position.y + 18.0, 300.0, 74.0), "残り %d/%d 回" % [scene.game.rewinds, most], 46, Ink.PALE if scene.game.rewinds > 0 else Ink.FOE, 1.0, 6)
 			for i: int in range(most):
-				Ink.gem(c, Vector2(r.end.x - 380.0 - 44.0 * float(most - 1 - i), r.position.y + 55.0), 17.0, Ink.ALLY if i < scene.game.rewinds else Color("28304a"), Ink.GOLD, 2.0)
+				Ink.gem(c, Vector2(right - 336.0 - 44.0 * float(most - 1 - i), r.position.y + 55.0), 17.0, Ink.ALLY if i < scene.game.rewinds else Color("28304a"), Ink.GOLD, 2.0)
 			var ask: String = "戻したい場面を選んでください（上ほど新しい行動です）"
 			if scene.game.rewinds <= 0:
 				ask = "この章の時戻しは使い切りました"
@@ -1359,7 +1357,7 @@ func _paint_dialog() -> void:
 			elif choice >= 0:
 				var h: Dictionary = scene.game.history[choice]
 				ask = "T%d　%s%s へ戻ります" % [h["turn"], told(h), "" if h["unit"] == "" else "　の直前"]
-			Ink.say(c, Ink.bold, Rect2(r.position.x + 44.0, r.position.y + 98.0, r.size.x - 88.0, 48.0), ask, 32, Ink.GOLD_HI if choice >= 0 else Ink.MUTED)
+			Ink.say(c, Ink.bold, Rect2(r.position.x + 44.0, r.position.y + 98.0, right - r.position.x - 44.0, 48.0), ask, 32, Ink.GOLD_HI if choice >= 0 else Ink.MUTED)
 		"end":
 			var idle: int = scene.game.state.living("player").filter(func(u: Unit) -> bool: return scene.game.state.ready(u)).size()
 			Ink.say(c, Ink.serif, title, "ターン終了", 48, Ink.GOLD_HI, 0.5, 6)

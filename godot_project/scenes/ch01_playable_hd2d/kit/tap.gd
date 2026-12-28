@@ -5,7 +5,7 @@ extends BaseButton
 const Ink := preload("res://scenes/ch01_playable_hd2d/kit/ink.gd")
 const Sound := preload("res://scenes/ch01_playable_hd2d/kit/sound.gd")
 
-enum Look { PLAIN, GOLD, BLUE, RED, TAB, MENU, ARROW, CHIP, BARE }
+enum Look { PLAIN, GOLD, BLUE, RED, TAB, MENU, ARROW, CHIP, BARE, CLOSE }
 
 var look: Look = Look.PLAIN
 var label: String = ""
@@ -33,6 +33,19 @@ static func make(look_: Look, label_: String = "", symbol_: String = "", px_: in
 	b.name = "Tap_" + (label_ if label_ != "" else symbol_).validate_node_name()
 	b.focus_mode = Control.FOCUS_NONE
 	return b
+
+
+## The one key that puts a sheet away: the same cross in the upper right corner of every one of them.
+static func closer() -> BaseButton:
+	var b: BaseButton = make(Look.CLOSE, "", "cross")
+	b.name = "Close"
+	b.inset = Vector4(12, 12, 12, 12)
+	return b
+
+
+## Where that key stands on a sheet. Titles, tabs, counters and lists end to the left of it or begin below it.
+static func corner(sheet: Rect2) -> Rect2:
+	return Rect2(sheet.end.x - Ink.TOUCH - 8.0, sheet.position.y + 8.0, Ink.TOUCH, Ink.TOUCH)
 
 
 func _pressed() -> void:
@@ -117,6 +130,9 @@ func _draw() -> void:
 			draw_arc(r.get_center(), 34.0, 0.0, TAU, 48, Color(Ink.GOLD, (0.75 + _hover_k * 0.25) * a), 2.0, true)
 			Ink.icon(self, symbol, box.grow(-beat), Color(Ink.GOLD_HI.lightened(glow), a))
 			return
+		Look.CLOSE:
+			_cross(r, a)
+			return
 		Look.BARE:
 			pass
 		_:
@@ -136,6 +152,21 @@ func _draw() -> void:
 		painter.call(self, r, a)
 		return
 	_inside(r, a, word)
+
+
+## Bright cross on a framed plate: it warms up under the pointer and turns to gold under the finger.
+func _cross(r: Rect2, a: float) -> void:
+	var warm: float = maxf(0.45 * _hover_k, _press_k)
+	var p: PackedVector2Array = Ink.cut(r, 16.0)
+	Ink.blend(self, p, Color(Color("35528f").lerp(Color("f3d58e"), warm), a), Color(Color("16264f").lerp(Color("b27d35"), warm), a))
+	Ink.outline(self, p, Color(Ink.NIGHT, a), 7.0)
+	Ink.outline(self, p, Color(Ink.GOLD_HI, a), 3.0 + 1.5 * _hover_k)
+	var c: Vector2 = r.get_center()
+	var arm: Vector2 = Vector2(19.0, 19.0)
+	for v: Vector2 in [arm, Vector2(arm.x, -arm.y)]:
+		draw_line(c - v * 1.1, c + v * 1.1, Color(Ink.NIGHT, 0.8 * (1.0 - _press_k) * a), 13.0, true)
+	for v: Vector2 in [arm, Vector2(arm.x, -arm.y)]:
+		draw_line(c - v, c + v, Color(Ink.PALE.lerp(Color("24160a"), _press_k), a), 7.0, true)
 
 
 func _menu(r: Rect2, a: float, glow: float) -> void:
