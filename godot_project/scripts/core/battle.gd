@@ -37,7 +37,11 @@ func preview(id: String, to: Vector2i, target: Vector2i = Grid.NONE, slot: int =
 		return {}
 	plan.cost = area[to]
 	plan.path = state.grid.path(unit.pos, to, unit.job.movement, plan.cost, state.occupancy(unit))
-	plan.canto_area = state.canto(unit, to, plan.cost) if target != Grid.NONE else {}
+	plan.canto_area = state.canto(unit, to, plan.cost) if target != Grid.NONE and plan.kind != "item" else {}
+	if plan.kind == "attack":
+		if plan.end_pos != to:
+			plan.canto_area.clear()
+		plan.canto_area.erase(plan.target_end_pos)
 	if canto != Grid.NONE:
 		if not plan.canto_area.has(canto):
 			return {}
@@ -168,6 +172,8 @@ func repair(id: String, ally_id: String, slot: int) -> bool:
 	if slot < 0 or slot >= ally.inventory.size():
 		return false
 	var item: Dictionary = ally.inventory[slot]
+	if not data.weapons.has(item.id):
+		return false
 	var weapon: Dictionary = data.weapons[item.id]
 	if weapon.kind != "physical" or weapon.get("brave", false) or Unit.repairable(weapon) \
 			or item.uses <= 0 or item.uses >= weapon.uses:

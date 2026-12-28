@@ -1,6 +1,7 @@
 extends RefCounted
 ## R03 形式の二つのマスターと差し替え可能なキャンペーン規則。ID・表示名は不透明。
 const V := preload("campaign_values.gd")
+const OFFICIAL := "res://data/weapons_items_master_official.json"
 const DEFAULT_RULES := "res://scripts/campaign/campaign_rules.json"
 const RANKS := ["E", "D", "C", "B", "A", "S"]
 const BONDS := ["C", "B", "A", "S"]
@@ -21,7 +22,7 @@ var signature: String = ""
 var error: String = "Not loaded"
 
 
-func load_files(class_path: String, gear_path: String, rules_path: String = DEFAULT_RULES) -> bool:
+func load_files(class_path: String, gear_path: String = OFFICIAL, rules_path: String = DEFAULT_RULES) -> bool:
 	return configure(V.read_object(class_path), V.read_object(gear_path), V.read_object(rules_path))
 
 
@@ -70,6 +71,23 @@ func _build(jobs: Dictionary, equipment: Dictionary, settings: Dictionary) -> St
 	if not first.get("growth_bonus") is Dictionary or not first.growth_bonus.has("hp"):
 		return "Missing growth stats"
 	stats = first.growth_bonus.keys()
+	# Keep the R03 save signature unchanged when the catalog has no boosters.
+	if not rules.get("boosters", {}) is Dictionary:
+		return "Invalid booster table"
+	var boosts: Dictionary = rules.get("boosters", {})
+	for id: String in boosts.keys():
+		if not items.has(id):
+			boosts.erase(id)
+			continue
+		var effect: Variant = boosts[id]
+		if not effect is Dictionary or not effect.get("stat") in stats + ["mov"] \
+				or not V.number(effect.get("amount"), 1) or not V.number(items[id].get("uses"), 1):
+			return "Invalid booster: " + id
+	if boosts.is_empty():
+		rules.erase("boosters")
+		rules.erase("movement_cap_bonus")
+	elif not V.number(rules.get("movement_cap_bonus")):
+		return "Invalid movement cap"
 	stats.sort() # JSON のキー順で乱数消費先を変えない
 	for id: String in classes:
 		var job: Dictionary = classes[id]
@@ -152,7 +170,10 @@ func _valid_class(id: String, job: Dictionary) -> bool:
 			or not V.integers(job.get("base_stats"), -V.LIMIT) or not V.integers(job.get("growth_bonus"), -V.LIMIT) \
 			or not V.integers(job.get("stat_caps")) or not V.integers(job.get("promotion_floor", {})):
 		return false
-	if job.stat_caps.size() != stats.size() or job.growth_bonus.size() != stats.size() \
+	var extra_mov: bool = job.stat_caps.has("mov") and not "mov" in stats
+	if (extra_mov or rules.has("boosters")) and not V.number(job.base_stats.get("mov")):
+		return false
+	if job.stat_caps.size() != stats.size() + int(extra_mov) or job.growth_bonus.size() != stats.size() \
 			or job.rank_caps.size() != job.families.size() or job.stat_caps.get("hp", 0) < 1:
 		return false
 	for stat: String in stats:

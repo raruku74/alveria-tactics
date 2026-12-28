@@ -2,6 +2,7 @@ extends RefCounted
 ## Read-only definitions. The chapter supplement references the authoritative map.
 ## No scene imports or editor-generated class cache required.
 
+const MASTER := "res://data/weapons_items_master_official.json"
 const CHAPTER := "res://data/units_ch01.json"
 const STATS: Array[String] = ["hp", "str", "mag", "skl", "spd", "lck", "def", "res", "mov"]
 
@@ -10,6 +11,7 @@ var map: Dictionary
 var rules: Dictionary
 var jobs: Dictionary
 var weapons: Dictionary
+var items: Dictionary
 var arts: Dictionary
 var skills: Dictionary
 var accessories: Dictionary
@@ -25,14 +27,46 @@ func _init(path: String = CHAPTER) -> void:
 	arts = _read("res://data/combat_arts.json")
 	skills = _read("res://data/skills.json")
 	accessories = _read("res://data/accessories.json")
-	if error.is_empty():
-		for catalog: Dictionary in [jobs, weapons, arts, skills, accessories]:
-			for id: String in catalog:
-				if not catalog[id] is Dictionary:
-					error = "Invalid definition: " + id
-					return
-				catalog[id].id = id
-		error = validate()
+	var master: Dictionary = _read(MASTER)
+	var consumables: Dictionary = _read("res://data/items.json")
+	if not error.is_empty():
+		return
+	# Keep chapter-specific IDs, with official definitions winning on shared IDs.
+	for table: String in ["weapons", "accessories", "combat_arts", "items"]:
+		if not master.get(table) is Dictionary or master[table].is_empty():
+			error = "Missing official definitions: " + table
+			return
+	items = master.items
+	weapons.merge(master.weapons, true)
+	accessories.merge(master.accessories, true)
+	arts.merge(master.combat_arts, true)
+	for id: String in consumables:
+		var use: Variant = consumables[id]
+		if not use is Dictionary or not items.get(id) is Dictionary or use.get("name") != items[id].get("name") \
+				or use.get("uses") != items[id].get("uses") or not _valid_use(use):
+			error = "Inconsistent battle item: " + id
+			return
+		items[id].battle = use
+	for catalog: Dictionary in [jobs, weapons, arts, skills, accessories, items]:
+		for id: String in catalog:
+			if not catalog[id] is Dictionary:
+				error = "Invalid definition: " + id
+				return
+			catalog[id].id = id
+	error = validate()
+
+
+static func _valid_use(use: Dictionary) -> bool:
+	var effects: int = int(use.has("heal")) + int(use.has("buff")) + int(use.has("cure"))
+	if use.get("uses", 0) <= 0 or effects != 1:
+		return false
+	if use.has("heal"):
+		if use.heal is String:
+			return use.heal == "full"
+		return typeof(use.heal) in [TYPE_INT, TYPE_FLOAT] and use.heal > 0
+	if use.has("cure"):
+		return use.cure == "poison"
+	return use.get("buff") is Dictionary and use.buff.get("res", 0) > 0
 
 
 func _read(path: String) -> Dictionary:
@@ -74,10 +108,18 @@ func validate() -> String:
 					cell.get("move_cost", 0) < 1 or (cell.has("destructible_hp") and
 					(cell.destructible_hp < 1 or not map.tile_legend.has(cell.get("becomes_tile_on_destroy", "")))):
 				return "Invalid terrain: " + symbol
+	for skill: Dictionary in skills.values():
+		if not skill.get("bonus") is Dictionary or skill.get("condition") not in [
+				"always", "adjacent_ally", "no_adjacent_ally", "initiate", "defend", "stationary",
+				"player_phase", "enemy_phase", "hp_below_50", "hp_above_50", "full_hp", "weapon_family"]:
+			return "Invalid skill: " + skill.id
+		if skill.condition == "weapon_family" and not rules.family_titles.has(skill.get("family", skill.get("weapon_family"))):
+			return "Invalid skill family: " + skill.id
 	for item: Dictionary in weapons.values():
 		if not item.has_all(["name", "family", "kind", "rank", "might", "hit", "crit", "weight", "min", "max", "uses"]) \
-				or item.kind not in ["physical", "magic", "heal", "status"] or item.min < 1 \
-				or item.max < item.min or item.uses <= 0 or not rules.rank_thresholds.has(item.rank):
+				or item.kind not in ["physical", "magic", "heal", "status", "utility", "tactical"] or item.min < 1 \
+				or item.max < item.min or item.uses <= 0 or not rules.rank_thresholds.has(item.rank) \
+				or items.has(item.id) or (item.has("inflicts") and not rules.status_turns.has(item.inflicts)):
 			return "Invalid item: " + item.id
 	for technique: Dictionary in arts.values():
 		if not technique.has_all(["name", "family", "cost", "might", "hit", "crit"]) or technique.cost < 1 \
@@ -107,7 +149,7 @@ func validate() -> String:
 		var pos: Vector2i = Vector2i(int(chest.x), int(chest.y))
 		if not _inside(pos) or map.tile_legend[rows[pos.y][pos.x]].get("chest_id") != chest.chest_id:
 			return "Chest position mismatch"
-		if not weapons.has(reward_id(chest)):
+		if not weapons.has(reward_id(chest)) and not items.has(reward_id(chest)):
 			return "Unknown reward: " + chest.reward_item_id
 	if ids.get(goals.victory.get("target_unit_id", "")) != "enemies" or \
 			ids.get(goals.defeat.get("target_unit_id", "")) != "player_spawns":
@@ -129,8 +171,8 @@ func _validate_unit(spawn: Dictionary, spec: Dictionary, job: Dictionary, enemy:
 		return "Missing squad link"
 	if spawn.has("shields") and (spawn.shields < 3 or spawn.shields > 5 or spawn.get("shield_weaknesses", []).is_empty()):
 		return "Invalid shield configuration"
-	var items: Array = [spawn.weapon_id] + spec.get("extra_items", [])
-	if items.size() > rules.max_items or spec.get("arts", []).size() > rules.max_arts:
+	var loadout: Array = [spawn.weapon_id] + spec.get("extra_items", [])
+	if loadout.size() > rules.max_items or spec.get("arts", []).size() > rules.max_arts:
 		return "Slot limit exceeded"
 	if spec.has("accessory") and not accessories.has(spec.accessory):
 		return "Unknown accessory"
@@ -138,7 +180,11 @@ func _validate_unit(spawn: Dictionary, spec: Dictionary, job: Dictionary, enemy:
 	for family: String in ranks:
 		if not rules.rank_thresholds.has(ranks[family]):
 			return "Invalid proficiency: " + family
-	for id: String in items:
+	if not weapons.has(spawn.weapon_id):
+		return "Expected starting weapon"
+	for id: String in loadout:
+		if items.has(id):
+			continue
 		if not weapons.has(id) or not weapons[id].family in job.families:
 			return "Illegal starting equipment: " + id
 		var weapon: Dictionary = weapons[id]
@@ -148,9 +194,12 @@ func _validate_unit(spawn: Dictionary, spec: Dictionary, job: Dictionary, enemy:
 		ranks[weapon.family] = rank
 	if ranks.has("light") and ranks.has("dark"):
 		return "Light and dark are mutually exclusive"
-	for id: String in spawn.get("skills", []) + spec.get("skills", []):
-		if not skills.has(id):
-			return "Unknown skill: " + id
+	var learned: Array = skill_slots(spawn, spec)
+	if learned.size() > 5 or spec.get("free_skills", []).size() > 3:
+		return "Skill slot limit exceeded"
+	for id: String in learned:
+		if not skills.has(id) or learned.count(id) > 1:
+			return "Unknown or duplicate skill: " + id
 	for id: String in spec.get("arts", []):
 		if not arts.has(id) or not ranks.has(arts[id].family) or arts[id].get("ultimate", false):
 			return "Invalid combat art: " + id
@@ -168,12 +217,21 @@ func _validate_unit(spawn: Dictionary, spec: Dictionary, job: Dictionary, enemy:
 	return ""
 
 
+static func skill_slots(spawn: Dictionary, spec: Dictionary) -> Array:
+	var result: Array = spawn.get("skills", []) + spec.get("skills", [])
+	for key: String in ["personal_skill", "class_skill"]:
+		if spec.get(key, "") != "":
+			result.append(spec[key])
+	return result + spec.get("free_skills", [])
+
+
 func reward_id(chest: Dictionary) -> String:
 	return chapter.rewards.get(chest.reward_item_id, chest.reward_item_id)
 
 
 func new_item(id: String) -> Dictionary:
-	return {"id": id, "uses": int(weapons[id].uses)}
+	var definition: Dictionary = weapons.get(id, items.get(id, {}))
+	return {"id": id, "uses": int(definition.uses)}
 
 
 func triangle(first: String, second: String) -> int:

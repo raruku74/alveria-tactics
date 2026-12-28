@@ -38,6 +38,10 @@ func enlist(id: String, class_id: String, personal_skill: String, spec: Dictiona
 	return unit
 
 
+func use_booster(unit_id: String, source: String, index: int) -> bool:
+	return not game_over and units.has(unit_id) and inventory.use_booster(units[unit_id], source, index)
+
+
 func change_class(id: String, target: String) -> bool:
 	return not game_over and units.has(id) and Promotion.change(units[id], target, inventory.convoy)
 

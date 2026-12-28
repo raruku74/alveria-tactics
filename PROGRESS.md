@@ -220,3 +220,20 @@ Last Updated: `2026-12-27`
 - 鞍と腰を全6種・3モーション・14コマ・左右で照合。攻撃の7番と騎手の2番を同期し、既存の武器軌跡・火花と 0.05 秒の停止を再生。[体格比較](docs/screenshots/mount_lab_codex/scale.png)・[翼の比較](docs/screenshots/mount_lab_codex/wings.png)・[連続コマと GIF、検証手順](godot_project/scenes/mount_lab_codex/README.md)。
 - GTX 960、標準、VSync・上限解除、予熱後に全種の攻撃と移動を実測。1920×1080 は 298.22 fps、1872×864 の PC スマホ模擬は 419.45 fps。各 7,186 項目で失敗・エラー・警告 0。戦闘 47 件・1,989 項目、キャンペーン 20 件・1,648 項目も失敗・エラー 0。
 - 配備済みの未追跡素材に依存。Galaxy 実機、物理タッチ、出音の聴取は未確認。独立シーンのみで本編への接続は行っていない。
+
+### 公式装備・消費品・恒久強化・5枠スキル（2026-12-28 / Codex）
+
+- [公式装備](godot_project/data/weapons_items_master_official.json) は docs/balance の原本と SHA-256 一致。武器154（全6属性の射程3〜10を含む）、装身具17、アイテム20、戦技13。第1章の既存 JSON は保持し、同じ ID には公式値（手槍4・手斧5・メティオ8）を使用。回避加算の合計上限+15、魔法武器の三すくみ・熟練度、魔防貫通、吸収、非移動威力、押し出し、複数弱体、毒・睡眠・沈黙を検証。
+- 戦闘の消費品5種は `battle.preview(id, to, to, slot)` / `battle.act(id, to, to, slot)` で移動先の自分を指定。装備を維持し、残数0で削除。新しい状態を含む中断再開と再開後の時戻しを照合。中断データは従来どおり定義の一致が必要で、更新前の異なる定義からの移行は対象外。
+- [拠点 API](godot_project/scripts/campaign/README.md) は `catalog.load_files(兵種パス)` で公式装備を選択し、`campaign.use_booster(id, "bag", index)` または `"convoy"` から9種を使用。個人補正込みの上限到達時は消費しない。移動力は成長抽選と分離し、兵種の `stat_caps.mov` がなければ暫定で兵種基礎値+1を上限とし、さらに個人補正を加算。
+- [スキル](godot_project/data/skills.json) は固有1・兵種1・自由3。初期6人向けの追加値は暫定。既存編成への自動装着はなし。`unit.set_skills(slots)` で設定。11条件は戦闘開始時判定、HP50%ちょうどは未満・超過の両方が無効。軽減は倍率適用前の固定値。予測は戦闘乱数を進めず命中・必殺も再現し、敵AIの採点は従来どおり通常命中を仮定。
+- 毒は暫定で自陣営開始時5ダメージ・3回（HP1残し）。公式に毒武器がないため付与はテスト内だけで設定。睡眠・沈黙は公式杖の1フェーズ。吸収は実際に奪ったHP×吸収率の端数切り捨て。押し出しは交戦終了時に1回、斜め同距離なら横方向を優先。
+- Godot 4.8 Windows ヘッドレスで変更前後とも既存戦闘47件・1,989項目、既存キャンペーン20件・1,648項目。追加16件・1,118項目。全件失敗・エラー0。第1章の既存自動試遊も1920×1080で6ターン勝利、18,542項目、マウス201・タッチ207、選択誤り0、失敗・エラー0。シーンは無変更で、同シーンの既存R03指定と操作UIは維持。新機能のUI接続とGalaxy実機確認は対象外。
+
+```powershell
+$godot = 'D:\tools\godot-4.8\Godot_v4.8-stable_win64_console.exe'
+foreach ($suite in 'run_tests', 'run_campaign_tests', 'run_official_tests') {
+    & $godot --headless --path godot_project --script "res://tests/$suite.gd"
+}
+& $godot --headless --path godot_project --fixed-fps 12 --quit-after 5500 res://scenes/ch01_playable_hd2d/ch01_playable_hd2d.tscn -- --run=all --size=1920x1080
+```

@@ -1,5 +1,17 @@
 {
 	"level_cap": 50,
+	"movement_cap_bonus": 1,
+	"boosters": {
+		"seraph_robe": {"stat": "hp", "amount": 7},
+		"energy_drop": {"stat": "str", "amount": 2},
+		"spirit_dust": {"stat": "mag", "amount": 2},
+		"secret_book": {"stat": "skl", "amount": 2},
+		"speedwing": {"stat": "spd", "amount": 2},
+		"goddess_icon": {"stat": "lck", "amount": 2},
+		"dracoshield": {"stat": "def", "amount": 2},
+		"talisman": {"stat": "res", "amount": 2},
+		"boots": {"stat": "mov", "amount": 1}
+	},
 	"exp_per_level": 100,
 	"last_promotion_level": {"2": 20},
 	"floor_margin": 2,

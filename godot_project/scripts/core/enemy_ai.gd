@@ -71,7 +71,7 @@ static func best_action(s: State, enemy: Unit) -> Dictionary:
 			for pos: Vector2i in origins:
 				if not s.grid.in_range(pos, other.pos, item, s.data.arts.get(choice.art, {})):
 					continue
-				var plan: Dictionary = Actions.forecast_from(s, enemy, pos, other.pos, choice.slot, choice.art)
+				var plan: Dictionary = Actions.forecast_from(s, enemy, pos, other.pos, choice.slot, choice.art, true)
 				if plan.is_empty() or not _score(s, plan, other, origins[pos]):
 					continue
 				if best.is_empty() or plan.score > best.score:
@@ -92,7 +92,7 @@ static func _score(s: State, plan: Dictionary, other: Unit, cost: int) -> bool:
 			if plan.hit == 0:
 				return false
 			plan.priority = 6
-			value += 200000 + int(plan.hit) + other.movement_points() * 10
+			value += 200000 + int(plan.hit) + s.movement_budget(other) * 10
 		"attack":
 			var line: Dictionary = plan.attack
 			var setup: bool = plan.target_broken or plan.shield_break
@@ -163,7 +163,7 @@ static func _advance(s: State, unit: Unit) -> Dictionary:
 					if occupied.has(goal) or Grid.distance(unit.pos, goal) >= best_cost \
 							or not s.grid.in_range(goal, other.pos, item) or not s.grid.tile(goal).passable[unit.job.movement]:
 						continue
-					var plan: Dictionary = Actions.forecast_from(s, unit, goal, other.pos, option.slot)
+					var plan: Dictionary = Actions.forecast_from(s, unit, goal, other.pos, option.slot, "", true)
 					if plan.is_empty() or not _score(s, plan, other, 0):
 						continue
 					var route: Array[Vector2i] = s.grid.path(unit.pos, goal, unit.job.movement, best_cost, occupied)

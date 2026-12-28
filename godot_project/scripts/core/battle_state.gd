@@ -71,7 +71,7 @@ func living(team: String) -> Array[Unit]:
 
 func ready(unit: Unit) -> bool:
 	return result == "" and unit != null and unit.team == phase and unit.alive() \
-			and not unit.acted and turn > unit.spawn_turn
+			and not unit.acted and not unit.statuses.has("sleep") and turn > unit.spawn_turn
 
 
 func remaining() -> int:
@@ -97,13 +97,18 @@ func occupancy(mover: Unit) -> Dictionary:
 	return occupied
 
 
+func movement_budget(unit: Unit) -> int:
+	var near: bool = not unit.skills.is_empty() and adjacent_ally(unit, unit.pos)
+	return unit.movement_points(phase, near)
+
+
 func destinations(unit: Unit) -> Dictionary:
-	if not unit.alive():
+	if not unit.alive() or unit.statuses.has("sleep"):
 		return {}
 	var leash: int = int(unit.spec.get("leash", 0 if unit.ai == "guard" else -1))
 	if leash == 0:
 		return {unit.pos: 0}
-	var area: Dictionary = grid.reachable(unit.pos, unit.job.movement, unit.movement_points(), occupancy(unit))
+	var area: Dictionary = grid.reachable(unit.pos, unit.job.movement, movement_budget(unit), occupancy(unit))
 	if leash > 0:
 		for dest: Vector2i in area.keys():
 			if Grid.distance(dest, unit.home) > leash:
@@ -112,7 +117,7 @@ func destinations(unit: Unit) -> Dictionary:
 
 
 func canto(unit: Unit, from: Vector2i, spent: int) -> Dictionary:
-	var budget: int = mini(int(unit.job.get("canto", 0)), unit.movement_points() - spent)
+	var budget: int = mini(int(unit.job.get("canto", 0)), movement_budget(unit) - spent)
 	if budget <= 0:
 		return {}
 	return grid.reachable(from, unit.job.movement, budget, occupancy(unit))
@@ -129,7 +134,8 @@ func collect(unit: Unit) -> void:
 		return
 	grid.chests.erase(unit.pos)
 	var item: Dictionary = data.new_item(data.reward_id(chest))
-	var send: bool = unit.inventory.size() >= data.rules.max_items or not unit.can_equip(data.weapons[item.id])
+	var send: bool = unit.inventory.size() >= data.rules.max_items \
+			or (data.weapons.has(item.id) and not unit.can_equip(data.weapons[item.id]))
 	if send:
 		convoy.append(item)
 	else:
@@ -169,6 +175,11 @@ func change_phase() -> void:
 				unit.shields = unit.max_shields
 	for unit: Unit in living(phase):
 		unit.acted = false
+		Unit.tick(unit.buffs)
+		if unit.statuses.has("poison"):
+			var damage: int = mini(unit.hp - 1, int(data.rules.poison_damage))
+			unit.hp -= damage
+			events.append({"kind": "poison", "unit": unit.id, "amount": damage, "hp": unit.hp})
 		var pct: int = int(grid.tile(unit.pos).get("heal_pct_turn_start", 0))
 		var heal: int = floori(unit.stats.hp * pct / 100.0) + int(unit.accessory().get("regen", 0))
 		if heal > 0 and unit.hp < unit.stats.hp:

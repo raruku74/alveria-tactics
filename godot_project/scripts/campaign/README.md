@@ -37,9 +37,9 @@ func example() -> String:
 
 ## データの差し替え
 
-`Catalog.load_files(兵種JSON, 装備JSON, 規則JSON)` の第3引数の既定は [campaign_rules.json](campaign_rules.json)。パスは `res://`、`user://`、絶対パスを指定できる。同じ構造の辞書を渡す `configure(jobs, equipment, settings)` も使える。JSON の整数項目は GDScript の `int`、ID は `String`。変更時は新しい Catalog を作る。ロード後のマスターと登録済み状態は読み取り専用として扱い、変更には各操作 API を使う。
+`Catalog.load_files(兵種JSON, 装備JSON, 規則JSON)` の第2引数を省略すると [公式装備](../../data/weapons_items_master_official.json) を使う。第3引数の既定は [campaign_rules.json](campaign_rules.json)。パスは `res://`、`user://`、絶対パスを指定できる。同じ構造の辞書を渡す `configure(jobs, equipment, settings)` も使える。JSON の整数項目は GDScript の `int`、ID は `String`。変更時は新しい Catalog を作る。ロード後のマスターと登録済み状態は読み取り専用として扱い、変更には各操作 API を使う。
 
-- 兵種側は `classes` と `skills`。各兵種の `growth_bonus` と `stat_caps` に同じ能力キーを揃える。`base_stats` は移動力などの非成長項目も保持する。各兵種は `class_skill` と `mastery_skill` を参照し、後者の `mastery_count` が習得条件になる。
+- 兵種側は `classes` と `skills`。各兵種の `growth_bonus` と `stat_caps` に成長能力のキーを揃える。非成長の移動力は `stat_caps.mov` を別途指定できる。指定がない R03 兵種の暫定上限は兵種の移動力＋`movement_cap_bonus`（1）。いずれも個人補正を加える。`base_stats` は移動力などの非成長項目も保持する。各兵種は `class_skill` と `mastery_skill` を参照し、後者の `mastery_count` が習得条件になる。
 - 装備側は `weapons / accessories / items / combat_arts`。持ち物の ID は前3表で一意。`_meta.battle_rules` の `groups` が系統グループを表し、`rank_thresholds` と `max_items` があれば既定規則より優先する。名称、価格、威力、最大耐久、ランク条件は各行から読む。
 - 昇格経路の相互参照、スキル種別、転職アイテム、系統・ランク、数値と在庫区分などの不整合でロードを失敗させる。件数はエンジンで固定しない。戦技はマスターの検証と参照が対象。
 - [fixtures/r03](fixtures/r03/) は `docs/balance/ALVERIA-BAL-R03_final/ALVERIA-BAL-R03/` の2ファイルの参照コピー。原本は作業時点で Git 未追跡。R03 の提案値はテスト用で、製品の確定値にはしていない。
@@ -53,6 +53,7 @@ func example() -> String:
 | `growth.award(unit, exp)` | 各レベルの `level / gains / retried` を返す。100 EXP、Lv50 上限。ランダムでは上昇なしの場合のみ再抽選1回。固定は端数を `carry` に保持する。 |
 | `unit.stats()` | 兵種基礎値＋個人初期値＋獲得量を、兵種上限＋個人補正で制限。転職時に基礎値を入れ替える。 |
 | `Promotion.train(unit, family, action)` | `hit / counter / follow_up / miss / kill / art / staff`。内部の `proficiency` は実値の100倍の整数。例として C は 6000、才能ありの命中は +230。`points` は実値、`rank` は現兵種の上限を適用したランク。 |
+| `game.use_booster(id, source, index)` | 本人の `"bag"` または `"convoy"` の0始まりの位置を指定。規則の `boosters` にある品だけを1回消費し、上限までの上昇分を `gains` に保存。上限到達時や離脱済みなら変更せず `false`。 |
 | `game.change_class(id, target)` | 兵種の `promotes_to`、レベル、熟練、性別と解放条件を確認。上位への昇格は本人の袋、次に輸送隊からプルフを1回分消費する。 |
 | `Promotion.practice(unit, valid_action)` | 戦闘側で有効と判定した行動ごとに1回。空回復などは false を渡す。 `equip(unit, ids)` で習得済み自由枠を一括変更。`unit.slots()` は固有、現兵種、自由3枠の順。 |
 | `inventory.grant(id) / withdraw(unit, index) / deposit(unit, slot)` | 輸送隊への追加と出撃準備での出し入れ。添字は0始まり。アクセの預入は `Inventory.ACCESSORY`（−1）。所持枠と装備可否は独立し、`Promotion.can_equip(unit, weapon_id)` で判定する。 |

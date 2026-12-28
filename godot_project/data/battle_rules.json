@@ -15,6 +15,9 @@
   "critical_multiplier": 3,
   "shield_break_multiplier": 1.5,
   "max_items": 5,
+  "avoid_cap": 15,
+  "poison_damage": 5,
+  "status_turns": {"poison": 3, "sleep": 1, "silence": 1},
   "max_arts": 3,
   "rank_thresholds": {"E": 0, "D": 20, "C": 60, "B": 130, "A": 250, "S": 430},
   "family_titles": {

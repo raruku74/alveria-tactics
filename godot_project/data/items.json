@@ -1,0 +1,7 @@
+{
+  "vulnerary": {"name": "傷薬", "uses": 3, "heal": 10},
+  "concoction": {"name": "調合薬", "uses": 3, "heal": 20},
+  "elixir": {"name": "特効薬", "uses": 3, "heal": "full"},
+  "antitoxin": {"name": "毒消し", "uses": 3, "cure": "poison"},
+  "pure_water": {"name": "聖水", "uses": 3, "buff": {"res": 7}}
+}

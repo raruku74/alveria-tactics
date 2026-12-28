@@ -4,7 +4,7 @@ extends RefCounted
 const Data := preload("res://scripts/core/battle_data.gd")
 const SAVED: Array[String] = [
 	"pos", "hp", "acted", "active", "broken", "shields", "stance", "debuffs",
-	"timed", "inventory", "equipped", "accessory_id", "miracle_used", "art_uses",
+	"timed", "statuses", "buffs", "skills", "inventory", "equipped", "accessory_id", "miracle_used", "art_uses",
 	"proficiency", "repairs", "lost", "spawn_turn"
 ]
 
@@ -33,6 +33,8 @@ var shields: int = 0
 var stance: Dictionary = {}
 var debuffs: Dictionary = {}
 var timed: Dictionary = {}
+var statuses: Dictionary = {}
+var buffs: Dictionary = {}
 var inventory: Array = []
 var equipped: int = 0
 var accessory_id: String
@@ -55,7 +57,7 @@ func _init(catalog: Data, placement: Dictionary, faction: String) -> void:
 	spec = data.chapter.units[id]
 	stats = spec.stats.duplicate()
 	job = data.jobs[spawn.class_id]
-	skills = spawn.get("skills", []) + spec.get("skills", [])
+	skills = Data.skill_slots(spawn, spec)
 	arts = spec.get("arts", []).duplicate()
 	ai = spawn.get("ai", "")
 	squad = spawn.get("squad_id", "")
@@ -71,6 +73,8 @@ func _init(catalog: Data, placement: Dictionary, faction: String) -> void:
 		proficiency[family] = float(data.rules.rank_thresholds[spec.ranks[family]])
 	for item_id: String in [spawn.weapon_id] + spec.get("extra_items", []):
 		inventory.append(data.new_item(item_id))
+		if data.items.has(item_id):
+			continue
 		var item: Dictionary = data.weapons[item_id]
 		if not proficiency.has(item.family):
 			proficiency[item.family] = float(data.rules.rank_thresholds[item.rank])
@@ -110,7 +114,7 @@ func accessory() -> Dictionary:
 
 
 func can_equip(definition: Dictionary) -> bool:
-	if not definition.family in job.families:
+	if not definition.get("family", "") in job.families:
 		return false
 	if (definition.family == "dark" and proficiency.has("light")) or \
 			(definition.family == "light" and proficiency.has("dark")):
@@ -124,7 +128,7 @@ func weapon(slot: int = -1) -> Dictionary:
 	if slot < 0 or slot >= inventory.size():
 		return {}
 	var item: Dictionary = inventory[slot]
-	var definition: Dictionary = data.weapons[item.id]
+	var definition: Dictionary = data.weapons.get(item.id, {})
 	if not can_equip(definition):
 		return {}
 	if item.uses > 0:
@@ -137,14 +141,20 @@ func weapon(slot: int = -1) -> Dictionary:
 	return damaged
 
 
+func can_use(item: Dictionary) -> bool:
+	if item.is_empty() or statuses.has("sleep"):
+		return false
+	return not statuses.has("silence") or (item.kind != "magic" and item.family != "staff")
+
+
 static func repairable(definition: Dictionary) -> bool:
-	return definition.get("personal", false) or definition.rank == "S"
+	return definition.get("personal", false) or definition.get("rank") == "S"
 
 
 func can_use_art(art_id: String, slot: int = -1) -> bool:
 	var item: Dictionary = weapon(slot)
 	var art: Dictionary = data.arts.get(art_id, {})
-	if item.is_empty() or art.is_empty() or item.family != art.family:
+	if not can_use(item) or art.is_empty() or item.family != art.family:
 		return false
 	if not (art_id in arts or art_id == ultimate.get("art_id", "")):
 		return false
@@ -171,9 +181,9 @@ func spend(art: Dictionary = {}) -> void:
 ## Defer item removal until the last strike so a broken weapon cannot silently
 ## swap to a different one mid-combat.
 func clear_spent() -> void:
-	if equipped < 0 or inventory.is_empty() or durability() > 0:
+	if equipped < 0 or equipped >= inventory.size() or durability() > 0:
 		return
-	if not repairable(data.weapons[inventory[equipped].id]):
+	if data.weapons.has(inventory[equipped].id) and not repairable(data.weapons[inventory[equipped].id]):
 		inventory.remove_at(equipped)
 		select_available()
 
@@ -186,24 +196,85 @@ func select_available() -> void:
 			break
 
 
+func consume(slot: int) -> void:
+	inventory[slot].uses -= 1
+	if inventory[slot].uses == 0:
+		inventory.remove_at(slot)
+		if equipped == slot:
+			select_available()
+		elif equipped > slot:
+			equipped -= 1
+
+
+## Accept the five campaign slots, including unfilled free slots.
+func set_skills(slots: Array) -> bool:
+	if slots.size() > 5:
+		return false
+	var selected: Array = []
+	for skill_id: String in slots:
+		if skill_id == "":
+			continue
+		if not data.skills.has(skill_id) or skill_id in selected:
+			return false
+		selected.append(skill_id)
+	skills = selected
+	return true
+
+
+func _active(skill: Dictionary, item: Dictionary, adjacent: bool, phase: String,
+		role: String, stationary: bool) -> bool:
+	match skill.condition:
+		"always": return true
+		"adjacent_ally": return adjacent
+		"no_adjacent_ally": return not adjacent
+		"initiate", "defend": return role == skill.condition
+		"player_phase": return phase == "player"
+		"enemy_phase": return phase == "enemy"
+		"hp_below_50": return 2 * hp < stats.hp
+		"hp_above_50": return 2 * hp > stats.hp
+		"full_hp": return hp == stats.hp
+		"weapon_family": return item.has("family") and item.family == skill.get("family", skill.get("weapon_family"))
+		"stationary": return stationary
+	return false
+
+
+## Evaluate at combat start, including the defender even if unable to reply.
+func effects(item: Dictionary, adjacent: bool, phase: String, role: String = "",
+		stationary: bool = false) -> Dictionary:
+	var total: Dictionary = item.get("bonus", {}).duplicate()
+	var sources: Array = [accessory().get("bonus", {})]
+	for i: int in mini(5, skills.size()):
+		var skill: Dictionary = data.skills[skills[i]]
+		if _active(skill, item, adjacent, phase, role, stationary):
+			sources.append(skill.bonus)
+	for bonus: Dictionary in sources:
+		for key: String in bonus:
+			total[key] = int(total.get(key, 0)) + int(bonus[key])
+	if total.has("avoid"):
+		total.avoid = mini(int(data.rules.avoid_cap), int(total.avoid))
+	return total
+
+
+func value(key: String, bonuses: Dictionary) -> int:
+	return int(stats.get(key, 0)) + int(bonuses.get(key, 0)) + int(buffs.get(key, 0)) \
+			- int(debuffs.get(key, 0)) - int(timed.get(key, {}).get("amount", 0))
+
+
 func stat(key: String, item: Dictionary, adjacent: bool = false) -> int:
-	var value: int = int(stats.get(key, 0)) - int(debuffs.get(key, 0))
-	if timed.has(key):
-		value -= int(timed[key].amount)
-	value += int(item.get("bonus", {}).get(key, 0))
-	value += int(accessory().get("bonus", {}).get(key, 0))
-	for skill_id: String in skills:
-		var skill: Dictionary = data.skills[skill_id]
-		if skill.condition == "adjacent_ally" and adjacent:
-			value += int(skill.bonus.get(key, 0))
-	return value
+	return value(key, effects(item, adjacent, ""))
 
 
-func movement_points() -> int:
-	return maxi(0, stat("mov", weapon()))
+func movement_points(phase: String = "", adjacent: bool = false) -> int:
+	if statuses.has("sleep"):
+		return 0
+	return maxi(0, value("mov", effects(weapon(), adjacent, phase)))
 
 
 func apply_debuff(item: Dictionary) -> void:
+	var status: String = item.get("inflicts", "")
+	if data.rules.status_turns.has(status):
+		var turns: int = int(item.get("status_turns", data.rules.status_turns[status]))
+		statuses[status] = maxi(turns, int(statuses.get(status, 0)))
 	for key: String in item.get("debuff", {}):
 		var amount: int = int(item.debuff[key])
 		if item.has("status_turns"):
@@ -214,11 +285,16 @@ func apply_debuff(item: Dictionary) -> void:
 			debuffs[key] = maxi(int(debuffs.get(key, 0)), amount)
 
 
+static func tick(values: Dictionary) -> void:
+	for key: String in values.keys():
+		values[key] -= 1
+		if values[key] <= 0:
+			values.erase(key)
+
+
 func decay() -> void:
-	for key: String in debuffs.keys():
-		debuffs[key] -= 1
-		if debuffs[key] <= 0:
-			debuffs.erase(key)
+	tick(statuses)
+	tick(debuffs)
 	for key: String in timed.keys():
 		timed[key].turns -= 1
 		if timed[key].turns <= 0:

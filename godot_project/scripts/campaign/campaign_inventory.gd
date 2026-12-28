@@ -90,6 +90,28 @@ func spend(unit: Unit, slot: int, cost: int = 1) -> bool:
 	return true
 
 
+func use_booster(unit: Unit, source: String, index: int) -> bool:
+	if unit == null or unit.catalog != catalog or not unit.available() or source not in ["convoy", "bag"]:
+		return false
+	var stack: Array = convoy if source == "convoy" else unit.bag
+	if index < 0 or index >= stack.size() or not valid_item(stack[index]):
+		return false
+	var item: Dictionary = stack[index]
+	var effect: Dictionary = catalog.rules.get("boosters", {}).get(item.id, {})
+	if effect.is_empty() or item.uses <= 0:
+		return false
+	var stat: String = effect.stat
+	var room: int = unit.cap(stat) - unit.value(stat)
+	if room <= 0:
+		return false
+	# Preserve only the effective increase through promotion and reclassing.
+	unit.gains[stat] = int(unit.gains.get(stat, 0)) + mini(room, effect.amount)
+	item.uses -= 1
+	if item.uses == 0:
+		stack.remove_at(index)
+	return true
+
+
 func broken(item: Dictionary) -> bool:
 	return item.uses == 0 and catalog.repairable(item.id)
 

@@ -13,7 +13,7 @@ const Math := preload("res://scripts/core/combat_math.gd")
 static func options(unit: Unit) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for slot: int in unit.inventory.size():
-		if unit.weapon(slot).is_empty():
+		if not unit.can_use(unit.weapon(slot)):
 			continue
 		result.append({"slot": slot, "art": ""})
 		for id: String in unit.arts:
@@ -26,7 +26,7 @@ static func range_from(s: State, unit: Unit, origins: Dictionary, slot: int,
 		art_id: String = "") -> Dictionary:
 	var result: Dictionary = {}
 	var item: Dictionary = unit.weapon(slot)
-	if item.is_empty() or (art_id != "" and (not art_id in unit.arts or not unit.can_use_art(art_id, slot))):
+	if not unit.can_use(item) or (art_id != "" and (not art_id in unit.arts or not unit.can_use_art(art_id, slot))):
 		return result
 	var art: Dictionary = s.data.arts.get(art_id, {})
 	for cell: Vector2i in origins:
@@ -39,7 +39,7 @@ static func range_from(s: State, unit: Unit, origins: Dictionary, slot: int,
 
 static func threat(s: State, unit: Unit) -> Dictionary:
 	var result: Dictionary = {}
-	if not unit.alive() or unit.spawn_turn >= s.turn:
+	if not unit.alive() or unit.statuses.has("sleep") or unit.spawn_turn >= s.turn:
 		return result
 	if not unit.stance.is_empty():
 		for pos: Vector2i in unit.stance.area:
@@ -48,7 +48,7 @@ static func threat(s: State, unit: Unit) -> Dictionary:
 	var origins: Dictionary = s.destinations(unit)
 	for choice: Dictionary in options(unit):
 		var item: Dictionary = unit.weapon(choice.slot)
-		if item.kind == "heal":
+		if not Math.offensive(item) and item.kind != "status":
 			continue
 		if choice.art != "" and not s.data.arts[choice.art].has("extra_range"):
 			continue
@@ -67,22 +67,44 @@ static func danger(s: State) -> Dictionary:
 	return result
 
 
+static func _item_plan(unit: Unit, plan: Dictionary, use: Dictionary) -> Dictionary:
+	if plan.target != plan.to or plan.art != "" or unit.durability(plan.slot) <= 0:
+		return {}
+	plan.kind = "item"
+	plan.item = unit.inventory[plan.slot].id
+	if use.has("heal"):
+		var missing: int = int(unit.stats.hp) - unit.hp
+		if missing <= 0:
+			return {}
+		plan.amount = missing if use.heal is String else mini(missing, int(use.heal))
+		plan.target_hp = unit.hp + plan.amount
+	elif use.has("cure") and unit.statuses.has(use.cure):
+		plan.cure = use.cure
+	elif use.has("buff") and unit.buffs.get("res", 0) < use.buff.res:
+		plan.buff = int(use.buff.res)
+	else:
+		return {}
+	return plan
+
+
 static func forecast_from(s: State, unit: Unit, origin: Vector2i, target: Vector2i,
-		slot: int, art_id: String = "") -> Dictionary:
-	if slot < -1 or slot >= unit.inventory.size():
+		slot: int, art_id: String = "", nominal: bool = false) -> Dictionary:
+	if not unit.alive() or unit.statuses.has("sleep") or slot < -1 or slot >= unit.inventory.size():
 		return {}
 	if slot == -1:
 		slot = unit.equipped
+	var plan: Dictionary = {"unit": unit.id, "to": origin, "target": target, "slot": slot, "art": art_id}
+	if slot >= 0 and unit.data.items.has(unit.inventory[slot].id):
+		return _item_plan(unit, plan, unit.data.items[unit.inventory[slot].id].get("battle", {}))
 	var item: Dictionary = unit.weapon(slot)
 	if item.is_empty() and slot != -1:
 		return {}
-	var plan: Dictionary = {"unit": unit.id, "to": origin, "target": target, "slot": slot, "art": art_id}
 	if target == Grid.NONE:
 		if art_id != "":
 			return {}
 		plan.kind = "wait"
 		return plan
-	if target == origin or (art_id != "" and (not art_id in unit.arts or not unit.can_use_art(art_id, slot))):
+	if not unit.can_use(item) or target == origin or (art_id != "" and (not art_id in unit.arts or not unit.can_use_art(art_id, slot))):
 		return {}
 	var art: Dictionary = s.data.arts.get(art_id, {})
 	if not s.grid.in_range(origin, target, item, art):
@@ -92,7 +114,9 @@ static func forecast_from(s: State, unit: Unit, origin: Vector2i, target: Vector
 		if not s.grid.obstacles.has(target) or not Math.offensive(item):
 			return {}
 		plan.kind = "barricade"
-		plan.amount = Math.structure_damage(unit, item, art, s.grid.obstacles[target])
+		var stationary: bool = origin == unit.pos
+		plan.amount = Math.structure_damage(unit, item, art, s.grid.obstacles[target],
+				s.adjacent_ally(unit, origin), s.phase, stationary)
 		plan.target_hp = s.grid.obstacles[target] - plan.amount
 		return plan
 	if unit == other:
@@ -102,20 +126,24 @@ static func forecast_from(s: State, unit: Unit, origin: Vector2i, target: Vector
 		if item.kind != "heal" or other.hp >= other.stats.hp:
 			return {}
 		plan.kind = "heal"
-		plan.amount = Math.healing(unit, other, item)
+		plan.amount = Math.healing(unit, other, item, s.adjacent_ally(unit, origin), s.phase)
 		plan.target_hp = other.hp + plan.amount
 	elif item.kind == "status":
-		var applicable: bool = false
+		var status: String = item.get("inflicts", "")
+		var applicable: bool = status != "" and not other.statuses.has(status)
 		for stat: String in item.get("debuff", {}):
 			if item.debuff[stat] > other.timed.get(stat, {}).get("amount", 0):
 				applicable = true
 		if not applicable:
 			return {}
 		plan.kind = "status"
-		plan.hit = clampi(int(item.hit) + unit.stat("skl", item) * 2 - other.stat("res", other.weapon()) * 2, 0, 100)
+		var caster: Dictionary = unit.effects(item, s.adjacent_ally(unit, origin), s.phase, "initiate", origin == unit.pos)
+		var guard: Dictionary = other.effects(other.weapon(), s.adjacent_ally(other, target), s.phase, "defend", true)
+		plan.hit = clampi(int(item.hit) + unit.value("skl", caster) * 2 + unit.value("hit", caster)
+				- other.value("res", guard) * 2, 0, 100)
 	elif Math.offensive(item):
 		plan.kind = "attack"
-		plan.merge(Combat.exchange(s, unit, other, origin, slot, art))
+		plan.merge(Combat.exchange(s, unit, other, origin, slot, art, false, origin != unit.pos, nominal))
 	else:
 		return {}
 	return plan
@@ -124,15 +152,27 @@ static func forecast_from(s: State, unit: Unit, origin: Vector2i, target: Vector
 static func resolve(s: State, plan: Dictionary) -> void:
 	var unit: Unit = s.units[plan.unit]
 	var other: Unit = s.units.get(plan.get("other", ""))
+	var moved: bool = unit.pos != plan.to
 	unit.pos = plan.to
-	unit.equipped = plan.slot
+	if plan.kind != "item":
+		unit.equipped = plan.slot
 	var item: Dictionary = unit.weapon()
 	var art: Dictionary = s.data.arts.get(plan.art, {})
 	s.events.append({"kind": "move", "unit": unit.id, "to": unit.pos})
 	s.collect(unit)
 	match plan.kind:
+		"item":
+			if plan.has("amount"):
+				unit.hp += plan.amount
+			elif plan.has("cure"):
+				unit.statuses.erase(plan.cure)
+			else:
+				unit.buffs.res = plan.buff
+			unit.consume(plan.slot)
+			s.events.append({"kind": "item", "unit": unit.id, "item": plan.item,
+					"amount": plan.get("amount", plan.get("buff", 0)), "hp": unit.hp})
 		"attack":
-			Combat.exchange(s, unit, other, unit.pos, unit.equipped, art, true)
+			Combat.exchange(s, unit, other, unit.pos, unit.equipped, art, true, moved)
 		"heal":
 			other.hp += plan.amount
 			unit.spend()
@@ -162,7 +202,8 @@ static func resolve(s: State, plan: Dictionary) -> void:
 			s.events.append({"kind": "cancel", "unit": unit.id})
 	unit.clear_spent()
 	unit.acted = true
-	if unit.alive() and plan.has("canto") and s.result == "":
+	if unit.alive() and unit.pos == plan.to and plan.has("canto") \
+			and s.unit_at(plan.canto) in [null, unit] and s.result == "":
 		unit.pos = plan.canto
 		s.events.append({"kind": "canto", "unit": unit.id, "to": unit.pos})
 		s.collect(unit)

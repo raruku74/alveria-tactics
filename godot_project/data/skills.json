@@ -1,4 +1,19 @@
 {
   "adjacent_guard": {"name": "隣接守備", "condition": "adjacent_ally", "bonus": {"def": 1, "res": 1}},
-  "adjacent_boost": {"name": "近衛連携", "condition": "adjacent_ally", "bonus": {"str": 1, "hit": 5}}
+  "adjacent_boost": {"name": "近衛連携", "condition": "adjacent_ally", "bonus": {"str": 1, "hit": 5}},
+  "率先垂範": {"name": "率先垂範", "condition": "initiate", "bonus": {"might": 2}},
+  "まっすぐな槍": {"name": "まっすぐな槍", "condition": "weapon_family", "family": "lance", "bonus": {"skl": 2}},
+  "鉄壁": {"name": "鉄壁", "condition": "defend", "bonus": {"damage_reduction": 2}},
+  "鷹の目": {"name": "鷹の目", "condition": "full_hp", "bonus": {"hit": 10, "crit": 5}},
+  "書架の記憶": {"name": "書架の記憶", "condition": "player_phase", "bonus": {"mag": 2}},
+  "白百合の祈り": {"name": "白百合の祈り", "condition": "hp_below_50", "bonus": {"post_combat_heal": 3}},
+  "lord_class": {"name": "導きの剣", "condition": "adjacent_ally", "bonus": {"hit": 5, "avoid": 5}},
+  "soldier_class": {"name": "槍の構え", "condition": "defend", "bonus": {"hit": 10}},
+  "armor_knight_class": {"name": "重装の壁", "condition": "always", "bonus": {"def": 1}},
+  "archer_class": {"name": "狙い定め", "condition": "stationary", "bonus": {"hit": 15}},
+  "mage_class": {"name": "術式展開", "condition": "initiate", "bonus": {"hit": 5}},
+  "cleric_class": {"name": "祈りの手", "condition": "weapon_family", "family": "staff", "bonus": {"mag": 3}},
+  "vigilance": {"name": "警戒", "condition": "enemy_phase", "bonus": {"crit_avoid": 10}},
+  "lone_wolf": {"name": "単騎駆け", "condition": "no_adjacent_ally", "bonus": {"spd": 2, "avoid": 5}},
+  "stride": {"name": "健脚", "condition": "hp_above_50", "bonus": {"mov": 1}}
 }

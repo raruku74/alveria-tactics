@@ -9,7 +9,7 @@ const SLOT := "user://alveria_chapter_suspend.bin"
 
 static func _revision(battle: Battle) -> int:
 	var d: Battle.Data = battle.data
-	return hash([d.chapter, d.map, d.jobs, d.weapons, d.arts, d.rules, d.skills, d.accessories])
+	return hash([d.chapter, d.map, d.jobs, d.weapons, d.arts, d.rules, d.skills, d.accessories, d.items])
 
 
 static func save(battle: Battle, path: String = SLOT) -> Error:

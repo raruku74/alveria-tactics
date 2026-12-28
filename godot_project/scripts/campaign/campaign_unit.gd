@@ -77,7 +77,12 @@ func rate(stat: String) -> int:
 
 
 func cap(stat: String) -> int:
-	return maxi(1 if stat == "hp" else 0, job().stat_caps[stat] + cap_mod.get(stat, 0))
+	var limit: int
+	if stat == "mov" and not job().stat_caps.has(stat):
+		limit = job().base_stats.mov + catalog.rules.get("movement_cap_bonus", 0)
+	else:
+		limit = job().stat_caps[stat]
+	return maxi(1 if stat == "hp" else 0, limit + cap_mod.get(stat, 0))
 
 
 func base(stat: String) -> int:
@@ -94,6 +99,8 @@ func value(stat: String) -> int:
 
 func stats() -> Dictionary:
 	var result: Dictionary = job().base_stats.duplicate()
+	if result.has("mov") and catalog.rules.has("boosters"):
+		result.mov = value("mov")
 	for stat: String in catalog.stats:
 		result[stat] = value(stat)
 	return result
@@ -141,8 +148,11 @@ func _valid_profile() -> bool:
 		return false
 	if level < job().level_requirement or job().get("gender", gender) != gender:
 		return false
-	for values: Dictionary in [personal_base, growth, cap_mod, gains, expected, carry]:
-		if not V.integers(values, -100000000, 100000000) or not V.ids(values.keys(), catalog.stats):
+	var permanent: Array = catalog.stats + ["mov"] if catalog.rules.has("boosters") else catalog.stats
+	for field: String in ["personal_base", "growth", "cap_mod", "gains", "expected", "carry"]:
+		var values: Dictionary = get(field)
+		var allowed: Array = permanent if field in ["personal_base", "cap_mod", "gains"] else catalog.stats
+		if not V.integers(values, -100000000, 100000000) or not V.ids(values.keys(), allowed):
 			return false
 	return V.integers(gains) and V.integers(expected) and V.integers(carry, 0, 99) \
 			and V.integers(cap_mod, catalog.rules.cap_modifier_min, catalog.rules.cap_modifier_max)

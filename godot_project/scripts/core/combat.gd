@@ -1,6 +1,6 @@
 extends RefCounted
 ## Forecast and execution walk the same strike order. Only live execution rolls
-## dice, spends uses, writes events and commits the two participants' state.
+## the battle RNG, spends uses, writes events and commits the two participants' state.
 
 const State := preload("res://scripts/core/battle_state.gd")
 const Unit := preload("res://scripts/core/battle_unit.gd")
@@ -18,6 +18,8 @@ class Combatant:
 	var miracle: bool = false
 	var count: int = 1
 	var limit: int
+	var drained: int = 0
+	var healed: int = 0
 
 	func _init(actor: Unit, slot: int, technique: Dictionary = {}) -> void:
 		unit = actor
@@ -30,7 +32,12 @@ class Combatant:
 	func blocked() -> bool:
 		return unit.broken > 0 or broken or (unit.max_shields > 0 and shields == 0)
 
-	func commit(s: State, opponent: Combatant) -> void:
+	func recover(amount: int) -> int:
+		var gain: int = clampi(amount, 0, maxi(0, int(unit.stats.hp) - hp)) if hp > 0 else 0
+		hp += gain
+		return gain
+
+	func commit(s: State, opponent: Combatant, end: Vector2i) -> void:
 		unit.hp = hp
 		unit.broken = 1 if broken else maxi(0, unit.broken - 1)
 		unit.miracle_used = unit.miracle_used or miracle
@@ -40,33 +47,57 @@ class Combatant:
 			s.events.append({"kind": "cancel", "unit": unit.id})
 		unit.shields = shields
 		if opponent.line.get("landed", 0) > 0:
+			unit.statuses.erase("sleep")
 			unit.apply_debuff(opponent.item)
+		if healed > 0:
+			s.events.append({"kind": "post_combat_heal", "unit": unit.id, "amount": healed, "hp": hp})
+		if unit.pos != end:
+			unit.pos = end
+			s.events.append({"kind": "push", "unit": opponent.unit.id, "target": unit.id, "to": end})
 		unit.clear_spent()
 		s.fallen(unit)
 
 
 static func exchange(s: State, src: Unit, dst: Unit, origin: Vector2i, slot: int,
-		art: Dictionary = {}, live: bool = false) -> Dictionary:
+		art: Dictionary = {}, live: bool = false, moved: bool = false,
+		nominal: bool = false) -> Dictionary:
+	# AI scoring uses nominal hits. Exact forecasts simulate the same rolls on a private stream.
+	var rolls: RandomNumberGenerator = null
+	if live:
+		rolls = s.rng
+	elif not nominal:
+		rolls = RandomNumberGenerator.new()
+		rolls.state = s.rng.state
 	var a: Combatant = Combatant.new(src, slot, art)
 	var b: Combatant = Combatant.new(dst, dst.equipped)
-	a.line = Math.profile(s, src, dst, origin, dst.pos, a.item, b.item, art)
+	if not src.can_use(a.item):
+		return {}
+	a.line = Math.profile(s, src, dst, origin, dst.pos, a.item, b.item, art, true, moved)
 	if a.item.get("double_initiation", false) and art.is_empty():
 		a.count = 2
-	if Math.offensive(b.item) and s.grid.in_range(dst.pos, origin, b.item):
-		b.line = Math.profile(s, dst, src, dst.pos, origin, b.item, a.item)
+	if dst.can_use(b.item) and Math.offensive(b.item) and s.grid.in_range(dst.pos, origin, b.item):
+		b.line = Math.profile(s, dst, src, dst.pos, origin, b.item, a.item, {}, false, moved)
 	var possible_reply: bool = not b.line.is_empty() and not b.blocked()
-	_volley(s, a, b, false, live)
+	_volley(s, a, b, false, live, rolls)
 	if possible_reply and not b.blocked():
-		_volley(s, b, a, false, live)
+		_volley(s, b, a, false, live, rolls)
 	if a.line.follow:
-		_volley(s, a, b, true, live)
+		_volley(s, a, b, true, live, rolls)
 	elif possible_reply and not b.blocked() and b.line.follow:
-		_volley(s, b, a, true, live)
+		_volley(s, b, a, true, live, rolls)
 
+	# End-of-exchange effects happen once, even for a multi-hit weapon.
+	a.healed = a.recover(a.line.heal)
+	b.healed = b.recover(a.line.target_heal)
+	var end_a: Vector2i = _pushed(s, b, a, dst.pos, origin, src)
+	var end_b: Vector2i = _pushed(s, a, b, origin, dst.pos, src)
 	if live:
-		a.commit(s, b)
-		b.commit(s, a)
+		a.commit(s, b, end_a if end_a != origin else src.pos)
+		b.commit(s, a, end_b)
 	return {
+		"end_pos": end_a, "target_end_pos": end_b,
+		"drain": a.drained, "target_drain": b.drained,
+		"post_combat_heal": a.healed, "target_post_combat_heal": b.healed,
 		"attack": a.line, "counter": b.line, "can_reply": possible_reply,
 		"countered": not b.line.get("strikes", []).is_empty(),
 		"hp": a.hp, "target_hp": b.hp, "shields": a.shields, "target_shields": b.shields,
@@ -76,17 +107,34 @@ static func exchange(s: State, src: Unit, dst: Unit, origin: Vector2i, slot: int
 	}
 
 
-static func _volley(s: State, src: Combatant, dst: Combatant, follow: bool, live: bool) -> void:
+static func _pushed(s: State, src: Combatant, dst: Combatant, origin: Vector2i,
+		target: Vector2i, mover: Unit) -> Vector2i:
+	if dst.hp <= 0 or not src.item.get("push", 0) or src.line.get("landed", 0) == 0:
+		return target
+	# One cardinal step on the dominant axis. Horizontal wins a diagonal tie.
+	var delta: Vector2i = target - origin
+	var step := Vector2i(signi(delta.x), 0) if absi(delta.x) >= absi(delta.y) else Vector2i(0, signi(delta.y))
+	var end: Vector2i = target + step
+	var occupant: Unit = s.unit_at(end)
+	if (occupant != null and occupant != mover) or s.grid.step_cost(target, end, dst.unit.job.movement) < 0:
+		return target
+	return end
+
+
+static func _volley(s: State, src: Combatant, dst: Combatant, follow: bool, live: bool,
+		rolls: RandomNumberGenerator) -> void:
 	for index: int in src.count:
 		if src.hp <= 0 or dst.hp <= 0 or src.line.strikes.size() >= src.limit:
 			return
 		var line: Dictionary = src.line
 		var roll: Dictionary = {"hit": line.hit > 0, "critical": false}
+		if rolls != null:
+			roll = Math.roll(rolls, line.hit, line.crit)
 		if live:
-			roll = Math.roll(s.rng, line.hit, line.crit)
 			src.unit.spend(src.art)
 		var hit: bool = roll.hit
 		var damage: int = 0
+		var drain: int = 0
 		var break_kind: String = ""
 		if hit:
 			var vulnerable: bool = dst.unit.max_shields > 0 and dst.shields == 0
@@ -97,6 +145,8 @@ static func _volley(s: State, src: Combatant, dst: Combatant, follow: bool, live
 					and not dst.miracle and dst.unit.accessory().get("miracle", false):
 				damage = dst.hp - 1
 				dst.miracle = true
+			drain = src.recover(floori(mini(dst.hp, damage) * float(src.item.get("drain", 0))))
+			src.drained += drain
 			dst.hp = maxi(0, dst.hp - damage)
 			if line.shred and dst.shields > 0 and line.landed < line.shield_cap:
 				dst.shields -= 1
@@ -116,6 +166,8 @@ static func _volley(s: State, src: Combatant, dst: Combatant, follow: bool, live
 				"hit": hit, "critical": roll.critical, "rn": roll.rn, "break": break_kind,
 				"shields": dst.shields, "hp": dst.hp
 			})
+			if drain > 0:
+				s.events.append({"kind": "drain", "unit": src.unit.id, "amount": drain, "hp": src.hp})
 
 
 static func ultimate_cells(s: State, boss: Unit) -> Array[Vector2i]:
@@ -152,6 +204,8 @@ static func release(s: State, boss: Unit) -> void:
 		var roll: Dictionary = Math.roll(s.rng, line.hit, line.crit)
 		var damage: int = 0
 		if roll.hit:
+			dst.statuses.erase("sleep")
+			dst.apply_debuff(item)
 			damage = dst.take_damage(int(line.damage) * (int(s.data.rules.critical_multiplier) if roll.critical else 1))
 			if line.breaks:
 				dst.broken = 1
