@@ -8,10 +8,13 @@ FONT = ROOT / "godot_project/assets/fonts/shipporimincho/ShipporiMincho-Bold.ttf
 SANS = ROOT / "godot_project/assets/fonts/bizudpgothic/BIZUDPGothic-Bold.ttf"
 NAVY, GOLD, IVORY = "#101c2c", "#ebcb8e", "#fff7e7"
 ACTIONS = [
-    (2, "pegasus", "白天馬  ―  セリアの急降下", [16, 22, 24, 34]),
-    (3, "wyvern", "帝国飛竜  ―  ベルンの強襲", [19, 26, 29, 38]),
+    (2, "pegasus", "白天馬  ―  セリアの急降下", [13, 22, 24, 35]),
+    (3, "wyvern", "帝国飛竜  ―  ベルンの強襲", [15, 26, 29, 40]),
     (4, "armored", "重装軍馬  ―  ベルンの突撃", [11, 20, 25, 34]),
+    (5, "dark_pegasus", "黒天馬  ―  セリアの急降下", [13, 22, 24, 35]),
+    (6, "revenant_dragon", "レヴナント魔竜  ―  ベルンの強襲", [15, 26, 29, 40]),
 ]
+FLIERS = [(2, "白天馬"), (3, "帝国飛竜"), (5, "黒天馬"), (6, "レヴナント魔竜")]
 
 
 def text(im, xy, value, size=24, color=IVORY, center=False, sans=False):
@@ -29,7 +32,7 @@ def sheet(index, name, title, picks):
     board = Image.new("RGB", (1612, 1076), NAVY)
     text(board, (23, 36), f"{index:02}     {title}", 36, GOLD)
     text(board, (1210, 36), "ALVERIA   /   MOUNT STUDY", 23, GOLD, sans=True)
-    steps = ["上昇", "急降下", "命中", "帰還"] if index != 4 else ["疾走", "前脚上げ", "命中", "帰還"]
+    steps = ["上昇", "急降下", "命中", "引き上げ"] if index != 4 else ["疾走", "前脚上げ", "命中", "帰還"]
     for n, (i, label) in enumerate(zip(picks, steps)):
         x, y = 4 + n % 2 * 804, 72 + n // 2 * 502
         board.paste(frames[i].resize((800, 450), Image.Resampling.LANCZOS), (x, y))
@@ -71,17 +74,36 @@ def lineup():
     board.save(OUT / "scale.png")
 
 
+def flight_sheet(saddles=False):
+    # Each Godot crop is centred on the saddle. Keep the original screen
+    # pixels for the full wings and use an integer zoom for the seat detail.
+    width, height = frame("wing_02_0").size
+    if saddles:
+        width, height = 384, 320
+    left, top, gap = 192, 112, 4
+    board = Image.new("RGB", (left + 4*(width+gap), top + 4*(height+gap)), NAVY)
+    title = "騎手と鞍の位置   /   2 倍拡大" if saddles else "空中待機の羽ばたき   /   原寸"
+    text(board, (24, 34), title, 34, GOLD)
+    text(board, (board.width-440, 35), "NB3   /   144 × 112 px   /   4 frames", 21, GOLD, sans=True)
+    for col in range(4):
+        x = left + col*(width+gap)
+        text(board, (x+width//2, 86), f"Frame {col}", 23, IVORY, True, True)
+        for row, (number, name) in enumerate(FLIERS):
+            y = top + row*(height+gap)
+            if col == 0:
+                text(board, (left//2, y+height//2-22), f"{number:02}", 28, GOLD, True, True)
+                text(board, (left//2, y+height//2+20), name, 22, IVORY, True)
+            pic = frame(f"wing_{number:02}_{col}")
+            if saddles:
+                cx, cy = pic.width//2, pic.height//2
+                pic = pic.crop((cx-96, cy-80, cx+96, cy+80))
+                pic = pic.resize((width, height), Image.Resampling.NEAREST)
+            assert pic.size == (width, height)
+            board.paste(pic, (x, y))
+    board.save(OUT / ("saddles.png" if saddles else "wings.png"))
+
+
 def compare():
-    board = Image.new("RGB", (1680, 770), NAVY)
-    text(board, (24, 35), "翼の比較   /   同じ待機コマ・同じ時刻", 32, GOLD)
-    text(board, (1065, 36), "上段  OFF     /     下段  ON", 24, IVORY, sans=True)
-    for i, (number, name) in enumerate([(2, "白天馬"), (3, "帝国飛竜"), (5, "黒天馬"), (6, "レヴナント魔竜")]):
-        x = 4 + 419*i
-        text(board, (x+207, 404), f"{number:02}   {name}", 21, GOLD, True)
-        for enabled in (0, 1):
-            pic = frame(f"wing_{number:02}_{enabled}")
-            board.paste(pic.resize((414,330), Image.Resampling.LANCZOS), (x, 59+enabled*362))
-    board.save(OUT / "wings.png")
     board = Image.new("RGB", (1612, 520), NAVY)
     for i, (number, label) in enumerate([(1, "軍馬の迂回"), (3, "帝国飛竜の段越え")]):
         text(board, (i*804+24,32), label, 30, GOLD)
@@ -91,6 +113,8 @@ def compare():
 
 if __name__ == "__main__":
     lineup()
+    flight_sheet()
+    flight_sheet(saddles=True)
     compare()
     for action in ACTIONS:
         sheet(*action)

@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+  PASS  test_official_catalog
+  PASS  test_boosters
+  PASS  test_booster_rejections
+  PASS  test_consumables
+  PASS  test_mixed_inventory
+  PASS  test_magic_weapons_and_pierce
+  PASS  test_drain_and_stationary
+  PASS  test_push_and_debuff
+  PASS  test_poison
+  PASS  test_sleep_and_silence
+  PASS  test_avoid_and_terrain
+  PASS  test_skill_conditions_and_slots
+  PASS  test_skills_forecast_and_counter
+  PASS  test_all_conditions_exact_exchange
+  PASS  test_hit_and_movement_and_random_outcomes
+  PASS  test_explicit_movement_cap_and_multiple_uses
+TOTAL  16 cases  1118 checks  0 failures  0 errors

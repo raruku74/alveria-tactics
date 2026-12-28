@@ -1,10 +1,10 @@
 GPU NVIDIA GeForce GTX 960 / Godot 4.8-stable (official) / mobile / view (1872.0, 864.0) / 3D (1872, 864) / MSAA 0
 Minimum target 48.33 dp at 2.40 px/dp / keyboard, mouse, touch via viewport
-01 mount_01_warhorse 84 saddle poses / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
-02 mount_02_pegasus 84 saddle poses / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
-03 mount_03_imperial_wyvern 84 saddle poses / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
-04 mount_04_armored_warhorse 84 saddle poses / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
-05 mount_05_dark_pegasus 84 saddle poses / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
-06 mount_06_revenant_dragon 84 saddle poses / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
+01 mount_01_warhorse 84 saddle poses / 14f gallop, F7 hit / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
+02 mount_02_pegasus 24 saddle poses / NB3 hover, F1 glide+hit, fast exit, min outline clearance 0.194 m / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
+03 mount_03_imperial_wyvern 24 saddle poses / NB3 hover, F1 glide+hit, fast exit, min outline clearance 0.182 m / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
+04 mount_04_armored_warhorse 84 saddle poses / 14f gallop, F7 hit / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
+05 mount_05_dark_pegasus 24 saddle poses / NB3 hover, F1 glide+hit, fast exit, min outline clearance 0.168 m / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
+06 mount_06_revenant_dragon 24 saddle poses / NB3 hover, F1 glide+hit, fast exit, min outline clearance 0.287 m / attack+move flat, uphill slow mirrored low, downhill mirrored day / cumulative failures 0
 Elias sword + switch during attack / cumulative failures 0
-Checks 7186, errors 0, rendered steps 3249
+Checks 13585, errors 0, rendered steps 3265

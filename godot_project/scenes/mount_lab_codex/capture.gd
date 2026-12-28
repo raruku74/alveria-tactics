@@ -17,16 +17,18 @@ func render(host: Lab, output: String) -> int:
 	demo.left = lab.mobile
 	demo.elevation = 1 if lab.mobile else 0
 	demo.select(2 if lab.mobile else 1)
-	demo.assist = true
+	demo.steep = true
 	demo.set_light(not lab.mobile)
 	demo.clock = 0.18
 	demo.begin(Strike.Mode.STRIKE)
 	demo.advance(demo.contact - (0.106 if lab.mobile else 0.065))
 	await photo("mobile_1872x864.png" if lab.mobile else "pc_1920x1080.png")
 	if lab.mobile:
+		demo.begin(Strike.Mode.IDLE)
+		await RenderingServer.frame_post_draw
 		return errors
 	lab.hud.hide()
-	for id: int in [1,2,3]:
+	for id: int in [1,2,3,4,5]:
 		demo.select(id)
 		demo.clock = 0.0
 		demo.begin(Strike.Mode.IDLE)
@@ -43,17 +45,21 @@ func render(host: Lab, output: String) -> int:
 		demo.begin(Strike.Mode.MOVE)
 		demo.advance(0.33 if id == 0 else 0.40)
 		await photo("move_%02d.tmp" % (id+1),true)
-	# Match the clock, motion and camera exactly across the A/B pair.
+	# Capture every actual idle pose, centred on the projected seat so that
+	# the rider's contact can be inspected even at the highest downstroke.
 	for id: int in [1,2,4,5]:
 		demo.select(id)
-		demo.clock = 0.174
+		demo.clock = 0.0
 		demo.begin(Strike.Mode.IDLE)
-		for enabled: bool in [false,true]:
-			demo.assist = enabled
-			demo.advance(0)
-			var point := demo.camera.unproject_position(demo.unit.grip())
-			var rect := Rect2i(roundi(point.x)-316,roundi(point.y)-194,552,440)
-			await photo("wing_%02d_%d.tmp" % [id+1,int(enabled)],false,rect)
+		var fps := float(demo.unit.motions[Actor.FLIGHT].fps)
+		for frame: int in demo.unit.count:
+			demo.advance((0.5 if frame == 0 else 1.0) / fps)
+			if demo.unit.frame != frame:
+				errors += 1
+				push_error("Unexpected flight frame %d, expected %d" % [demo.unit.frame,frame])
+			var point := demo.camera.unproject_position(demo.unit.saddle.global_position)
+			var rect := Rect2i(roundi(point.x)-276,roundi(point.y)-244,552,488)
+			await photo("wing_%02d_%d.tmp" % [id+1,frame],false,rect)
 	await lineup()
 	return errors
 
@@ -110,5 +116,12 @@ func lineup() -> void:
 			actor.stand(view,0,false)
 		else:
 			actor.mount(meta,i-1,Actor.RIDERS[i-1])
-			actor.pose(view,"idle",0.0,0.0,false,0,0,false)
+			var time := 0.5 / float(actor.motions[Actor.FLIGHT].fps) if actor.flies else 0.0
+			actor.pose(view,"idle",0.0,0.0,false,0,0,time)
+			if actor.flies:
+				# Align the bottom visible hoof/claw in F0 for this chart only.
+				var atlas: Texture2D = actor.body.material_override.get_shader_parameter("atlas")
+				var first := atlas.get_image().get_region(Rect2i(Vector2i.ZERO,Vector2i(actor.cell)))
+				var gap := first.get_height() - first.get_used_rect().end.y
+				actor.pivot.position -= view.y * (gap * actor.pixel_size)
 	await photo("scale.tmp",false,Rect2i(0,336,1920,380))

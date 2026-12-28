@@ -239,12 +239,12 @@ Last Updated: `2026-12-28`
 - このリポジトリで「第1章の二段階確定を検証して」のように依頼すれば開始できる。[依頼例](docs/task_prompts.md) は任意。個人用の共通指示はこの PC の Codex に別途設定済み。
 - `codex debug prompt-input` で直下と `godot_project/scripts/core/` に個人用・プロジェクト用が各1回、プロジェクト外に個人用のみ入ることを確認。Godot 4.8 の戦闘回帰は 47 件・1,989 項目、失敗 0。ランタンの GLB 検品コマンドも確認。Claude Code の実行と Galaxy 実機の検収は今回の確認範囲外。
 
-### 石橋の騎乗演習（2026-12-28 / Codex）
+### 石橋の騎乗演習・NB3 空中4コマ（2026-12-28 / Codex）
 
-- [独立ラボ](godot_project/scenes/mount_lab_codex/mount_lab.tscn) を Godot 4.8 で F6。1〜6 で選択、Space で攻撃、M で移動、H で高さ、R で反転、S で 0.35 倍、W で翼補助、L で軽量、D で昼夕、軍馬では C でセリアとエリアスを交代。横画面タッチにも対応。
-- 鞍と腰を全6種・3モーション・14コマ・左右で照合。攻撃の7番と騎手の2番を同期し、既存の武器軌跡・火花と 0.05 秒の停止を再生。[体格比較](docs/screenshots/mount_lab_codex/scale.png)・[翼の比較](docs/screenshots/mount_lab_codex/wings.png)・[連続コマと GIF、検証手順](godot_project/scenes/mount_lab_codex/README.md)。
-- GTX 960、標準、VSync・上限解除、予熱後に全種の攻撃と移動を実測。1920×1080 は 298.22 fps、1872×864 の PC スマホ模擬は 419.45 fps。各 7,186 項目で失敗・エラー・警告 0。戦闘 47 件・1,989 項目、キャンペーン 20 件・1,648 項目も失敗・エラー 0。
-- 配備済みの未追跡素材に依存。Galaxy 実機、物理タッチ、出音の聴取は未確認。独立シーンのみで本編への接続は行っていない。
+- Godot 4.8 で [独立ラボ](godot_project/scenes/mount_lab_codex/mount_lab.tscn) を F6 起動。1〜6 で選択、Space で攻撃、M で移動、H で高さ、R で反転、S で 0.35 倍、W で飛行の降下角度、L で軽量、D で昼夕、軍馬では C で騎手交代。
+- 02・03・05・06 は待機・移動・攻撃すべてで `flight_nb3_4f`（144×112）を使用。擬似翼変形を削除。F1 で滑空・命中し、0.05 秒停止後に 1.9 倍速から 0.5 秒で通常の羽ばたきに戻る。01・04 は従来の 144×96、14コマと攻撃 F7 を維持。
+- [飛行全16コマ](docs/screenshots/mount_lab_codex/wings.png) と [鞍の拡大](docs/screenshots/mount_lab_codex/saddles.png) を実描画で目視。06 は鞍上縁に合わせラボ内で y を順に −9、−8、0、−7 px 補正。F2 は元の (72, 32) を維持。高地突入時の翼端のめり込みを修正し、検証中の輪郭と床の最小距離は 0.168 m。[体格比較](docs/screenshots/mount_lab_codex/scale.png)・[横画面模擬](docs/screenshots/mount_lab_codex/mobile_1872x864.png)・[飛行4種＋重装軍馬の連番と GIF、検証手順](godot_project/scenes/mount_lab_codex/README.md)。
+- GTX 960、標準、VSync・上限解除で全種の攻撃と移動を実測。1920×1080 は 298.52 fps、1872×864 の PC スマホ模擬は 419.99 fps。両条件とも 16.67 ms 超 0、ラボ各 13,585 項目・回帰4本（47 / 20 / 16 / 11 件、計 4,999 項目）は失敗・エラー 0。Galaxy 実機・物理タッチ・出音の聴取は未確認。独立シーン内のみで本編は変更なし。
 
 ### 公式装備・消費品・恒久強化・5枠スキル（2026-12-28 / Codex）
 

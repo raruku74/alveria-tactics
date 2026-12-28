@@ -1,9 +1,10 @@
-VSync off, unlimited, normal quality, wings ON for fliers, real time. One attack + one move per unit, no readback.
+GPU NVIDIA GeForce GTX 960 / Godot 4.8-stable (official) / mobile / view (1872.0, 864.0) / 3D (1872, 864) / MSAA 0
+VSync off, unlimited, normal quality, NB3 + steep dive for fliers, real time. One attack + one move per unit, no readback.
 id frames elapsed_s fps p95_ms max_ms above16.67ms
-01 1443 3.4703 415.81 2.490 3.120 0
-02 1481 3.5245 420.20 2.484 3.177 0
-03 1561 3.6898 423.06 2.473 3.179 0
-04 1477 3.5404 417.18 2.599 3.308 0
-05 1471 3.5100 419.09 2.477 3.233 0
-06 1563 3.7121 421.06 2.471 3.188 0
-ALL 8996 21.4472 419.45 2.490 3.308 0
+01 1439 3.4696 414.75 2.592 4.259 0
+02 1481 3.5313 419.40 2.575 3.989 0
+03 1561 3.7040 421.44 2.582 4.558 0
+04 1477 3.5429 416.89 2.548 3.613 0
+05 1493 3.5335 422.53 2.445 2.525 0
+06 1572 3.7026 424.57 2.442 3.051 0
+ALL 9023 21.4838 419.99 2.486 4.558 0

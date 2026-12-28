@@ -31,8 +31,11 @@ func build(demo: Strike, mobile: bool) -> void:
 		_inset = Vector2(safe.position).max(Vector2(DisplayServer.screen_get_size() - safe.end))
 	elif mobile:
 		dp = 2.4
+	var meta := Actor.read_meta()
 	for id: String in Actor.IDS:
-		portraits.append(Actor.sheet(Actor.MOUNTS + id + "/idle_se_14f.png"))
+		var motions: Dictionary = meta.mounts[id].motions
+		var strip: Dictionary = motions.get(Actor.FLIGHT, motions.idle)
+		portraits.append(Actor.sheet(Actor.MOUNTS + strip.file))
 	resized.connect(layout)
 	layout()
 
@@ -137,14 +140,17 @@ func _draw() -> void:
 		var box := _plate(KEY_1+i, actor.index == i)
 		var side := minf(box.size.y * 0.83, box.size.x - 49*k)
 		var icon := Rect2(box.end.x-side-8*k, box.position.y+0.085*box.size.y, side, side)
-		draw_texture_rect_region(portraits[i], icon, Rect2(68 if i != 5 else 65, 0, 57, 57))
+		var crop := Rect2(68, 0, 57, 57)
+		if portraits[i].get_height() == 112:
+			crop = Rect2(144 + (70 if i == 2 else 58), 28 if i == 5 else 10, 64, 64)
+		draw_texture_rect_region(portraits[i], icon, crop)
 		_label(str(i+1), Rect2(box.position, Vector2(50*k,box.size.y)), GOTHIC, 26, GOLD)
 	var labels := ["攻撃", "移動", ["平地", "高地 +1", "低地 −1"][demo.elevation],
 		"左向き" if demo.left else "右向き", "0.35 倍" if demo.slow else "等速",
-		("翼補助 ON" if demo.assist else "翼補助 OFF") if actor.flies else "翼なし",
+		("急角度" if demo.steep else "通常角度") if actor.flies else "地上",
 		"軽量" if demo.low else "標準", "夕暮れ" if demo.stage.dusk else "昼"]
 	var toggles := [demo.mode == Strike.Mode.STRIKE, demo.mode == Strike.Mode.MOVE,
-		demo.elevation != 0, demo.left, demo.slow, demo.assist and actor.flies, demo.low, not demo.stage.dusk]
+		demo.elevation != 0, demo.left, demo.slow, demo.steep and actor.flies, demo.low, not demo.stage.dusk]
 	for i: int in KEYS.size():
 		var box := _plate(KEYS[i], toggles[i], i == 0)
 		var baseline := Rect2(box.position + Vector2(0, box.size.y*0.06), Vector2(box.size.x,box.size.y*0.38))

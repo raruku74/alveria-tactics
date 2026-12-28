@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+  PASS  test_move_and_trade
+  PASS  test_rejections_are_atomic
+  PASS  test_full_bags_and_equipment_order
+  PASS  test_lock_attack_and_rewind
+  PASS  test_trade_item_wait_and_phase
+  PASS  test_canto_and_staff
+  PASS  test_stationary_bonus_and_chest
+  PASS  test_convoy_after_movement
+  PASS  test_accessories_and_legacy_supply
+  PASS  test_suspend_chain
+  PASS  test_chapter_victory_and_paired_suspend
+TOTAL  11 cases  244 checks  0 failures  0 errors

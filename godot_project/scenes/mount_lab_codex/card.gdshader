@@ -6,25 +6,11 @@ uniform vec2 strip; // frame, count
 uniform bool mirrored;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float flash;
-uniform float flap; // metres, zero bypasses deformation
-uniform bool far_wing;
-uniform vec2 saddle;
 uniform bool seat;
 uniform sampler2D boots : source_color, filter_nearest, repeat_disable;
 uniform float waist;
 uniform bool axe_release;
 uniform bool thrust;
-
-void vertex() {
-	if (flap != 0.0) {
-		vec2 p = vec2(mirrored ? 1.0 - UV.x : UV.x, UV.y) * vec2(144.0,96.0);
-		// Pin the saddle, neck and legs. Only the outer flight feathers fan out.
-		float rear = smoothstep(12.0,54.0,saddle.x-p.x) * (1.0-smoothstep(29.0,59.0,p.y));
-		float front = far_wing ? smoothstep(38.0,61.0,p.x-saddle.x) * (1.0-smoothstep(35.0,68.0,p.y)) : 0.0;
-		VERTEX.y += flap * (rear + front*0.83);
-		VERTEX.x += (mirrored ? -1.0 : 1.0) * flap * (front-rear) * 0.15;
-	}
-}
 
 void fragment() {
 	vec2 uv = vec2(mirrored ? 1.0-UV.x : UV.x, UV.y);

@@ -68,7 +68,7 @@ func _command(key: Key) -> void:
 		KEY_S: demo.slow = not demo.slow
 		KEY_W:
 			if demo.unit.flies:
-				demo.assist = not demo.assist
+				demo.steep = not demo.steep
 				demo.advance(0.0)
 		KEY_L:
 			demo.low = not demo.low

@@ -3,6 +3,10 @@ extends Node3D
 ## one pitch pivot and one pixel-space saddle. No scene or simulation dependencies.
 const ROOT := "res://assets/sprites/"
 const MOUNTS := ROOT + "mounts/"
+const FLIGHT := "flight_nb3_4f"
+# On 06 the curled wing hides the seat rim in F0/1/3 and the marks
+# land on the lower leather strap. F2 already marks the exposed rim.
+const REVENANT_SEAT_Y := [-9, -8, 0, -7]
 const HUMAN := 1.0 / 55.0
 const IDS := ["mount_01_warhorse", "mount_02_pegasus", "mount_03_imperial_wyvern",
 	"mount_04_armored_warhorse", "mount_05_dark_pegasus", "mount_06_revenant_dragon"]
@@ -52,12 +56,9 @@ static func sheet(path: String) -> Texture2D:
 	return ImageTexture.create_from_image(bitmap)
 
 
-func _card(parent: Node3D, extent: Vector2, wings: bool = false) -> MeshInstance3D:
+func _card(parent: Node3D, extent: Vector2) -> MeshInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = extent
-	if wings:
-		quad.subdivide_width = 35
-		quad.subdivide_depth = 23
 	var face := MeshInstance3D.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("card.gdshader")
@@ -87,20 +88,22 @@ func _init() -> void:
 func mount(meta: Dictionary, number: int, who: String) -> void:
 	index = number
 	hero = who
-	flies = index % 3 != 0
-	heavy = index % 3 == 2
-	cell = Vector2(meta.cell_width, meta.cell_height)
-	count = int(meta.frames_per_strip)
-	foot = int(meta.foot_y)
 	motions = meta.mounts[IDS[index]].motions
+	flies = motions.has(FLIGHT)
+	heavy = index % 3 == 2
+	var layout: Dictionary = motions[FLIGHT] if flies else meta
+	cell = Vector2(layout.cell_width, layout.cell_height)
+	count = int(layout.frames if flies else layout.frames_per_strip)
+	# Tucked feet and wing tips move inside the flying cell. Its bottom edge
+	# is the clearance plane, independent of the ground strips' contact row.
+	foot = int(cell.y) - 1 if flies else int(meta.foot_y)
 	pixel_size = 0.0148 if heavy else 0.0135
-	for key: String in motions:
+	for key: String in ([FLIGHT] if flies else ["idle", "move", "attack"]):
 		_sheets[key] = sheet(MOUNTS + motions[key].file)
 	for key: String in ["idle", "attack"]:
 		_sheets["hero_" + key] = sheet(ROOT + "%s/%s_%s_se_4f.png" % [hero, hero, key])
-	body = _card(pivot, cell * pixel_size, flies)
+	body = _card(pivot, cell * pixel_size)
 	body.position.y = (foot + 1 - cell.y * 0.5) * pixel_size
-	body.material_override.set_shader_parameter("far_wing", index in [1, 5])
 	rider = _card(saddle, Vector2.ONE * 64.0 * HUMAN)
 	rider.material_override.set_shader_parameter("seat", true)
 	rider.material_override.set_shader_parameter("boots", _sheets.hero_idle)
@@ -151,29 +154,45 @@ func stand(view: Basis, time: float, left: bool, flash: float = 0.0, lift: float
 	body.material_override.set_shader_parameter("flash", flash)
 
 
+func _seat_y(strip: Dictionary, at: int) -> int:
+	var y := int(strip.saddle_anchor[1]) + int(strip.saddle_offsets[at][1])
+	return y + int(REVENANT_SEAT_Y[at]) if IDS[index] == "mount_06_revenant_dragon" else y
+
+
 func pose(view: Basis, key: String, seconds: float, clock: float, left: bool,
-		height: float, pitch: float, assist: bool) -> void:
+		height: float, pitch: float, flight_seconds: float = 0.0) -> void:
 	_place(view, height, left, pitch)
-	motion = key
-	var strip: Dictionary = motions[key]
-	var tick := floori(seconds * float(strip.fps) + 0.00001)
+	motion = FLIGHT if flies else key
+	var strip: Dictionary = motions[motion]
+	var phase := (flight_seconds if flies else seconds) * float(strip.fps)
+	var tick := floori(phase + 0.00001)
 	frame = posmod(tick, count) if strip.loop else clampi(tick, 0, count - 1)
 	var shift: Array = strip.saddle_offsets[frame]
 	var anchor: Array = strip.saddle_anchor
-	seat_pixel = Vector2(int(anchor[0]) + int(shift[0]), int(anchor[1]) + int(shift[1]))
-	body.material_override.set_shader_parameter("saddle", seat_pixel)
+	seat_pixel = Vector2(int(anchor[0]) + int(shift[0]), _seat_y(strip, frame))
+	if flies:
+		# Ease the authored lift between cell centres as one rigid pair.
+		# At a frame boundary the art changes but the seat stays continuous.
+		var offset := phase - tick - 0.5
+		var adjacent := posmod(frame + (1 if offset > 0.0 else -1), count)
+		var delta_y := seat_pixel.y - _seat_y(strip, adjacent)
+		pivot.position += pivot.basis.y * (delta_y * pixel_size * smoothstep(0.0, 1.0, absf(offset)))
 	if left:
 		seat_pixel.x = cell.x - 1.0 - seat_pixel.x
 	# Pixel centres, with the bottom edge of foot_y touching the board.
 	saddle.position = Vector3(seat_pixel.x + 0.5 - cell.x * 0.5, foot + 0.5 - seat_pixel.y, 0) * pixel_size
 	var mat := body.material_override as ShaderMaterial
-	mat.set_shader_parameter("atlas", _sheets[key])
+	mat.set_shader_parameter("atlas", _sheets[motion])
 	mat.set_shader_parameter("strip", Vector2(frame, count))
-	var flap := sin(clock * (7.6 if heavy else 10.8)) * (0.195 if heavy else 0.168)
-	mat.set_shader_parameter("flap", flap if flies and assist else 0.0)
 	var strike := key == "attack"
+	var until_hit := 0.0
 	hero_frame = int(clock * 4.0) % 4
-	if strike:
+	if strike and flies:
+		# Airborne attacks use contact-relative rider time. NB3 has no hit_frame.
+		until_hit = -seconds
+		hero_frame = 0 if seconds < -0.20 else (1 if seconds < 0.0 else (2 if seconds < 0.14 else 3))
+	elif strike:
+		until_hit = float(strip.hit_frame) / float(strip.fps) - seconds
 		var diff := frame - int(strip.hit_frame)
 		hero_frame = 0 if diff < -4 else (1 if diff < 0 else (2 if diff < 3 else 3))
 	var waist: int = WAISTS[hero][hero_frame] if strike else 32
@@ -185,7 +204,7 @@ func pose(view: Basis, key: String, seconds: float, clock: float, left: bool,
 	coat.set_shader_parameter("strip", Vector2(hero_frame, 4))
 	coat.set_shader_parameter("waist", float(waist))
 	coat.set_shader_parameter("axe_release", strike and hero == "bern" and hero_frame == 1
-		and seconds >= float(strip.hit_frame)/float(strip.fps) - 0.15)
+		and until_hit <= 0.15)
 	coat.set_shader_parameter("thrust", strike and hero == "celia" and hero_frame == 2)
 	coat.set_shader_parameter("atlas", _sheets.hero_attack if strike else _sheets.hero_idle)
 

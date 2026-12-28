@@ -41,7 +41,10 @@ var lead := 0.0
 var hit := -10.0
 var hits := 0
 var slow := false
-var assist := false
+var steep := false
+var flight_seconds := 0.0
+var _launch_seconds: float
+var _glide_seconds: float
 var low := false
 var left := false
 var elevation := 0
@@ -79,6 +82,7 @@ func select(index: int, sword: bool = false) -> void:
 	if unit:
 		unit.free()
 	unit = Actor.new()
+	flight_seconds = 0.0
 	add_child(unit)
 	unit.mount(_meta, index, "elias" if index == 0 and sword else Actor.RIDERS[index])
 	cue = BOOK.effects[WEAPONS[unit.hero]]
@@ -113,8 +117,19 @@ func begin(next: Mode) -> void:
 	if mode != Mode.IDLE:
 		_audio[0].play()
 	if mode == Mode.STRIKE:
-		lead = (0.55 if unit.heavy else 0.42) if unit.flies else 0.38
-		contact = lead + float(unit.motions.attack.hit_frame) / float(unit.motions.attack.fps)
+		if unit.flies:
+			lead = 0.55 if unit.heavy else 0.42
+			contact = lead + (0.38 if unit.heavy else 0.34)
+			# Take off from the current wing pose. Finish a forward stroke
+			# into the broad F1 glide, even when triggered halfway through F1.
+			var fps := float(unit.motions[Actor.FLIGHT].fps)
+			var cycle := unit.count / fps
+			_launch_seconds = fposmod(flight_seconds, cycle)
+			var spread := 1.5 / fps
+			_glide_seconds = spread + cycle * ceilf((_launch_seconds + 0.72 * lead - spread) / cycle)
+		else:
+			lead = 0.38
+			contact = lead + float(unit.motions.attack.hit_frame) / float(unit.motions.attack.fps)
 		var source := Vector3(-stage.sign_x * 2.18, -elevation, 0.0)
 		weapon = Physical.new()
 		add_child(weapon)
@@ -152,8 +167,16 @@ func advance(delta: float) -> void:
 		hit = t - held - contact
 		if hits == 1 and t <= contact + cue.stop:
 			hit = 0.0
+		if unit.flies:
+			flight_seconds = lerpf(_launch_seconds, _glide_seconds, minf(t / lead, 1.0))
+			if hit > 0.0:
+				# Integral of a 1.9x downbeat easing back to 1x over 0.5 s.
+				var boost := minf(hit, 0.5)
+				flight_seconds += hit + 0.9 * boost * (1.0 - boost)
 	else:
 		clock += dt
+		if unit.flies:
+			flight_seconds += dt
 	elapsed = t
 	if (mode == Mode.STRIKE and hit >= RETURN_TIME) or (mode == Mode.MOVE and t >= MOVE_TIME):
 		begin(Mode.IDLE)
@@ -224,7 +247,7 @@ func _camera(push: float, shake: float) -> void:
 func _pose(key: String, seconds: float, x: float, z: float, height: float, pitch: float, reverse: bool) -> void:
 	var world_x := x * stage.sign_x
 	unit.position = Vector3(world_x, stage.floor_at(world_x, z), z)
-	unit.pose(VIEW, key, seconds, clock, left != reverse, height - unit.position.y, pitch, assist)
+	unit.pose(VIEW, key, seconds, clock, left != reverse, height - unit.position.y, pitch, flight_seconds)
 
 
 func _move(t: float) -> void:
@@ -250,8 +273,13 @@ func _strike(t: float) -> void:
 	var force := 0.0
 	var reach := Bridge.GOAL - (1.46 if unit.heavy else 1.23)
 	var peak := 2.30 if unit.heavy else 2.10
-	var low_point := (0.21 + maxf(0.0, elevation * 0.40)) if air else 0.0
-	if t >= lead and t < lead + unit.count / float(unit.motions.attack.fps):
+	# The leading wing extends past the ledge before the shadow crosses it.
+	# On uphill hits keep the clearance plane above the defender's deck.
+	var low_point := maxf(0.21, elevation + 0.06) if air else 0.0
+	if air and t >= lead and hit < 0.30:
+		key = "attack"
+		seconds = hit
+	elif not air and t >= lead and t < lead + unit.count / float(unit.motions.attack.fps):
 		key = "attack"
 		seconds = t - lead
 	if hit < 0.0:
@@ -263,7 +291,7 @@ func _strike(t: float) -> void:
 			h = lerpf(lerpf(_start_hover, peak, lift), low_point, plunge)
 			x = lerpf(Bridge.HOME - 0.32 * lift, reach, plunge)
 			force = smoothstep(0.0, 0.72, u)
-			pitch = 0.19 * sin(PI * lift) - (0.58 if assist else 0.42) * sin(PI * pow(u, 1.5))
+			pitch = 0.19 * sin(PI * lift) - (0.58 if steep else 0.42) * sin(PI * pow(u, 1.5))
 			pitch -= 0.13 * plunge
 		else:
 			phase = "疾走" if t < lead else "踏み込み"
@@ -278,6 +306,8 @@ func _strike(t: float) -> void:
 		x = lerpf(reach, Bridge.HOME, u)
 		z = sin(PI * u) * (0.63 if air else 0.29)
 		if air:
+			if hit >= 0.08 and hit < 0.45:
+				phase = "引き上げ"
 			h = lerpf(low_point, _hover(clock), smoothstep(0.0, 0.52, hit)) + 0.75 * sin(PI * u)
 			pitch = -0.13 + 0.13 * smoothstep(0.02, 0.16, hit) + 0.25 * sin(PI * smoothstep(0.04, 0.54, hit))
 		else:
