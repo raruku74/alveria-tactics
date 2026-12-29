@@ -320,3 +320,10 @@ foreach ($suite in 'run_tests', 'run_campaign_tests', 'run_official_tests', 'run
     if ($LASTEXITCODE -ne 0) { throw $suite }
 }
 ```
+
+## MAP_K7 (2026-12-29)
+
+- Added an anonymous 18x14 fort battle for six allies against eleven enemies. Load BattleCore with `res://data/units_map_k7.json`. See `data/maps/map_k7.json` under godot_project for the camera and lighting notes.
+- Run `& 'D:\tools\godot-4.8\Godot_v4.8-stable_win64_console.exe' --headless --path godot_project --script res://tests/test_map_k7.gd` from the repository root.
+- Godot 4.8 passed both public-command replays at seed 71229 with six survivors and no rewind. Gate victory on turn 7 without opening the fence or chest. East ladder victory on turn 8 with the chest weapon and three enemies alive. Both cancelled the telegraphed attack by removing all three shields. Idle deployment took no damage.
+- Existing suites passed (94 cases, 4999 checks, zero failures or errors). Human difficulty, alternate combat rolls and 3D visibility on devices remain unverified.

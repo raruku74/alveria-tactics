@@ -1,0 +1,323 @@
+{
+  "map": "res://data/maps/map_k7.json",
+  "version": 1,
+  "seed": 71229,
+  "rewards": {
+    "east_cache": "armorslayer"
+  },
+  "squads": {
+    "bridge": "橋頭隊",
+    "court": "中庭遊撃隊",
+    "gate": "門衛",
+    "wall": "壁上隊",
+    "keep": "本陣"
+  },
+  "units": {
+    "hero": {
+      "stats": {
+        "hp": 31,
+        "str": 11,
+        "mag": 1,
+        "skl": 14,
+        "spd": 14,
+        "lck": 10,
+        "def": 8,
+        "res": 6,
+        "mov": 5
+      },
+      "ranks": {
+        "sword": "C"
+      },
+      "arts": [
+        "heavy_slash"
+      ],
+      "skills": [
+        "lord_class"
+      ],
+      "extra_items": [
+        "steel_sword",
+        "vulnerary"
+      ]
+    },
+    "horse": {
+      "stats": {
+        "hp": 30,
+        "str": 11,
+        "mag": 0,
+        "skl": 12,
+        "spd": 12,
+        "lck": 7,
+        "def": 9,
+        "res": 4,
+        "mov": 6
+      },
+      "ranks": {
+        "lance": "C"
+      },
+      "arts": [
+        "thrust"
+      ],
+      "extra_items": [
+        "javelin",
+        "vulnerary"
+      ]
+    },
+    "tank": {
+      "stats": {
+        "hp": 36,
+        "str": 13,
+        "mag": 0,
+        "skl": 11,
+        "spd": 8,
+        "lck": 5,
+        "def": 13,
+        "res": 3,
+        "mov": 4
+      },
+      "ranks": {
+        "axe": "C"
+      },
+      "arts": [
+        "smash"
+      ],
+      "skills": [
+        "armor_knight_class"
+      ],
+      "extra_items": [
+        "hand_axe",
+        "vulnerary"
+      ]
+    },
+    "bow": {
+      "stats": {
+        "hp": 26,
+        "str": 11,
+        "mag": 0,
+        "skl": 14,
+        "spd": 13,
+        "lck": 7,
+        "def": 6,
+        "res": 5,
+        "mov": 5
+      },
+      "arts": [
+        "aim"
+      ],
+      "skills": [
+        "archer_class"
+      ]
+    },
+    "mage": {
+      "stats": {
+        "hp": 24,
+        "str": 3,
+        "mag": 12,
+        "skl": 12,
+        "spd": 12,
+        "lck": 7,
+        "def": 4,
+        "res": 9,
+        "mov": 5
+      },
+      "skills": [
+        "mage_class"
+      ],
+      "extra_items": [
+        "wind_tome",
+        "vulnerary"
+      ]
+    },
+    "heal": {
+      "stats": {
+        "hp": 25,
+        "str": 3,
+        "mag": 10,
+        "skl": 10,
+        "spd": 11,
+        "lck": 10,
+        "def": 4,
+        "res": 11,
+        "mov": 5
+      },
+      "skills": [
+        "cleric_class"
+      ],
+      "extra_items": [
+        "vulnerary"
+      ]
+    },
+    "axe": {
+      "stats": {
+        "hp": 29,
+        "str": 11,
+        "mag": 0,
+        "skl": 11,
+        "spd": 11,
+        "lck": 4,
+        "def": 6,
+        "res": 2,
+        "mov": 3
+      }
+    },
+    "blade": {
+      "stats": {
+        "hp": 24,
+        "str": 10,
+        "mag": 0,
+        "skl": 14,
+        "spd": 15,
+        "lck": 6,
+        "def": 5,
+        "res": 4,
+        "mov": 3
+      }
+    },
+    "pike": {
+      "stats": {
+        "hp": 28,
+        "str": 11,
+        "mag": 0,
+        "skl": 12,
+        "spd": 12,
+        "lck": 5,
+        "def": 8,
+        "res": 4,
+        "mov": 4
+      },
+      "skills": [
+        "adjacent_guard"
+      ]
+    },
+    "raider": {
+      "stats": {
+        "hp": 28,
+        "str": 11,
+        "mag": 0,
+        "skl": 13,
+        "spd": 14,
+        "lck": 5,
+        "def": 7,
+        "res": 4,
+        "mov": 4
+      }
+    },
+    "throw": {
+      "stats": {
+        "hp": 29,
+        "str": 12,
+        "mag": 0,
+        "skl": 13,
+        "spd": 11,
+        "lck": 4,
+        "def": 7,
+        "res": 3,
+        "mov": 3
+      }
+    },
+    "wall": {
+      "stats": {
+        "hp": 35,
+        "str": 13,
+        "mag": 0,
+        "skl": 12,
+        "spd": 7,
+        "lck": 4,
+        "def": 15,
+        "res": 3,
+        "mov": 3
+      },
+      "leash": 1,
+      "skills": [
+        "adjacent_guard"
+      ]
+    },
+    "sniper": {
+      "stats": {
+        "hp": 25,
+        "str": 12,
+        "mag": 0,
+        "skl": 15,
+        "spd": 12,
+        "lck": 5,
+        "def": 6,
+        "res": 4,
+        "mov": 4
+      },
+      "leash": 0,
+      "skills": [
+        "archer_class"
+      ]
+    },
+    "fire": {
+      "stats": {
+        "hp": 24,
+        "str": 3,
+        "mag": 12,
+        "skl": 13,
+        "spd": 12,
+        "lck": 6,
+        "def": 4,
+        "res": 9,
+        "mov": 4
+      },
+      "leash": 0,
+      "skills": [
+        "mage_class"
+      ]
+    },
+    "guard": {
+      "stats": {
+        "hp": 32,
+        "str": 12,
+        "mag": 0,
+        "skl": 13,
+        "spd": 13,
+        "lck": 5,
+        "def": 9,
+        "res": 5,
+        "mov": 4
+      },
+      "leash": 1,
+      "skills": [
+        "adjacent_boost"
+      ],
+      "arts": [
+        "thrust"
+      ],
+      "art_uses": {
+        "thrust": 2
+      }
+    },
+    "priest": {
+      "stats": {
+        "hp": 23,
+        "str": 2,
+        "mag": 9,
+        "skl": 10,
+        "spd": 10,
+        "lck": 4,
+        "def": 4,
+        "res": 10,
+        "mov": 4
+      },
+      "leash": 2
+    },
+    "captain": {
+      "stats": {
+        "hp": 50,
+        "str": 15,
+        "mag": 0,
+        "skl": 15,
+        "spd": 12,
+        "lck": 7,
+        "def": 12,
+        "res": 7,
+        "mov": 4
+      },
+      "leash": 0,
+      "art_uses": {
+        "boss_cleave_smash": 3
+      }
+    }
+  }
+}
