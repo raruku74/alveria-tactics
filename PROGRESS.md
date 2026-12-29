@@ -327,3 +327,17 @@ foreach ($suite in 'run_tests', 'run_campaign_tests', 'run_official_tests', 'run
 - Run `& 'D:\tools\godot-4.8\Godot_v4.8-stable_win64_console.exe' --headless --path godot_project --script res://tests/test_map_k7.gd` from the repository root.
 - Godot 4.8 passed both public-command replays at seed 71229 with six survivors and no rewind. Gate victory on turn 7 without opening the fence or chest. East ladder victory on turn 8 with the chest weapon and three enemies alive. Both cancelled the telegraphed attack by removing all three shields. Idle deployment took no damage.
 - Existing suites passed (94 cases, 4999 checks, zero failures or errors). Human difficulty, alternate combat rolls and 3D visibility on devices remain unverified.
+
+## MAP_K7 実寸 HD-2D 戦場 `map_k7_hd2d`(2026-12-30 / Claude Code、開始時 0b48d00、監督の検収待ち)
+
+- 匿名マップ MAP_K7 を、秋の夕暮れの山間の砦としてプレイ可能にした。入口は `res://scenes/map_k7_hd2d/map_k7_hd2d.tscn`。BattleCore を `data/units_map_k7.json` で直接駆動し、新規フォルダ [map_k7_hd2d](godot_project/scenes/map_k7_hd2d/README.md) だけで完結。既存のコード・データ・シーン・アセットは変更なし。
+- 移動、攻撃、杖、戦技、道具、交換、輸送隊、時戻し、危険範囲、主将の盾 3 枚と予告、勝敗、中断と再開に対応。視点は通常・見上げ・俯瞰、断面カットは自動(`H` で入切)。
+
+```powershell
+& 'D:\tools\godot-4.8\Godot_v4.8-stable_win64_console.exe' --path godot_project res://scenes/map_k7_hd2d/map_k7_hd2d.tscn
+```
+
+- 自動試遊(PC 1920×1080 マウス、スマホ模擬 1872×864 タッチ)：ルート A 7 ターン、ルート B 8 ターンの勝利、道具類とも失敗 0・エラー 0。マスの選択は 34,623 点・実入力 2,764 回で誤り 0。
+- GTX 960・VSync なしの平均：PC 通常 122.9 / 軽量 134.6 fps、スマホ模擬 通常 140.5 / 軽量 141.5 fps。最も重い戦闘予測中は 78〜90 fps。計測中はブラウザーが動いており、軽量 2 件は測り直した値。
+- 既存テスト 5 本は失敗 0・エラー 0。スクリーンショットは `docs/screenshots/map_k7_hd2d/`(12 枚)。
+- 未確認：Galaxy S26 Ultra 実機での表示・fps・発熱・タッチ、人が遊んだときの難易度。
