@@ -1,0 +1,665 @@
+{
+  "id": "MAP_R4",
+  "dimensions": {
+    "width": 21,
+    "height": 15
+  },
+  "design_notes": [
+    "乾燥地帯の灌漑集落。快晴の午前、強い日差しと日干し煉瓦の濃い影、水面の反射。砂岩の黄土色、青い水路、緑の耕地と青緑の装飾布、ナツメヤシを対比させる。",
+    "水の有無で土と植生を変える。水路沿いは湿った土に小さな草花、離れるほど乾燥した砂地。通水・排水時には河床の色も切り替える。",
+    "平屋根の民家には干し布、路地には日除け、耕地には作物。水汲み場の瓶、収穫籠や麦束、荷車で水路沿いの暮らしが感じられる美しい集落にする。",
+    "既存の砂漠キット biome_05_zaharia_hd2d_duet と既存 Tripo 52種を活用。追加Tripo不要。小物はマス端に寄せて通行を妨げない。建物は自動断面カット。",
+    "俯瞰での視認性最優先。深水は濃青と進入不可印、浅瀬は明るい波紋、河床は乾いた砂色。小橋と防衛範囲（各1マス）は輪郭で示す。反射と影を抑え、水位変化予定マスは矢印と残りターン、増援予告は敵印と到着ターンで区別。state.warnings を再開時にも描画する。",
+    "敵が分水施設か下流倉庫に止まると即敗北。8ターン目の敵行動終了まで守る。Sで任意の分水1回。次の自軍開始時に北の河床2マスが深水、南の深水2マスが河床。水没予定マスに地上部隊がいればそのマスは以降浅瀬。常設橋は不変。",
+    "増援は1ターン前に予告。占有中は同じ地点で1ターン再予告。到着ターンは移動・攻撃・反撃なし。"
+  ],
+  "grid_rows": [
+    "......ff..~..ff......",
+    "..ff......~...ff.....",
+    "..ff...HH.b......HH..",
+    "......f...~.ff.......",
+    "~~b~~dd~~~+~~~s~~b~~~",
+    "..ff....H.~.H...ff...",
+    "..H....f..s..f....H..",
+    ".....AS...b....D.....",
+    "..H....f..s..f....H..",
+    "...ff...H.~.H...ff...",
+    "~~~s~~b~~++~~~bb~~~s~",
+    "......f...~..ff......",
+    ".HH...ff..b.....HH...",
+    "....ff....~..ff......",
+    ".........f~f........."
+  ],
+  "tile_legend": {
+    ".": {
+      "terrain": "sandstone_lane",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "H": {
+      "terrain": "flat_roof_house",
+      "elevation": 0,
+      "passable": {
+        "infantry": false,
+        "cavalry": false,
+        "flier": true
+      },
+      "move_cost": 99,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "f": {
+      "terrain": "cropland",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 2,
+      "avoid_bonus": 15,
+      "def_bonus": 1,
+      "cavalry_move_cost": 3
+    },
+    "s": {
+      "terrain": "ford",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 2,
+      "avoid_bonus": 0,
+      "def_bonus": 0,
+      "cavalry_move_cost": 3,
+      "depth": "shallow"
+    },
+    "~": {
+      "terrain": "irrigation_canal",
+      "elevation": 0,
+      "passable": {
+        "infantry": false,
+        "cavalry": false,
+        "flier": true
+      },
+      "move_cost": 99,
+      "avoid_bonus": 0,
+      "def_bonus": 0,
+      "depth": "deep"
+    },
+    "+": {
+      "terrain": "sluice_channel",
+      "elevation": 0,
+      "passable": {
+        "infantry": false,
+        "cavalry": false,
+        "flier": true
+      },
+      "move_cost": 99,
+      "avoid_bonus": 0,
+      "def_bonus": 0,
+      "depth": "deep"
+    },
+    "d": {
+      "terrain": "dry_riverbed",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0,
+      "depth": "dry"
+    },
+    "b": {
+      "terrain": "footbridge",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "A": {
+      "terrain": "divider",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 10,
+      "def_bonus": 2
+    },
+    "D": {
+      "terrain": "downstream_depot",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 10,
+      "def_bonus": 2
+    },
+    "S": {
+      "terrain": "sluice_lever",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    }
+  },
+  "objectives": {
+    "victory": {
+      "type": "defend",
+      "turns": 8,
+      "points": [
+        {
+          "id": "divider",
+          "name": "分水施設",
+          "x": 5,
+          "y": 7
+        },
+        {
+          "id": "depot",
+          "name": "下流倉庫",
+          "x": 15,
+          "y": 7
+        }
+      ]
+    },
+    "defeat": {
+      "type": "protagonist_fallen",
+      "target_unit_id": "hero"
+    },
+    "rewind_uses": 3
+  },
+  "diversion": {
+    "x": 6,
+    "y": 7,
+    "notice": 1,
+    "shallow": "s",
+    "changes": [
+      {
+        "x": 5,
+        "y": 4,
+        "tile": "~"
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "tile": "~"
+      },
+      {
+        "x": 9,
+        "y": 10,
+        "tile": "d"
+      },
+      {
+        "x": 10,
+        "y": 10,
+        "tile": "d"
+      }
+    ]
+  },
+  "chests": [],
+  "props": [
+    {
+      "id": "cloth_jar",
+      "glb": "prop_cloth_jar_01.glb",
+      "x": 6.35,
+      "y": 5.3,
+      "elevation": 0,
+      "rot_y_deg": 22,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "textile_stack",
+      "glb": "prop_textile_stack_01.glb",
+      "x": 8,
+      "y": 5,
+      "elevation": 1,
+      "rot_y_deg": 90,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "waterskins",
+      "glb": "prop_waterskins_01.glb",
+      "x": 4.3,
+      "y": 7.4,
+      "elevation": 0,
+      "rot_y_deg": 0,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "produce_basket",
+      "glb": "prop_produce_basket_01.glb",
+      "x": 3.3,
+      "y": 5,
+      "elevation": 0,
+      "rot_y_deg": 45,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "grain_sheaf",
+      "glb": "prop_grain_sheaf_01.glb",
+      "x": 16.3,
+      "y": 9,
+      "elevation": 0,
+      "rot_y_deg": 28,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "barrel_cart",
+      "glb": "prop_barrel_cart_01.glb",
+      "x": 18,
+      "y": 8,
+      "elevation": 1,
+      "rot_y_deg": 90,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "crate_sack_stack",
+      "glb": "prop_crate_sack_stack_01.glb",
+      "x": 18,
+      "y": 6,
+      "elevation": 1,
+      "rot_y_deg": 15,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "wash_tub",
+      "glb": "prop_wash_tub_01.glb",
+      "x": 11.35,
+      "y": 9.3,
+      "elevation": 0,
+      "rot_y_deg": 10,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "hand_quern",
+      "glb": "prop_hand_quern_01.glb",
+      "x": 2,
+      "y": 6,
+      "elevation": 1,
+      "rot_y_deg": 70,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "pannier_pair",
+      "glb": "prop_pannier_pair_01.glb",
+      "x": 12,
+      "y": 9,
+      "elevation": 1,
+      "rot_y_deg": 15,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "copper_ewer",
+      "glb": "prop_copper_ewer_01.glb",
+      "x": 14.4,
+      "y": 7.4,
+      "elevation": 0,
+      "rot_y_deg": 0,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "sewing_hamper",
+      "glb": "prop_sewing_hamper_01.glb",
+      "x": 2,
+      "y": 8,
+      "elevation": 1,
+      "rot_y_deg": 0,
+      "scale": 0.7,
+      "role": "detail"
+    },
+    {
+      "id": "bread_tray",
+      "glb": "prop_bread_tray_01.glb",
+      "x": 12,
+      "y": 5,
+      "elevation": 1,
+      "rot_y_deg": 0,
+      "scale": 0.7,
+      "role": "detail"
+    }
+  ],
+  "player_spawns": [
+    {
+      "unit_id": "wshield",
+      "name": "守備重装",
+      "class_id": "armor_knight",
+      "weapon_id": "hand_axe",
+      "x": 4,
+      "y": 7
+    },
+    {
+      "unit_id": "wbow",
+      "name": "弓兵",
+      "class_id": "archer",
+      "weapon_id": "steel_bow",
+      "x": 5,
+      "y": 8
+    },
+    {
+      "unit_id": "wheal",
+      "name": "僧侶",
+      "class_id": "cleric",
+      "weapon_id": "heal_staff",
+      "x": 6,
+      "y": 8
+    },
+    {
+      "unit_id": "wmage",
+      "name": "魔道士",
+      "class_id": "mage",
+      "weapon_id": "blaze_tome",
+      "x": 8,
+      "y": 7
+    },
+    {
+      "unit_id": "eshield",
+      "name": "守備重装",
+      "class_id": "armor_knight",
+      "weapon_id": "javelin",
+      "x": 16,
+      "y": 7
+    },
+    {
+      "unit_id": "ebow",
+      "name": "弓兵",
+      "class_id": "archer",
+      "weapon_id": "steel_bow",
+      "x": 15,
+      "y": 8
+    },
+    {
+      "unit_id": "eheal",
+      "name": "僧侶",
+      "class_id": "cleric",
+      "weapon_id": "heal_staff",
+      "x": 14,
+      "y": 8
+    },
+    {
+      "unit_id": "emage",
+      "name": "魔道士",
+      "class_id": "mage",
+      "weapon_id": "thunder_tome",
+      "x": 12,
+      "y": 7
+    },
+    {
+      "unit_id": "hero",
+      "name": "主人公",
+      "class_id": "lord",
+      "weapon_id": "steel_sword",
+      "x": 9,
+      "y": 7
+    },
+    {
+      "unit_id": "rider",
+      "name": "遊撃騎士",
+      "class_id": "cavalier",
+      "weapon_id": "javelin",
+      "x": 11,
+      "y": 7
+    }
+  ],
+  "enemies": [
+    {
+      "unit_id": "nw",
+      "name": "軽斧兵",
+      "class_id": "fighter",
+      "weapon_id": "steel_axe",
+      "x": 4,
+      "y": 0,
+      "ai": "charge",
+      "capture_id": "divider"
+    },
+    {
+      "unit_id": "ne",
+      "name": "軽剣兵",
+      "class_id": "myrmidon",
+      "weapon_id": "steel_sword",
+      "x": 17,
+      "y": 0,
+      "ai": "charge",
+      "capture_id": "depot"
+    },
+    {
+      "unit_id": "sw",
+      "name": "射手",
+      "class_id": "archer",
+      "weapon_id": "steel_bow",
+      "x": 6,
+      "y": 14,
+      "ai": "charge",
+      "capture_id": "divider"
+    },
+    {
+      "unit_id": "se",
+      "name": "突撃騎兵",
+      "class_id": "cavalier",
+      "weapon_id": "steel_lance",
+      "x": 17,
+      "y": 14,
+      "ai": "charge",
+      "capture_id": "depot"
+    },
+    {
+      "unit_id": "west",
+      "name": "軽剣兵",
+      "class_id": "myrmidon",
+      "weapon_id": "steel_sword",
+      "x": 0,
+      "y": 5,
+      "ai": "charge",
+      "capture_id": "divider"
+    },
+    {
+      "unit_id": "east",
+      "name": "軽斧兵",
+      "class_id": "fighter",
+      "weapon_id": "steel_axe",
+      "x": 20,
+      "y": 9,
+      "ai": "charge",
+      "capture_id": "depot"
+    }
+  ],
+  "reinforcements": {
+    "enabled": true,
+    "same_turn_action": false,
+    "entries": [
+      {
+        "unit_id": "north1",
+        "name": "突撃騎兵",
+        "class_id": "cavalier",
+        "weapon_id": "steel_lance",
+        "x": 6,
+        "y": 0,
+        "ai": "charge",
+        "capture_id": "divider",
+        "turn": 3,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "north2",
+        "name": "射手",
+        "class_id": "archer",
+        "weapon_id": "steel_bow",
+        "x": 14,
+        "y": 0,
+        "ai": "charge",
+        "capture_id": "depot",
+        "turn": 3,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "south1",
+        "name": "軽剣兵",
+        "class_id": "myrmidon",
+        "weapon_id": "steel_sword",
+        "x": 9,
+        "y": 14,
+        "ai": "charge",
+        "capture_id": "divider",
+        "turn": 3,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "south2",
+        "name": "術兵",
+        "class_id": "mage",
+        "weapon_id": "blaze_tome",
+        "x": 16,
+        "y": 14,
+        "ai": "charge",
+        "capture_id": "depot",
+        "turn": 3,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "west1",
+        "name": "術兵",
+        "class_id": "mage",
+        "weapon_id": "blaze_tome",
+        "x": 0,
+        "y": 8,
+        "ai": "charge",
+        "capture_id": "divider",
+        "turn": 5,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "east1",
+        "name": "突撃騎兵",
+        "class_id": "cavalier",
+        "weapon_id": "steel_lance",
+        "x": 20,
+        "y": 6,
+        "ai": "charge",
+        "capture_id": "depot",
+        "turn": 5,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "west2",
+        "name": "軽斧兵",
+        "class_id": "fighter",
+        "weapon_id": "steel_axe",
+        "x": 0,
+        "y": 6,
+        "ai": "charge",
+        "capture_id": "divider",
+        "turn": 5,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "east2",
+        "name": "射手",
+        "class_id": "archer",
+        "weapon_id": "steel_bow",
+        "x": 20,
+        "y": 8,
+        "ai": "charge",
+        "capture_id": "depot",
+        "turn": 5,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "lead1",
+        "name": "騎兵隊長",
+        "class_id": "cavalier",
+        "weapon_id": "javelin",
+        "x": 0,
+        "y": 7,
+        "ai": "charge",
+        "capture_id": "divider",
+        "turn": 7,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "lead2",
+        "name": "騎兵隊長",
+        "class_id": "cavalier",
+        "weapon_id": "javelin",
+        "x": 20,
+        "y": 7,
+        "ai": "charge",
+        "capture_id": "depot",
+        "turn": 7,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "support1",
+        "name": "射手",
+        "class_id": "archer",
+        "weapon_id": "steel_bow",
+        "x": 1,
+        "y": 9,
+        "ai": "charge",
+        "capture_id": "divider",
+        "turn": 7,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "support2",
+        "name": "術兵",
+        "class_id": "mage",
+        "weapon_id": "blaze_tome",
+        "x": 19,
+        "y": 5,
+        "ai": "charge",
+        "capture_id": "depot",
+        "turn": 7,
+        "notice": 1,
+        "same_turn_action": false
+      }
+    ]
+  }
+}

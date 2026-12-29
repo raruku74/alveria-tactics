@@ -16,6 +16,12 @@ var convoy: Array = []
 var hero_id: String
 var boss_id: String
 var events: Array = []
+var bases: Dictionary = {}
+var captured: String = ""
+var hold_turns: int = 0
+var diverted: bool = false
+var warnings: Array = []
+var reserves: Dictionary = {}
 
 
 func _init(catalog: Data) -> void:
@@ -23,22 +29,36 @@ func _init(catalog: Data) -> void:
 	grid = Grid.new(data.map)
 	rng.seed = int(data.chapter.seed)
 	hero_id = data.map.objectives.defeat.target_unit_id
-	boss_id = data.map.objectives.victory.target_unit_id
+	var victory: Dictionary = data.map.objectives.victory
+	boss_id = victory.target_unit_id if victory.type == "defeat_boss" else ""
+	if victory.type == "defend":
+		hold_turns = int(victory.turns)
+		for point: Dictionary in victory.points:
+			bases[point.id] = Data.position_of(point)
 	for spawn: Dictionary in data.map.player_spawns:
 		units[spawn.unit_id] = Unit.new(data, spawn, "player")
 	for spawn: Dictionary in data.map.enemies:
 		units[spawn.unit_id] = Unit.new(data, spawn, "enemy")
+	var waves: Dictionary = data.map.get("reinforcements", {})
+	if waves.get("enabled", false):
+		for spawn: Dictionary in waves.entries:
+			reserves[spawn.unit_id] = spawn
+	_update_field()
 
 
 func snapshot() -> Dictionary:
 	var actors: Dictionary = {}
 	for unit: Unit in units.values():
 		actors[unit.id] = unit.snapshot()
-	return {
+	var saved := {
 		"turn": turn, "phase": phase, "result": result, "rng": rng.state, "units": actors,
 		"convoy": convoy.duplicate(true), "chests": grid.chests.duplicate(true),
 		"obstacles": grid.obstacles.duplicate(), "events": events.duplicate(true)
 	}
+	if hold_turns > 0 or not reserves.is_empty() or data.map.has("diversion"):
+		saved.field = {"captured": captured, "diverted": diverted, "warnings": warnings.duplicate(true),
+				"water": grid.water_tiles.duplicate()}
+	return saved
 
 
 func restore(saved: Dictionary) -> void:
@@ -46,6 +66,17 @@ func restore(saved: Dictionary) -> void:
 	phase = saved.phase
 	result = saved.result
 	rng.state = saved.rng
+	if saved.has("field"):
+		captured = saved.field.captured
+		diverted = saved.field.diverted
+		warnings = saved.field.warnings.duplicate(true)
+		grid.water_tiles = saved.field.water.duplicate()
+		for id: String in reserves:
+			units.erase(id)
+		# Rebuild in actual arrival order, including delayed entries, for AI ties.
+		for id: String in saved.units:
+			if reserves.has(id):
+				units[id] = Unit.new(data, reserves[id], "enemy")
 	for id: String in units:
 		units[id].restore(saved.units[id])
 	convoy = saved.convoy.duplicate(true)
@@ -174,7 +205,80 @@ func fallen(unit: Unit) -> void:
 	events.append({"kind": unit.lost, "unit": unit.id})
 
 
+func check_capture() -> void:
+	if result != "":
+		return
+	for id: String in bases:
+		var occupant := unit_at(bases[id])
+		if occupant != null and occupant.team == "enemy":
+			captured = id
+			result = "defeat"
+			events.append({"kind": "capture", "point": id, "unit": occupant.id})
+			return
+
+
+func _warn(warning: Dictionary) -> void:
+	warning["kind"] = "telegraph"
+	warning["turn"] = turn
+	warnings.append(warning)
+	events.append(warning.duplicate(true))
+
+
+func schedule_water() -> void:
+	var flow: Dictionary = data.map.diversion
+	diverted = true
+	var area: Array = []
+	for cell: Dictionary in flow.changes:
+		area.append(Data.position_of(cell))
+	_warn({"type": "water", "due": turn + int(flow.notice), "area": area,
+			"changes": flow.changes.duplicate(true), "occupied_tile": flow.shallow})
+
+
+func _apply_water() -> void:
+	# Occupied flood cells remain fordable permanently. No damage or displacement.
+	var flow: Dictionary = data.map.diversion
+	for cell: Dictionary in flow.changes:
+		var pos := Data.position_of(cell)
+		var actor := unit_at(pos)
+		var tile: Dictionary = grid.legend[cell.tile]
+		var blocked: bool = actor != null and not tile.passable.get(actor.job.movement, false)
+		grid.water_tiles[pos] = flow.shallow if blocked else cell.tile
+	events.append({"kind": "water", "tiles": grid.water_tiles.duplicate()})
+
+
+func _update_field() -> void:
+	# Resolve water first so a wave never appears on newly impassable ground.
+	for warning: Dictionary in warnings.duplicate():
+		if warning.due == turn and warning.type == "water":
+			warnings.erase(warning)
+			_apply_water()
+	for warning: Dictionary in warnings.duplicate():
+		if warning.due != turn:
+			continue
+		warnings.erase(warning)
+		var spawn: Dictionary = reserves[warning.unit]
+		var pos := Data.position_of(spawn)
+		var job: Dictionary = data.jobs[spawn.class_id]
+		if unit_at(pos) != null or not grid.tile(pos).passable.get(job.movement, false):
+			_warn({"type": "reinforcement", "unit": spawn.unit_id, "area": [pos], "due": turn + 1})
+			continue
+		var actor := Unit.new(data, spawn, "enemy")
+		actor.spawn_turn = turn
+		units[actor.id] = actor
+		events.append({"kind": "reinforcement", "unit": actor.id, "to": pos})
+	for spawn: Dictionary in reserves.values():
+		if turn == int(spawn.turn - spawn.notice):
+			_warn({"type": "reinforcement", "unit": spawn.unit_id, "area": [Data.position_of(spawn)],
+					"due": int(spawn.turn)})
+
+
 func change_phase() -> void:
+	if result != "":
+		return
+	if phase == "enemy" and hold_turns == turn:
+		result = "victory"
+		events.append({"kind": "defended", "turn": turn})
+		return
 	for unit: Unit in living(phase):
 		unit.move_locked = false
 		unit.move_spent = 0
@@ -183,6 +287,7 @@ func change_phase() -> void:
 	phase = "enemy" if phase == "player" else "player"
 	if phase == "player":
 		turn += 1
+		_update_field()
 		for unit: Unit in units.values():
 			if unit.shield_broken():
 				unit.shields = unit.max_shields

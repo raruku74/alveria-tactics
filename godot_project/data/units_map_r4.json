@@ -1,0 +1,477 @@
+{
+  "map": "res://data/maps/map_r4.json",
+  "version": 1,
+  "seed": 41028,
+  "rewards": {},
+  "squads": {
+    "west": "上流守備",
+    "east": "下流守備"
+  },
+  "units": {
+    "wshield": {
+      "stats": {
+        "hp": 43,
+        "str": 16,
+        "mag": 0,
+        "skl": 15,
+        "spd": 11,
+        "lck": 8,
+        "def": 16,
+        "res": 7,
+        "mov": 4
+      },
+      "skills": [
+        "armor_knight_class"
+      ],
+      "arts": [
+        "smash"
+      ],
+      "extra_items": [
+        "steel_axe",
+        "concoction"
+      ]
+    },
+    "wbow": {
+      "stats": {
+        "hp": 32,
+        "str": 15,
+        "mag": 0,
+        "skl": 18,
+        "spd": 16,
+        "lck": 9,
+        "def": 9,
+        "res": 7,
+        "mov": 5
+      },
+      "skills": [
+        "archer_class"
+      ],
+      "arts": [
+        "aim"
+      ],
+      "extra_items": [
+        "vulnerary"
+      ]
+    },
+    "wheal": {
+      "stats": {
+        "hp": 30,
+        "str": 3,
+        "mag": 14,
+        "skl": 13,
+        "spd": 13,
+        "lck": 11,
+        "def": 6,
+        "res": 14,
+        "mov": 5
+      },
+      "skills": [
+        "cleric_class"
+      ],
+      "extra_items": [
+        "vulnerary"
+      ]
+    },
+    "wmage": {
+      "stats": {
+        "hp": 31,
+        "str": 4,
+        "mag": 15,
+        "skl": 16,
+        "spd": 15,
+        "lck": 10,
+        "def": 7,
+        "res": 13,
+        "mov": 5
+      },
+      "skills": [
+        "mage_class"
+      ],
+      "extra_items": [
+        "wind_tome",
+        "vulnerary"
+      ]
+    },
+    "eshield": {
+      "stats": {
+        "hp": 43,
+        "str": 16,
+        "mag": 0,
+        "skl": 15,
+        "spd": 11,
+        "lck": 8,
+        "def": 16,
+        "res": 7,
+        "mov": 4
+      },
+      "skills": [
+        "armor_knight_class"
+      ],
+      "arts": [
+        "thrust"
+      ],
+      "extra_items": [
+        "steel_lance",
+        "concoction"
+      ]
+    },
+    "ebow": {
+      "stats": {
+        "hp": 32,
+        "str": 15,
+        "mag": 0,
+        "skl": 18,
+        "spd": 16,
+        "lck": 9,
+        "def": 9,
+        "res": 7,
+        "mov": 5
+      },
+      "skills": [
+        "archer_class"
+      ],
+      "arts": [
+        "aim"
+      ],
+      "extra_items": [
+        "vulnerary"
+      ]
+    },
+    "eheal": {
+      "stats": {
+        "hp": 30,
+        "str": 3,
+        "mag": 14,
+        "skl": 13,
+        "spd": 13,
+        "lck": 11,
+        "def": 6,
+        "res": 14,
+        "mov": 5
+      },
+      "skills": [
+        "cleric_class"
+      ],
+      "extra_items": [
+        "vulnerary"
+      ]
+    },
+    "emage": {
+      "stats": {
+        "hp": 31,
+        "str": 4,
+        "mag": 15,
+        "skl": 16,
+        "spd": 15,
+        "lck": 10,
+        "def": 7,
+        "res": 13,
+        "mov": 5
+      },
+      "skills": [
+        "mage_class"
+      ],
+      "extra_items": [
+        "wind_tome",
+        "vulnerary"
+      ]
+    },
+    "hero": {
+      "stats": {
+        "hp": 39,
+        "str": 15,
+        "mag": 2,
+        "skl": 18,
+        "spd": 18,
+        "lck": 13,
+        "def": 12,
+        "res": 10,
+        "mov": 5
+      },
+      "skills": [
+        "lord_class"
+      ],
+      "arts": [
+        "heavy_slash"
+      ],
+      "extra_items": [
+        "concoction"
+      ]
+    },
+    "rider": {
+      "stats": {
+        "hp": 40,
+        "str": 16,
+        "mag": 0,
+        "skl": 16,
+        "spd": 16,
+        "lck": 9,
+        "def": 13,
+        "res": 7,
+        "mov": 7
+      },
+      "skills": [
+        "vigilance"
+      ],
+      "arts": [
+        "thrust"
+      ],
+      "extra_items": [
+        "steel_lance",
+        "concoction"
+      ]
+    },
+    "nw": {
+      "stats": {
+        "hp": 32,
+        "str": 14,
+        "mag": 0,
+        "skl": 13,
+        "spd": 13,
+        "lck": 5,
+        "def": 8,
+        "res": 4,
+        "mov": 4
+      }
+    },
+    "ne": {
+      "stats": {
+        "hp": 29,
+        "str": 13,
+        "mag": 0,
+        "skl": 16,
+        "spd": 17,
+        "lck": 8,
+        "def": 7,
+        "res": 6,
+        "mov": 4
+      }
+    },
+    "sw": {
+      "stats": {
+        "hp": 29,
+        "str": 14,
+        "mag": 0,
+        "skl": 16,
+        "spd": 14,
+        "lck": 6,
+        "def": 7,
+        "res": 5,
+        "mov": 4
+      }
+    },
+    "se": {
+      "stats": {
+        "hp": 35,
+        "str": 15,
+        "mag": 0,
+        "skl": 15,
+        "spd": 14,
+        "lck": 7,
+        "def": 11,
+        "res": 6,
+        "mov": 6
+      }
+    },
+    "west": {
+      "stats": {
+        "hp": 29,
+        "str": 13,
+        "mag": 0,
+        "skl": 16,
+        "spd": 17,
+        "lck": 8,
+        "def": 7,
+        "res": 6,
+        "mov": 4
+      }
+    },
+    "east": {
+      "stats": {
+        "hp": 32,
+        "str": 14,
+        "mag": 0,
+        "skl": 13,
+        "spd": 13,
+        "lck": 5,
+        "def": 8,
+        "res": 4,
+        "mov": 4
+      }
+    },
+    "north1": {
+      "stats": {
+        "hp": 35,
+        "str": 15,
+        "mag": 0,
+        "skl": 15,
+        "spd": 14,
+        "lck": 7,
+        "def": 11,
+        "res": 6,
+        "mov": 6
+      }
+    },
+    "north2": {
+      "stats": {
+        "hp": 29,
+        "str": 14,
+        "mag": 0,
+        "skl": 16,
+        "spd": 14,
+        "lck": 6,
+        "def": 7,
+        "res": 5,
+        "mov": 4
+      }
+    },
+    "south1": {
+      "stats": {
+        "hp": 29,
+        "str": 13,
+        "mag": 0,
+        "skl": 16,
+        "spd": 17,
+        "lck": 8,
+        "def": 7,
+        "res": 6,
+        "mov": 4
+      }
+    },
+    "south2": {
+      "stats": {
+        "hp": 28,
+        "str": 3,
+        "mag": 14,
+        "skl": 16,
+        "spd": 13,
+        "lck": 6,
+        "def": 6,
+        "res": 10,
+        "mov": 4
+      }
+    },
+    "west1": {
+      "stats": {
+        "hp": 28,
+        "str": 3,
+        "mag": 14,
+        "skl": 16,
+        "spd": 13,
+        "lck": 6,
+        "def": 6,
+        "res": 10,
+        "mov": 4
+      }
+    },
+    "east1": {
+      "stats": {
+        "hp": 35,
+        "str": 15,
+        "mag": 0,
+        "skl": 15,
+        "spd": 14,
+        "lck": 7,
+        "def": 11,
+        "res": 6,
+        "mov": 6
+      }
+    },
+    "west2": {
+      "stats": {
+        "hp": 32,
+        "str": 14,
+        "mag": 0,
+        "skl": 13,
+        "spd": 13,
+        "lck": 5,
+        "def": 8,
+        "res": 4,
+        "mov": 4
+      }
+    },
+    "east2": {
+      "stats": {
+        "hp": 29,
+        "str": 14,
+        "mag": 0,
+        "skl": 16,
+        "spd": 14,
+        "lck": 6,
+        "def": 7,
+        "res": 5,
+        "mov": 4
+      }
+    },
+    "lead1": {
+      "stats": {
+        "hp": 40,
+        "str": 17,
+        "mag": 0,
+        "skl": 17,
+        "spd": 16,
+        "lck": 9,
+        "def": 13,
+        "res": 8,
+        "mov": 6
+      },
+      "skills": [
+        "adjacent_boost"
+      ],
+      "arts": [
+        "thrust"
+      ],
+      "art_uses": {
+        "thrust": 2
+      }
+    },
+    "lead2": {
+      "stats": {
+        "hp": 40,
+        "str": 17,
+        "mag": 0,
+        "skl": 17,
+        "spd": 16,
+        "lck": 9,
+        "def": 13,
+        "res": 8,
+        "mov": 6
+      },
+      "skills": [
+        "adjacent_boost"
+      ],
+      "arts": [
+        "thrust"
+      ],
+      "art_uses": {
+        "thrust": 2
+      }
+    },
+    "support1": {
+      "stats": {
+        "hp": 29,
+        "str": 14,
+        "mag": 0,
+        "skl": 16,
+        "spd": 14,
+        "lck": 6,
+        "def": 7,
+        "res": 5,
+        "mov": 4
+      }
+    },
+    "support2": {
+      "stats": {
+        "hp": 28,
+        "str": 3,
+        "mag": 14,
+        "skl": 16,
+        "spd": 13,
+        "lck": 6,
+        "def": 6,
+        "res": 10,
+        "mov": 4
+      }
+    }
+  }
+}

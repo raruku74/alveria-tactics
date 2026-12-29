@@ -10,6 +10,7 @@ var legend: Dictionary
 var cells: Dictionary[Vector2i, Dictionary] = {}
 var obstacles: Dictionary = {}
 var chests: Dictionary = {}
+var water_tiles: Dictionary = {}
 
 
 func _init(map: Dictionary) -> void:
@@ -27,6 +28,8 @@ func _init(map: Dictionary) -> void:
 
 
 func tile(pos: Vector2i) -> Dictionary:
+	if water_tiles.has(pos):
+		return legend[water_tiles[pos]]
 	var base: Dictionary = cells.get(pos, {})
 	if base.has("becomes_tile_on_destroy") and not obstacles.has(pos):
 		return legend[base.becomes_tile_on_destroy]

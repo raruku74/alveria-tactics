@@ -38,6 +38,10 @@ static func choose(s: State) -> Dictionary:
 	for enemy: Unit in s.living("enemy"):
 		if not s.ready(enemy) or not enemy.active:
 			continue
+		if enemy.spawn.has("capture_id"):
+			var point: Vector2i = s.bases[enemy.spawn.capture_id]
+			if s.destinations(enemy).has(point):
+				return Actions.forecast_from(s, enemy, point, Grid.NONE, enemy.equipped)
 		var choice: Dictionary = best_action(s, enemy)
 		if choice.is_empty():
 			if enemy.ai in ["squad_linked", "range_triggered", "charge"]:
@@ -47,7 +51,8 @@ static func choose(s: State) -> Dictionary:
 				(choice.priority == best.priority and choice.score > best.score):
 			best = choice
 	if not best.is_empty():
-		_add_canto(s, best)
+		if not s.units[best.unit].spawn.has("capture_id"):
+			_add_canto(s, best)
 		return best
 	for unit: Unit in marchers:
 		var move: Dictionary = _advance(s, unit)
@@ -148,6 +153,16 @@ static func _advance(s: State, unit: Unit) -> Dictionary:
 	var reachable: Dictionary = s.destinations(unit)
 	if options.is_empty() or reachable.size() <= 1:
 		return {}
+	if unit.spawn.has("capture_id"):
+		var goal: Vector2i = s.bases[unit.spawn.capture_id]
+		var approach := occupied.duplicate()
+		approach.erase(goal)
+		var path := s.grid.path(unit.pos, goal, unit.job.movement, 9999, approach)
+		path.reverse()
+		for pos: Vector2i in path:
+			if pos != unit.pos and reachable.has(pos):
+				return Actions.forecast_from(s, unit, pos, Grid.NONE, unit.equipped)
+		# A completely sealed approach requires attacking the blocking line.
 	var best_cost: int = 2147483647
 	var next: Vector2i = unit.pos
 	for other: Unit in s.living("player"):

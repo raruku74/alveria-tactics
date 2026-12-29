@@ -91,7 +91,8 @@ func validate() -> String:
 		if not map.has(field):
 			return "Missing map field: " + field
 	var goals: Dictionary = map.objectives
-	if goals.get("victory", {}).get("type") != "defeat_boss" or \
+	var victory: Dictionary = goals.get("victory", {})
+	if victory.get("type") not in ["defeat_boss", "defend"] or \
 			goals.get("defeat", {}).get("type") != "protagonist_fallen" or goals.get("rewind_uses", -1) != 3:
 		return "Unsupported objectives or invalid rewind budget"
 	var rows: Array = map.grid_rows
@@ -125,24 +126,59 @@ func validate() -> String:
 		if not technique.has_all(["name", "family", "cost", "might", "hit", "crit"]) or technique.cost < 1 \
 				or not rules.rank_thresholds.has(technique.get("rank", "E")):
 			return "Invalid combat art: " + technique.id
+	var bases: Dictionary = {}
+	if victory.type == "defend":
+		if not _positive_turn(victory.get("turns")) or not victory.get("points") is Array or victory.points.is_empty():
+			return "Invalid defense duration or points"
+		for point: Dictionary in victory.points:
+			var pos := position_of(point)
+			if not _valid_cell(point) or point.get("id", "") == "" or bases.has(point.id) or pos in bases.values() \
+					or not map.tile_legend[rows[pos.y][pos.x]].passable.infantry:
+				return "Invalid defense point"
+			bases[point.id] = pos
+	var flow_error := _validate_water(bases.values())
+	if flow_error != "":
+		return flow_error
 	var taken: Dictionary = {}
+	var arrivals: Dictionary = {}
 	var ids: Dictionary = {}
-	for side: String in ["player_spawns", "enemies"]:
-		for spawn: Dictionary in map[side]:
+	var rosters := {"player_spawns": map.player_spawns, "enemies": map.enemies}
+	if not map.get("reinforcements", {}) is Dictionary:
+		return "Invalid reinforcement configuration"
+	var waves: Dictionary = map.get("reinforcements", {})
+	if waves.get("enabled", false):
+		if waves.get("same_turn_action", false) != false or not waves.get("entries") is Array:
+			return "Invalid reinforcement schedule"
+		rosters.reinforcements = waves.entries
+	for side: String in rosters:
+		for spawn: Dictionary in rosters[side]:
 			if not spawn.has_all(["unit_id", "name", "x", "y", "class_id", "weapon_id"]):
 				return "Incomplete spawn: " + side
 			var id: String = spawn.unit_id
 			var pos: Vector2i = Vector2i(int(spawn.x), int(spawn.y))
-			if taken.has(pos) or ids.has(id) or not _inside(pos) or pos.x != spawn.x or pos.y != spawn.y:
+			if side == "reinforcements":
+				if not _positive_turn(spawn.get("turn")) or not _positive_turn(spawn.get("notice")) \
+						or spawn.turn <= spawn.notice or spawn.get("same_turn_action", false) != false:
+					return "Unsafe reinforcement: " + id
+				var entry := Vector3i(pos.x, pos.y, int(spawn.turn))
+				if arrivals.has(entry):
+					return "Duplicate reinforcement entry: " + id
+				arrivals[entry] = true
+			elif taken.has(pos):
+				return "Duplicate or invalid spawn: " + id
+			if side != "player_spawns" and (pos in bases.values() or (spawn.has("capture_id") and not bases.has(spawn.capture_id))):
+				return "Invalid capture order: " + id
+			if id == "" or ids.has(id) or not _inside(pos) or pos.x != spawn.x or pos.y != spawn.y:
 				return "Duplicate or invalid spawn: " + id
 			if not chapter.get("units", {}).has(id) or not jobs.has(spawn.class_id):
 				return "Missing unit or class: " + id
-			taken[pos] = id
+			if side != "reinforcements":
+				taken[pos] = id
 			ids[id] = side
 			var job: Dictionary = jobs[spawn.class_id]
 			if not map.tile_legend[rows[pos.y][pos.x]].passable.get(job.movement, false):
 				return "Impassable spawn: " + id
-			var reason: String = _validate_unit(spawn, chapter.units[id], job, side == "enemies")
+			var reason: String = _validate_unit(spawn, chapter.units[id], job, side != "player_spawns")
 			if not reason.is_empty():
 				return id + " / " + reason
 	for chest: Dictionary in map.chests:
@@ -151,9 +187,49 @@ func validate() -> String:
 			return "Chest position mismatch"
 		if not weapons.has(reward_id(chest)) and not items.has(reward_id(chest)):
 			return "Unknown reward: " + chest.reward_item_id
-	if ids.get(goals.victory.get("target_unit_id", "")) != "enemies" or \
+	if (victory.type == "defeat_boss" and ids.get(victory.get("target_unit_id", "")) != "enemies") or \
 			ids.get(goals.defeat.get("target_unit_id", "")) != "player_spawns":
 		return "Invalid objective target"
+	return ""
+
+
+static func position_of(cell: Dictionary) -> Vector2i:
+	return Vector2i(int(cell.get("x", -1)), int(cell.get("y", -1)))
+
+
+static func _positive_turn(value: Variant) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and value >= 1 and value == int(value)
+
+
+func _valid_cell(cell: Dictionary) -> bool:
+	var p := position_of(cell)
+	return _inside(p) and p.x == cell.x and p.y == cell.y
+
+
+func _validate_water(reserved: Array) -> String:
+	if not map.has("diversion"):
+		return ""
+	var flow: Dictionary = map.diversion
+	if not _valid_cell(flow) or not _positive_turn(flow.get("notice")) or not flow.get("changes") is Array \
+			or flow.changes.is_empty() or not map.tile_legend.has(flow.get("shallow", "")):
+		return "Invalid diversion"
+	var lever := position_of(flow)
+	if not map.tile_legend[map.grid_rows[lever.y][lever.x]].passable.infantry:
+		return "Unreachable lever terrain"
+	reserved.append(lever)
+	for change: Dictionary in flow.changes:
+		var pos := position_of(change)
+		if not _valid_cell(change) or pos in reserved or not map.tile_legend.has(change.get("tile", "")):
+			return "Invalid water cell"
+		reserved.append(pos)
+		var base: Dictionary = map.tile_legend[map.grid_rows[pos.y][pos.x]]
+		var safe: Dictionary = map.tile_legend[flow.shallow]
+		var target: Dictionary = map.tile_legend[change.tile]
+		for tile: Dictionary in [base, safe, target]:
+			if tile.has("destructible_hp") or tile.has("chest_id") or tile.elevation != base.elevation:
+				return "Incompatible water terrain"
+		if not safe.passable.get("infantry", false) or not safe.passable.get("cavalry", false):
+			return "Unsafe water terrain"
 	return ""
 
 

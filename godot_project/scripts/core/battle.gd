@@ -63,9 +63,22 @@ func act(id: String, to: Vector2i, target: Vector2i = Grid.NONE, slot: int = -1,
 	return true
 
 
+## Explicit move + lever action. Walking through the cell never activates it.
+func divert(id: String) -> bool:
+	if not data.map.has("diversion") or state.diverted:
+		return false
+	var plan := preview(id, Data.position_of(data.map.diversion))
+	if plan.is_empty():
+		return false
+	plan.kind = "divert"
+	_execute(plan)
+	return true
+
+
 func _execute(plan: Dictionary) -> void:
 	_record(plan.unit, plan.kind, plan.get("other", ""), plan.to)
 	Actions.resolve(state, plan)
+	state.check_capture()
 	if state.phase == "player":
 		var attacked: Unit = state.units.get(plan.get("other", "")) if plan.kind in ["attack", "status"] else null
 		AI.alert(state, attacked)

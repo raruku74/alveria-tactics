@@ -75,7 +75,7 @@ static func exchange(s: State, src: Unit, dst: Unit, origin: Vector2i, slot: int
 	a.line = Math.profile(s, src, dst, origin, dst.pos, a.item, b.item, art, true, moved)
 	if a.item.get("double_initiation", false) and art.is_empty():
 		a.count = 2
-	if dst.can_use(b.item) and Math.offensive(b.item) and s.grid.in_range(dst.pos, origin, b.item):
+	if dst.spawn_turn < s.turn and dst.can_use(b.item) and Math.offensive(b.item) and s.grid.in_range(dst.pos, origin, b.item):
 		b.line = Math.profile(s, dst, src, dst.pos, origin, b.item, a.item, {}, false, moved)
 	var possible_reply: bool = not b.line.is_empty() and not b.blocked()
 	_volley(s, a, b, false, live, rolls)

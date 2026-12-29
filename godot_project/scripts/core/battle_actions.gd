@@ -162,6 +162,8 @@ static func resolve(s: State, plan: Dictionary) -> void:
 	s.events.append({"kind": "move", "unit": unit.id, "to": unit.pos})
 	s.collect(unit)
 	match plan.kind:
+		"divert":
+			s.schedule_water()
 		"item":
 			if plan.has("amount"):
 				unit.hp += plan.amount
