@@ -93,7 +93,7 @@ Last Updated: `2026-12-29`
 - [x] **Named Hero `64×64px` `ref1` Pixel Masters — Wave 2A Approved (`2026-12-28`, 4/4 COMPLETE -> 10/60 Heroes Done)**:
   - `#007` Miriam (`miriam`), `#008` Rocco (`rocco`), `#010` Sakunosuke (`sakunosuke`), `#011` Finn (`finn`) generated via Nano Banana 3 + `tools/extract_ref1_wave.py` (`pitch=16.0`, exact `56px` height matching Elias, `foot_y=60`, `semi=0`, `leak=0.0%`) -> `godot_project/assets/sprites/<id>/<id>_ref1_se.png` + Chappy handoff ZIP `assets_raw/pixel_chars/Alveria_Ref1_wave2a_infantry4.zip`
   - **Director Policy Approved (`2026-12-28`)**: All named heroes (including mounted/flying classes like Saran, Lieselotte, Arnaud) first get unified `64×64px` on-foot `ref1` masters so upper bodies/heads stay 100% consistent across Camp, events, dismounted states, class changes, and mounted composites.
-  - **Wave 2B `64×64px` `ref1` Approved & Deployed (`2026-12-29`, 15 Named Heroes Have `ref1` — `#001–#015` 100% Complete!)**: `#009` Saran (`27×57px`, `pitch=16.0`), `#012` Lieselotte (`32×56px`, `pitch=16.0`), `#013` Milka (`25×57px`, `2:1` sharp downscale), `#014` Vittorio (`31×56px`, `pitch=16.0`), `#015` Viola (`27×56px`, `pitch=16.0`, extracted cleanly via pure lime-green `#00FF00` background for zero purple loss); all `ymax=60`, `semi=0`, `leak=0.0%`. Wave 2C (`#016` Arnaud..`#020` Silas) in progress.
+  - **Wave 2B `64×64px` `ref1` Approved & Deployed (`2026-12-29`, 16 Named Heroes Have `ref1` — `#001–#016` 100% Complete, Exact Halfway Milestone!)**: `#009` Saran (`27×57px`, `pitch=16.0`), `#012` Lieselotte (`32×56px`, `pitch=16.0`), `#013` Milka (`25×57px`, `2:1` sharp downscale), `#014` Vittorio (`31×56px`, `pitch=16.0`), `#015` Viola (`27×56px`, `pitch=16.0`, extracted cleanly via pure lime-green `#00FF00` background for zero purple loss), `#016` Arnaud (`28×56px`, `pitch=16.0`); all `ymax=60`, `semi=0`, `leak=0.0%`. Wave 2C (`#017` Namira..`#020` Silas) in progress.
   - **Animation Craft Rule Locked (`2026-12-28`)**: Melee/bow/caster heroes use **NB3 `2×4` Walk+Attack/Cast 1-shot combo sheets** (2 NB3 shots total per hero = `ref1` + `2×4` Walk/Attack; reference ONLY the hero's own `ref1` so weapons/stances never bleed); flying mounts (`02/03/05/06`) get **1 NB3 `2×2` Mid-Air Wing-Flap strip (`144×112` × 4f) per flyer** (legs tucked in flight + full upstroke/downstroke) plugged into Codex's `mount_lab_codex` 3D dive system (`d51f9b6`). Warhorses (`01/04`) animations from `Alveria_Mounts_6_chappy_v1.zip` approved as-is. **ALL 4/4 FLYING MOUNTS COMPLETE & DEPLOYED (`2026-12-28`)**: `02_pegasus`, `03_imperial_wyvern`, `05_dark_pegasus`, `06_revenant_dragon` (`flight_se_4f.png`, `144×112` × 4f, `semi=0`, `leak=0.0%` -> **6/6 Generic Mounts 100% Complete!**). **Wave 2A 4/4 FULL-ANIM COMPLETE (`2026-12-29`, 10 full-anim heroes total!)**: **`#007` Miriam, `#008` Rocco, `#010` Sakunosuke, and `#011` Finn** all deployed (`64×64`, `ymax=60`, `semi=0`, `leak=0.0%`); Wave 2B (`#009` Saran, `#012` Lieselotte, `#013` Milka, `#014` Vittorio, `#015` Viola, `#016` Arnaud) queued next after NB3 cooldown.
 
 - [x] **Official Weapons, Magic, Staves, Personal Gear, Items & Regalia Catalog Locked (`2026-12-27` Approved & Synced across Notion + `SPEC.md` + `docs/balance/weapons_items_master_official.json`)**:
@@ -340,9 +340,15 @@ foreach ($suite in 'run_tests', 'run_campaign_tests', 'run_official_tests', 'run
 - 自動試遊(PC 1920×1080 マウス、スマホ模擬 1872×864 タッチ)：ルート A 7 ターン、ルート B 8 ターンの勝利、道具類とも失敗 0・エラー 0。マスの選択は 34,623 点・実入力 2,764 回で誤り 0。
 - GTX 960・VSync なしの平均：PC 通常 122.9 / 軽量 134.6 fps、スマホ模擬 通常 140.5 / 軽量 141.5 fps。最も重い戦闘予測中は 78〜90 fps。計測中はブラウザーが動いており、軽量 2 件は測り直した値。
 - 既存テスト 5 本は失敗 0・エラー 0。スクリーンショットは `docs/screenshots/map_k7_hd2d/`(12 枚)。
-- 未確認：Galaxy S26 Ultra 実機での表示・fps・発熱・タッチ、人が遊んだときの難易度。
+- **APK v3 実機クリア合格 (`2026-12-30`, `builds/alveria_map_k7_v3.apk`, `175.51 MB`, `apksigner` v2/v3 PASS)**：書き出し版専用デッドロック（`Android_MapK7` の `scripts/presentation/*` 除外解消＋`kit.gd` / `cast.gd` の `WorkerThreadPool`×`.ctex` `get_image()` 相互待ち解消）を修正し、`--main-pack` 書き出し `.pck` 単体で Route A 7ターン勝利（`461/461` 失敗0・エラー0）を実証後、**監督の Galaxy S26 Ultra 実機で最初から最後までクリア確認 PASS！**
+  - **実機フィードバック（次マップ以降へ標準化）**：①砦の外（盤面外斜面）の作り込み差を抑えるため、カメラ移動範囲を盤面寄りに締めつつ盤面外周も段々畑・岩棚・樹林・遠景で密度を揃える；②丸窓断面カットは良好だが、門や壁の裏で人が立っていない移動可能マスも薄い枠線シルエットでうっすら視認できるようにする；③今後すべての APK 納品前に `--main-pack` 実起動確認を必須化。
 
-## MAP_R4 — 灌漑集落の分散防衛（2026-12-30）
+## 01 レオルディア王国 HD-2D 見本＆51部品キット (`biome_01_leordia_hd2d_duet`, 2026-12-30 承認)
+
+- Claude Duet 納品の5地域目キット（24×18・3段・朝霧／昼／夕、51部品再利用キット＋別マップ実例 `kit_sample.tscn`）。Adreno GLES3 安全規約違反 0 件・起動エラー 0 件を確認し、監督により **見た目・キット・提案3ルール（川の水位変化と無傷退避／麦畑回避+10と1T1マス延焼／鍵扉・石蔵非表示と扉内敵の翌ターン行動）すべて正式承認**。
+- GTX 960 実測 FPS（VSync なし）：PC 1080p 通常 **128.8〜133.2 fps**（最重の俯瞰＋増水＋麦火災 **118.7 fps**／軽量 **139.4〜152.9 fps**）、スマホ模擬 `1872×864 --mobile-test` 900p 通常 **133.1〜147.6 fps**（軽量 720p **135.9〜148.1 fps**）、`kit_sample.tscn` 通常 **130.0〜131.4 fps**（軽量 **218.5 fps**）。Galaxy S26 Ultra 実機確認は後日。
+
+## MAP_R4 — 灌漑集落の分散防衛（2026-12-30 盤面・コア承認）
 
 - 21×15、歩兵・騎馬10人対初期6人＋増援12人。分水施設と下流倉庫を8ターン目の敵行動終了まで防衛。いずれかの占領または主人公撃破で敗北。
 - `BattleCore.new("res://data/units_map_r4.json")` で開始。`divert(id)` で移動と分水を1行動として実行。表示は `state.bases`、`state.warnings`、`state.grid.tile(pos)` を参照。美術・視認性は map_r4.json の design_notes に記載。

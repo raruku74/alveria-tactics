@@ -27,8 +27,12 @@ static func open() -> void:
 	for id: String in people:
 		ids.append(id)
 	for id: String in ids:
-		var box: Dictionary = {}
-		_small[id] = {"box": box, "task": WorkerThreadPool.add_task(_shrink.bind(path_of(id, "default"), box))}
+		var p: String = path_of(id, "default")
+		if FileAccess.file_exists(p):
+			var box: Dictionary = {}
+			_small[id] = {"box": box, "task": WorkerThreadPool.add_task(_shrink.bind(p, box))}
+		elif ResourceLoader.exists(p):
+			thumbs[id] = load(p) as Texture2D
 
 
 static func path_of(id: String, face: String) -> String:
@@ -126,6 +130,14 @@ static func portrait(id: String, face: String) -> Texture2D:
 		_order.erase(path)
 		_order.append(path)
 		return _full[path]
+	if not FileAccess.file_exists(path) and ResourceLoader.exists(path):
+		var tex: Texture2D = load(path) as Texture2D
+		if tex != null:
+			_full[path] = tex
+			_order.append(path)
+			while _order.size() > KEEP:
+				_full.erase(_order.pop_front())
+		return tex
 	if not _jobs.has(path):
 		var box: Dictionary = {}
 		_jobs[path] = {"box": box, "task": WorkerThreadPool.add_task(_read.bind(path, box), true)}

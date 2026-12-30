@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/biome_01_leordia_hd2d_duet/biome_01_leordia_hd2d_duet.gd" id="1"]
+
+[node name="Biome01LeordiaHd2dDuet" type="Node"]
+script = ExtResource("1")
+
+[node name="Guests" type="Node3D" parent="."]
+editor_description = "ここに glb を子として置くと、起動時に舞台の光・断面カット・水面の映り込みに合う材質へ自動で替わります。1単位=1m、x=東、z=南。"

@@ -36,16 +36,15 @@ static func close() -> void:
 	_shared.clear()
 
 
-## The materials travel as WebP bytes and are opened here, several at a time.
+## The materials travel as WebP bytes and are opened here on the calling thread (avoids WorkerThreadPool deadlock in exported packs).
 static func _stack(files: Array) -> Texture2DArray:
 	var images: Array[Image] = []
 	images.resize(files.size())
-	var job: Callable = func(i: int) -> void:
+	for i: int in range(files.size()):
 		var img: Image = Image.new()
 		img.load_webp_from_buffer(files[i])
 		img.generate_mipmaps()
 		images[i] = img
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, files.size()))
 	for img: Image in images:                      # a lossless picture without transparency may come back as RGB
 		if img.get_format() != images[0].get_format():
 			img.convert(images[0].get_format())
