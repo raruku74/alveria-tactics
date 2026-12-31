@@ -1,6 +1,6 @@
 # Alveria Tactics — Project Progress (`PROGRESS.md`)
 
-Last Updated: `2026-12-29`
+Last Updated: `2026-12-31`
 
 ## Current phase — Phase 2 Mobile Standard Locked on Real Galaxy S26 Ultra (120 FPS Verified) -> Ready for Playable True-HD-2D Chapter 1 Integration
 
@@ -361,7 +361,7 @@ foreach ($suite in 'run_tests', 'run_campaign_tests', 'run_official_tests', 'run
 - 実行 `& 'D:\tools\godot-4.8\Godot_v4.8-stable_win64_console.exe' --headless --path godot_project --script res://tests/test_map_r4.gd`
 - 新規テスト（予告・占有時の安全処理・時戻し3回・隔離スロットの中断再開を含む）、MAP_K7両ルート、既存4本（94ケース・4,999チェック）がすべて失敗0・エラー0。3D表示、端末での視認性、人による難度評価、別シードは未確認。
 
-## MAP_R4 実寸 HD-2D 戦場 `map_r4_hd2d`(2026-12-31 / Claude Code、開始時 8153171、監督の検収待ち)
+## MAP_R4 実寸 HD-2D 戦場 `map_r4_hd2d`(2026-12-31 / Claude Code `64b7bfe` + Galaxy S26 Ultra 実機検証 PASS)
 
 - 匿名マップ MAP_R4 を、快晴の午前の灌漑集落としてプレイ可能にした。入口は `res://scenes/map_r4_hd2d/map_r4_hd2d.tscn`。BattleCore を `data/units_map_r4.json` で直接駆動し、新規フォルダ [map_r4_hd2d](godot_project/scenes/map_r4_hd2d/README.md) だけで完結。既存のコード・データ・シーン・アセット・書き出し設定は変更なし。
 - 2 拠点の枠と札、残りターン、「分水」ボタン(実行前に対象 4 マスを予告)、冠水・排水・増援の予告に対応。水面、河床の湿り、水門、予告は毎回戦闘の状態から描くため、時戻しと中断再開のあとも一致する。
@@ -376,4 +376,8 @@ foreach ($suite in 'run_tests', 'run_campaign_tests', 'run_official_tests', 'run
 - GTX 960・VSync なしの平均：PC 通常 106.0 / 軽量 142.2 fps、スマホ模擬 通常 123.4 / 軽量 137.1 fps。最も重い戦闘予測中は 87〜94 fps。計測中はブラウザーと別の Godot が開いていた。
 - 既存テスト 6 本は失敗 0・エラー 0。スクリーンショットは `docs/screenshots/map_r4_hd2d/`(12 枚)。
 - 仮の扱い：騎馬の敵は専用ドット絵がないため槍兵の絵で代用。フィンの回復は、杖の動きがないため立ち姿と光で表現。
-- **未確認**：Galaxy S26 Ultra の実機表示・fps・タッチ、APK の作成(`export_presets.cfg` に MAP_R4 用の設定が必要)、人が遊んだときの難易度。
+- **APK v1 実機検証 PASS (`2026-12-31`, `builds/alveria_map_r4_v1.apk`, `177.96 MB`, `apksigner` v2/v3 PASS, `--main-pack` 647/647 PASS)**：監督の Galaxy S26 Ultra 実機にて操作感・FPS・発熱なし・8ターン防衛の難易度・中断再開すべて問題なく通過！
+- **実機広角レビューによる本制作 HD-2D 視認性鉄則（全採用・`SPEC.md` へ反映済み）**：
+  1. **マルチタイル建築化＆引き算の美術**：`1×1` の点在ミニチュア民家や高コントラスト畑・麦・石畳の細切れチェッカー配置を避け、街マップは `2×2` / `2×3` / L字の連結建築＋落ち着いた低コントラスト通路で動線を一目で読めるようにする（水路の縁も縁石・石段で地面へ馴染ませる）。
+  2. **影の中＆建物裏のキャラ視認性**：強い日差しの影でもユニットだけ少し明るく浮かせる処理＋選択中以外の全ユニットにも建物裏シルエット透過を適用。
+  3. **空中テキストピルの常時表示廃止**：`増援 あと1ターン` / `敵 T3` / `分水施設` / `下流倉庫` などの常時浮遊テキスト札は視界ノイズやキャラ顔被りの原因になるため廃止し、**床の発光紋章・四隅枠（ヤシの木等は被せない）＋3Dランドマーク（旗・天幕・水門）＋タップ時の左上情報表示** へ統一する。
