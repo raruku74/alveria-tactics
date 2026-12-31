@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/biome_06_sylvarain_hd2d_duet/kit_sample.gd" id="1"]
+
+[node name="KitSample" type="Node"]
+script = ExtResource("1")

@@ -1,0 +1,83 @@
+{
+  "map_id": "sylvarain_moonstone_forest_sample",
+  "display_name": "月白の石環と古樹の浅瀬",
+  "note": "画作りの見本用の仮マップ。マップ名、地形の数値、氷結と結晶灯の決まりはすべて提案・未承認。特定の章や物語とは関係しない",
+  "dimensions": {
+    "width": 24,
+    "height": 18
+  },
+  "elevation_step_m": 1.0,
+  "water_level_m": -0.06,
+  "grid_rows": [
+    "QQQmrrr22ROOOOR22FFFFFFF",
+    "PPPmrrr22O2222O22FFFFFFF",
+    "PPPmrrr22O2222O22HHHHFFF",
+    "mmLmbkd2222222222HHHHHFF",
+    "mmmmrrr2222222222HHHHHHF",
+    "mmmmrrr==AssssA====HHHHH",
+    "NSSNrrr=============HHHH",
+    ",ww,~~~==============HHH",
+    ",ww,~~~==============HHH",
+    ",ww,~~~=================",
+    ",ww,~~~=================",
+    ",ww,,,,NSSNSSSSSSNNNSSNN",
+    ",ww,,,,,ww,ffffff~~~ww~~",
+    ",wwwwwwwwwiiiiiii~~~ww~~",
+    ",wwwwwwwwwiiiiiii~~~ww~~",
+    ",,,,,,,,wwffffff~~~~ww~~",
+    "~,,,~,,,ggggggggwwwwww~~",
+    "~~~~~~,,gggggggg~~~~~~~~"
+  ],
+  "tile_legend": {
+    "=": {"terrain": "苔むした銀白の石畳", "elevation": 1, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "2": {"terrain": "聖域の石畳", "elevation": 2, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "m": {"terrain": "苔の岸", "elevation": 1, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "g": {"terrain": "苔の浮島", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "w": {"terrain": "木道", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    ",": {"terrain": "湿原の浅瀬", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 2, "cavalry_move_cost": 3},
+    "f": {"terrain": "湿原の浅瀬", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 2, "cavalry_move_cost": 3, "states": {"frozen": {"terrain": "氷の上", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1, "cavalry_move_cost": 1}}},
+    "i": {"terrain": "腰まで沈む深み", "elevation": 0, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99, "states": {"frozen": {"terrain": "氷の上", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1, "cavalry_move_cost": 1}}},
+    "~": {"terrain": "澄んだ淵", "elevation": 0, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "s": {"terrain": "銀白の石段", "elevation": 1.5, "connects_elevations": [1, 2], "passable": {"infantry": true, "cavalry": true}, "move_cost": 1, "cavalry_move_cost": 2},
+    "S": {"terrain": "水際の石段", "elevation": 0.5, "connects_elevations": [0, 1], "passable": {"infantry": true, "cavalry": true}, "move_cost": 1, "cavalry_move_cost": 2},
+    "L": {"terrain": "見張り台の階段", "elevation": 1.5, "connects_elevations": [1, 2], "passable": {"infantry": true, "cavalry": false}, "move_cost": 1},
+    "P": {"terrain": "樹上の見張り台", "elevation": 2, "passable": {"infantry": true, "cavalry": false}, "move_cost": 1},
+    "b": {"terrain": "霧の谷", "elevation": 1, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99, "states": {"lamp_lit": {"terrain": "根の隠し橋", "passable": {"infantry": true, "cavalry": false}, "move_cost": 1}}},
+    "k": {"terrain": "霧の谷", "elevation": 1.5, "connects_elevations": [1, 2], "passable": {"infantry": false, "cavalry": false}, "move_cost": 99, "states": {"lamp_lit": {"terrain": "根の隠し橋", "passable": {"infantry": true, "cavalry": false}, "move_cost": 1}}},
+    "d": {"terrain": "霧の谷", "elevation": 2, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99, "states": {"lamp_lit": {"terrain": "根の隠し橋", "passable": {"infantry": true, "cavalry": false}, "move_cost": 1}}},
+    "r": {"terrain": "谷川", "elevation": 0, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "Q": {"terrain": "見張りの古樹", "elevation": 1, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "R": {"terrain": "古代樹の根", "elevation": 2, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "O": {"terrain": "月白の石環", "elevation": 2, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "H": {"terrain": "三日月の館", "elevation": 1, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "A": {"terrain": "古樹の根のアーチ", "elevation": 1, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "F": {"terrain": "深い茂み", "elevation": 1, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "N": {"terrain": "葦と苔岩", "elevation": 0, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99}
+  },
+  "gear_rule": {
+    "note": "提案・未承認",
+    "use": "光る枠のマスに立つと使える。敵味方どちらも使える。氷結は氷魔法を使える者、結晶灯はだれでも",
+    "costs": "使ったユニットは、そのターンの行動を終える",
+    "ice": "凍らせてから3ターンのあいだ氷の道。3ターン目にひびが入り、次に解ける",
+    "everyone_on_it": "道が消えるとき、上にいた者はいちばん近い岸へ歩いて下りる。ダメージはない",
+    "never_locked_in": "使う場所を両側に置く。4通りの状態すべてで、どのマスからも本道へ戻れる"
+  },
+  "gear": [
+    {"id": "ice", "name": "湿原の氷結", "states": ["water", "ice", "thin"], "start": "water", "flags": {"water": [], "ice": ["frozen"], "thin": ["frozen"]}, "color": 0, "spots": [{"tile": [11, 16], "name": "氷の標石（浮島側）"}, {"tile": [14, 10], "name": "氷の標石（広場側）"}], "text": {"water": "ここから氷魔法で湿原を凍らせると、深みも浅瀬も3ターンのあいだ氷の道になり、水際の石段へまっすぐ進める。", "ice": "氷が張っている。3ターン目にひびが入り、その次に解ける。", "thin": "氷にひびが入った。次のターンに解ける。上の者は近くの岸へ下りる。"}, "verb": {"water": "凍らせる", "ice": "1ターン進める", "thin": "1ターン進める"}, "done": {"ice": "湿原が凍った。深みの上も歩ける。", "thin": "氷にひびが入った。次のターンに解ける。", "water": "氷が解けた。深みはまた渡れない。"}, "short": {"water": "水面・深みは渡れない", "ice": "氷・まっすぐ渡れる", "thin": "ひび・次のターンに解ける"}, "seconds": 2.2},
+    {"id": "lamp", "name": "霧払いの結晶灯", "states": ["dark", "lit"], "start": "dark", "flags": {"dark": [], "lit": ["lamp_lit"]}, "color": 1, "spots": [{"tile": [3, 4], "name": "霧払いの結晶灯（西岸）"}, {"tile": [7, 4], "name": "霧払いの結晶灯（聖域側）"}], "text": {"dark": "結晶灯が消えていて、谷は霧の中。灯すと霧が晴れ、古代樹の根の隠し橋が現れて、聖域の横へ渡れる。", "lit": "結晶灯が灯り、根の橋が見えている。消すと霧が戻り、橋は渡れなくなる。"}, "verb": {"dark": "灯す", "lit": "消す"}, "done": {"lit": "霧が晴れて、根の橋が現れた。騎兵は渡れない。", "dark": "霧が戻った。根の橋は渡れない。"}, "short": {"dark": "消えている・谷は霧", "lit": "灯っている・根の橋"}, "seconds": 2.4}
+  ],
+  "actor": "elias",
+  "units": [
+    {"sprite": "elias", "side": "ally", "tile": [9, 13], "left": false, "move": 5, "reach": 1, "show": true, "hp": 0.9},
+    {"sprite": "knight_sylvarain", "side": "ally", "tile": [9, 16], "left": false, "move": 4, "reach": 1, "hp": 1.0},
+    {"sprite": "guard_sylvarain", "side": "ally", "tile": [12, 17], "left": false, "move": 4, "reach": 1, "hp": 0.75},
+    {"sprite": "guard_sylvarain", "side": "ally", "tile": [2, 9], "left": false, "move": 4, "reach": 1, "hp": 1.0, "patrol": [[2, 9], [2, 8], [2, 7], [2, 6], [2, 5], [2, 4], [2, 3], [2, 2], [1, 2], [1, 1]]},
+    {"sprite": "guard_sylvarain", "side": "ally", "tile": [5, 15], "left": false, "move": 4, "reach": 1, "hp": 0.6},
+    {"sprite": "enemy_soldier", "side": "foe", "tile": [13, 8], "left": true, "move": 4, "reach": 1, "show": true, "hp": 0.8},
+    {"sprite": "enemy_armor", "side": "foe", "tile": [8, 8], "left": true, "move": 3, "reach": 1, "hp": 1.0},
+    {"sprite": "enemy_soldier", "side": "foe", "tile": [20, 13], "left": true, "move": 4, "reach": 1, "hp": 0.7},
+    {"sprite": "enemy_boss", "side": "foe", "tile": [12, 3], "left": true, "move": 3, "reach": 1, "hp": 1.0},
+    {"sprite": "enemy_armor", "side": "foe", "tile": [18, 7], "left": true, "move": 3, "reach": 1, "hp": 0.5},
+    {"sprite": "enemy_soldier", "side": "foe", "tile": [15, 4], "left": true, "move": 4, "reach": 1, "hp": 1.0, "patrol": [[15, 4], [15, 3], [15, 2], [15, 1], [15, 0], [16, 0], [16, 1], [16, 2], [16, 3], [16, 4]]}
+  ]
+}
