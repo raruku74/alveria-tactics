@@ -75,8 +75,53 @@ func divert(id: String) -> bool:
 	return true
 
 
+func escort_preview() -> Dictionary:
+	return state.escort_preview()
+
+
+## Approach and signal are one action, with a single checkpoint.
+func set_escort_wait(id: String, escort_id: String, paused: bool, to: Vector2i = Grid.NONE) -> bool:
+	if not state.escorts.has(escort_id) or not state.units.has(id):
+		return false
+	var escort: Unit = state.units[escort_id]
+	if not state.deployed(escort) or state.escorts[escort_id].paused == paused:
+		return false
+	if to == Grid.NONE:
+		to = state.units[id].pos
+	if Grid.distance(to, escort.pos) != 1:
+		return false
+	var plan := preview(id, to)
+	if plan.is_empty():
+		return false
+	plan.kind = "escort_order"
+	plan.other = escort_id
+	plan.paused = paused
+	_execute(plan)
+	return true
+
+
+func _bridge_plan(id: String, bridge_id: String) -> Dictionary:
+	if not state.bridge_clear(bridge_id):
+		return {}
+	return preview(id, state.bridges[bridge_id].lever)
+
+
+func can_toggle_bridge(id: String, bridge_id: String) -> bool:
+	return not _bridge_plan(id, bridge_id).is_empty()
+
+
+func toggle_bridge(id: String, bridge_id: String) -> bool:
+	var plan := _bridge_plan(id, bridge_id)
+	if plan.is_empty():
+		return false
+	plan.kind = "bridge"
+	plan.bridge = bridge_id
+	_execute(plan)
+	return true
+
+
 func _execute(plan: Dictionary) -> void:
-	_record(plan.unit, plan.kind, plan.get("other", ""), plan.to)
+	_record(plan.unit, plan.kind, plan.get("other", plan.get("bridge", "")), plan.to)
 	Actions.resolve(state, plan)
 	state.check_capture()
 	if state.phase == "player":
@@ -89,8 +134,10 @@ func end_turn() -> bool:
 	if state.phase != "player" or state.result != "":
 		return false
 	_record("", "end")
-	AI.alert(state)
-	state.change_phase()
+	state.advance_escorts()
+	if state.result == "":
+		AI.alert(state)
+		state.change_phase()
 	changed.emit(state.events)
 	return true
 
@@ -154,7 +201,7 @@ func _transfer_cost(unit: Unit, to: Vector2i) -> int:
 
 
 func _partner(unit: Unit, to: Vector2i, ally: Unit) -> bool:
-	return ally != null and ally != unit and ally.team == "player" and ally.alive() \
+	return ally != null and ally != unit and ally.team == "player" and ally.alive() and not state.escorts.has(ally.id) \
 			and Grid.distance(to, ally.pos) == 1
 
 

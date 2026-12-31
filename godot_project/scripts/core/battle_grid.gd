@@ -85,13 +85,22 @@ func path(start: Vector2i, goal: Vector2i, movement: String, budget: int = 9999,
 	return result
 
 
+## Multi-source reverse Dijkstra. The cost of entering a tile belongs to the
+## forward step, including on the final step into a goal.
+func costs_to(goals: Array[Vector2i], movement: String) -> Dictionary:
+	return _search(NONE, movement, 2147483647, {}, NONE, goals).costs
+
+
 ## A* for a single destination, Dijkstra (h = 0) for a full movement flood.
 ## The minimum step cost is one. Dictionary insertion order resolves equal-cost routes.
 func _search(start: Vector2i, movement: String, budget: int, occupancy: Dictionary,
-		goal: Vector2i) -> Dictionary:
+		goal: Vector2i, reverse_goals: Array[Vector2i] = []) -> Dictionary:
 	var costs: Dictionary = {}
 	var parents: Dictionary = {}
 	var frontier: Dictionary = {}
+	for end: Vector2i in reverse_goals:
+		costs[end] = 0
+		frontier[end] = 0
 	if cells.has(start) and budget >= 0 and tile(start).passable.get(movement, false):
 		costs[start] = 0
 		frontier[start] = 0
@@ -109,7 +118,7 @@ func _search(start: Vector2i, movement: String, budget: int, occupancy: Dictiona
 			var dest: Vector2i = pos + delta
 			if occupancy.get(dest, false):
 				continue
-			var step: int = step_cost(pos, dest, movement)
+			var step := step_cost(pos, dest, movement) if reverse_goals.is_empty() else step_cost(dest, pos, movement)
 			var cost: int = costs[pos] + step
 			if step < 0 or cost > budget or cost >= costs.get(dest, 2147483647):
 				continue

@@ -162,6 +162,11 @@ static func resolve(s: State, plan: Dictionary) -> void:
 	s.events.append({"kind": "move", "unit": unit.id, "to": unit.pos})
 	s.collect(unit)
 	match plan.kind:
+		"bridge":
+			s.toggle_bridge(plan.bridge, unit.id)
+		"escort_order":
+			s.escorts[other.id].paused = plan.paused
+			s.events.append({"kind": "escort_order", "unit": unit.id, "target": other.id, "paused": plan.paused})
 		"divert":
 			s.schedule_water()
 		"item":

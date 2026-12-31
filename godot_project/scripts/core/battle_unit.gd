@@ -74,6 +74,9 @@ func _init(catalog: Data, placement: Dictionary, faction: String) -> void:
 	active = not ai in ["squad_linked", "range_triggered"]
 	for family: String in spec.get("ranks", {}):
 		proficiency[family] = float(data.rules.rank_thresholds[spec.ranks[family]])
+	if spawn.weapon_id == "":
+		equipped = -1
+		return
 	for item_id: String in [spawn.weapon_id] + spec.get("extra_items", []):
 		inventory.append(data.new_item(item_id))
 		if data.items.has(item_id):

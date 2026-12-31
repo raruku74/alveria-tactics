@@ -381,3 +381,37 @@ foreach ($suite in 'run_tests', 'run_campaign_tests', 'run_official_tests', 'run
   1. **マルチタイル建築化＆引き算の美術**：`1×1` の点在ミニチュア民家や高コントラスト畑・麦・石畳の細切れチェッカー配置を避け、街マップは `2×2` / `2×3` / L字の連結建築＋落ち着いた低コントラスト通路で動線を一目で読めるようにする（水路の縁も縁石・石段で地面へ馴染ませる）。
   2. **影の中＆建物裏のキャラ視認性**：強い日差しの影でもユニットだけ少し明るく浮かせる処理＋選択中以外の全ユニットにも建物裏シルエット透過を適用。
   3. **空中テキストピルの常時表示廃止**：`増援 あと1ターン` / `敵 T3` / `分水施設` / `下流倉庫` などの常時浮遊テキスト札は視界ノイズやキャラ顔被りの原因になるため廃止し、**床の発光紋章・四隅枠（ヤシの木等は被せない）＋3Dランドマーク（旗・天幕・水門）＋タップ時の左上情報表示** へ統一する。
+
+## MAP_V8 港湾市街地の荷馬車護送（2026-12-31 / 論理盤面・BattleCore）
+
+- `BattleCore.new("res://data/units_map_v8.json")` で開始。24×15、R4と同じ地上10人、非操作の荷馬車2台、敵11人、増援なし。早朝の港町の街区、幅2マスの市場通りと跳ね橋、北の迂回路、指定桟橋、床紋章・立体目印・タップ詳細の指針は `data/maps/map_v8.json` の `design_notes` に収録。
+- 章データは `objectives.victory.type="escort"`、`turns`、`goals[]`、`escorts[]`（武器IDは空、移動種別はクラス、移動量は能力値）、独立した `bridges[]`（id / lever / cells / deck、初期は上げた状態）。1台破壊または主人公撃破で即敗北。12ターン目の自軍終了時まで到着可能で、未達なら同ターン敵軍終了時に敗北。
+
+### Claude Code 向け表示・操作API
+
+- `battle.escort_preview()` は自軍行動後や `changed` 通知時に再取得。車ID順ではなく残り移動コストの小さい順（同値はID順）の辞書。各車の `route` は現在地からゴールまで、`path` は今回の自軍終了時に実際に通る区間（共に現在地を含む）。`to` は次の停止マス、`blocked_by` は妨害者IDか空、`paused` / `arrived` は待機・到着。後続は先頭の移動後の空きを利用。等コストの空き経路を優先し、塞がれば手前で停止、毎回再計算する。
+- `battle.set_escort_wait(id, escort_id, paused, to = Grid.NONE)` で味方が車に上下左右隣接して待機（true）／進行（false）を指示。`to` 省略時は現在地。移動込み1行動。`battle.can_toggle_bridge(id, "canal")` で確認し `battle.toggle_bridge(id, "canal")` でレバーへの移動と操作を1行動で実行。橋上に誰かいると拒否。
+- `state.bridges.canal` の `lever / cells / down`（trueで通行可）、`state.grid.tile(pos)`、`state.escort_goals`、`state.turn_limit`、`state.escorts[車ID]`、`state.units[車ID].pos / hp` を参照。車IDは `wagon1` / `wagon2`。未到着車は味方として被弾・回復可能で操作人数から除外。到着車はHPと座標を保持して盤外へ移るため描画には `state.deployed(unit)` を使う。
+- `end_turn()` で敵行動前に車を移動し全車到着で即勝利。イベントは `bridge`（bridge, down）、`escort_order`（target, paused）、`escort`（unit, path, to, arrived, blocked_by）、`timeout`（turn）。既存の `rewind(index)` と `BattleSuspend.save/resume` を使用。橋・車の状態から経路を再構成する。
+
+### 検証と再実行
+
+Windows / Godot 4.8 stable headless、固定seed 81028。全7本が終了コード0、失敗・エラー・警告0。既存4本は順に1,989 / 1,648 / 1,118 / 244チェック（計94ケース・4,999チェック）、K7両ルート・R4も合格。V8は927チェック。
+
+| V8実戦 | 結果 | 生存味方 / 残敵 | 荷馬車残HP |
+|---|---|---|---|
+| 跳ね橋 | 7T勝利 | 9 / 1 | 45・45 |
+| 北迂回 | 10T勝利 | 10 / 2 | 45・45 |
+| 味方が初手で遮断し退避 | 7T勝利 | 10 / 1 | 45・45 |
+
+全勝利で隊長生存。無護衛で1台破壊（7T）、主人公撃破（3T）、両車待機で時間切れ（12T）。合流・先頭逆転・最終ターン同一ゴール到着は局所配置でも確認。被弾した2台の待機・橋・経路・履歴・乱数を隔離スロットから再開し、3回の時戻しと再演を照合。3D化・実機表示・人による難度評価・別シードは未確認。
+
+リポジトリ直下のPowerShellで実行する。Godotがテスト用 `user://` に書き込める環境を使う。
+
+```powershell
+$godot = 'D:\tools\godot-4.8\Godot_v4.8-stable_win64_console.exe'
+foreach ($suite in 'run_tests','run_campaign_tests','run_official_tests','run_trade_tests','test_map_k7','test_map_r4','test_map_v8') {
+    & $godot --headless --path godot_project --script "res://tests/$suite.gd"
+    if ($LASTEXITCODE -ne 0) { throw $suite }
+}
+```

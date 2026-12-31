@@ -92,7 +92,7 @@ func validate() -> String:
 			return "Missing map field: " + field
 	var goals: Dictionary = map.objectives
 	var victory: Dictionary = goals.get("victory", {})
-	if victory.get("type") not in ["defeat_boss", "defend"] or \
+	if victory.get("type") not in ["defeat_boss", "defend", "escort"] or \
 			goals.get("defeat", {}).get("type") != "protagonist_fallen" or goals.get("rewind_uses", -1) != 3:
 		return "Unsupported objectives or invalid rewind budget"
 	var rows: Array = map.grid_rows
@@ -136,13 +136,28 @@ func validate() -> String:
 					or not map.tile_legend[rows[pos.y][pos.x]].passable.infantry:
 				return "Invalid defense point"
 			bases[point.id] = pos
-	var flow_error := _validate_water(bases.values())
+	var reserved := bases.values()
+	var flow_error := _validate_water(reserved)
 	if flow_error != "":
 		return flow_error
+	var bridge_error := _validate_bridges(reserved)
+	if bridge_error != "":
+		return bridge_error
 	var taken: Dictionary = {}
 	var arrivals: Dictionary = {}
 	var ids: Dictionary = {}
 	var rosters := {"player_spawns": map.player_spawns, "enemies": map.enemies}
+	if victory.type == "escort":
+		if not _positive_turn(victory.get("turns")) or not victory.get("goals") is Array \
+				or victory.goals.is_empty() or not map.get("escorts") is Array or map.escorts.is_empty():
+			return "Missing escort duration, destination or units"
+		for point: Variant in victory.goals:
+			if not point is Dictionary or not _valid_cell(point) or position_of(point) in reserved:
+				return "Invalid escort goal"
+			reserved.append(position_of(point))
+		rosters.escorts = map.escorts
+	elif map.has("escorts"):
+		return "Missing escort objective"
 	if not map.get("reinforcements", {}) is Dictionary:
 		return "Invalid reinforcement configuration"
 	var waves: Dictionary = map.get("reinforcements", {})
@@ -178,7 +193,17 @@ func validate() -> String:
 			var job: Dictionary = jobs[spawn.class_id]
 			if not map.tile_legend[rows[pos.y][pos.x]].passable.get(job.movement, false):
 				return "Impassable spawn: " + id
-			var reason: String = _validate_unit(spawn, chapter.units[id], job, side != "player_spawns")
+			if side == "escorts":
+				var spec: Dictionary = chapter.units[id]
+				if spawn.weapon_id != "" or not _positive_turn(spec.get("stats", {}).get("mov")) \
+						or not spec.get("extra_items", []).is_empty():
+					return "Invalid unarmed escort: " + id
+				for point: Dictionary in victory.goals:
+					var goal := position_of(point)
+					if pos == goal or not map.tile_legend[rows[goal.y][goal.x]].passable.get(job.movement, false):
+						return "Invalid destination for escort: " + id
+			var reason: String = _validate_unit(spawn, chapter.units[id], job,
+					side in ["enemies", "reinforcements"], side == "escorts")
 			if not reason.is_empty():
 				return id + " / " + reason
 	for chest: Dictionary in map.chests:
@@ -233,11 +258,40 @@ func _validate_water(reserved: Array) -> String:
 	return ""
 
 
+func _validate_bridges(reserved: Array) -> String:
+	if not map.get("bridges", []) is Array:
+		return "Invalid bridges"
+	var ids: Array[String] = []
+	for bridge: Variant in map.get("bridges", []):
+		if not bridge is Dictionary or not bridge.get("id") is String or bridge.id == "" or bridge.id in ids \
+				or not bridge.get("cells") is Array or bridge.cells.is_empty() \
+				or not bridge.get("lever") is Dictionary or not _valid_cell(bridge.lever):
+			return "Invalid bridge"
+		ids.append(bridge.id)
+		var lever := position_of(bridge.lever)
+		var deck: Dictionary = map.tile_legend.get(bridge.get("deck", ""), {})
+		if lever in reserved or not map.tile_legend[map.grid_rows[lever.y][lever.x]].passable.get("infantry", false) \
+				or not deck.has_all(["terrain", "elevation", "avoid_bonus", "def_bonus"]) \
+				or not deck.get("passable", {}).get("infantry", false) or deck.get("move_cost", 0) < 1 \
+				or deck.has("destructible_hp") or deck.has("chest_id"):
+			return "Invalid lever or deck"
+		reserved.append(lever)
+		for cell: Variant in bridge.cells:
+			if not cell is Dictionary or not _valid_cell(cell) or position_of(cell) in reserved:
+				return "Invalid bridge cell"
+			var pos := position_of(cell)
+			var base: Dictionary = map.tile_legend[map.grid_rows[pos.y][pos.x]]
+			if base.passable.get("infantry", false) or base.has("destructible_hp") or base.has("chest_id"):
+				return "Invalid raised bridge terrain"
+			reserved.append(pos)
+	return ""
+
+
 func _inside(pos: Vector2i) -> bool:
 	return pos.x >= 0 and pos.y >= 0 and pos.x < map.dimensions.width and pos.y < map.dimensions.height
 
 
-func _validate_unit(spawn: Dictionary, spec: Dictionary, job: Dictionary, enemy: bool) -> String:
+func _validate_unit(spawn: Dictionary, spec: Dictionary, job: Dictionary, enemy: bool, escort: bool = false) -> String:
 	for stat: String in STATS:
 		if spec.get("stats", {}).get(stat, -1) < 0 or (stat == "hp" and spec.stats.hp == 0):
 			return "Invalid stat: " + stat
@@ -247,7 +301,7 @@ func _validate_unit(spawn: Dictionary, spec: Dictionary, job: Dictionary, enemy:
 		return "Missing squad link"
 	if spawn.has("shields") and (spawn.shields < 3 or spawn.shields > 5 or spawn.get("shield_weaknesses", []).is_empty()):
 		return "Invalid shield configuration"
-	var loadout: Array = [spawn.weapon_id] + spec.get("extra_items", [])
+	var loadout: Array = [] if escort else [spawn.weapon_id] + spec.get("extra_items", [])
 	if loadout.size() > rules.max_items or spec.get("arts", []).size() > rules.max_arts:
 		return "Slot limit exceeded"
 	if spec.has("accessory") and not accessories.has(spec.accessory):
@@ -256,7 +310,7 @@ func _validate_unit(spawn: Dictionary, spec: Dictionary, job: Dictionary, enemy:
 	for family: String in ranks:
 		if not rules.rank_thresholds.has(ranks[family]):
 			return "Invalid proficiency: " + family
-	if not weapons.has(spawn.weapon_id):
+	if not escort and not weapons.has(spawn.weapon_id):
 		return "Expected starting weapon"
 	for id: String in loadout:
 		if items.has(id):

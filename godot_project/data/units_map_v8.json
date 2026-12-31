@@ -1,0 +1,402 @@
+{
+  "map": "res://data/maps/map_v8.json",
+  "version": 1,
+  "seed": 81028,
+  "rewards": {},
+  "squads": {},
+  "units": {
+    "wshield": {
+      "stats": {
+        "hp": 43,
+        "str": 16,
+        "mag": 0,
+        "skl": 15,
+        "spd": 11,
+        "lck": 8,
+        "def": 16,
+        "res": 7,
+        "mov": 4
+      },
+      "skills": [
+        "armor_knight_class"
+      ],
+      "arts": [
+        "smash"
+      ],
+      "extra_items": [
+        "steel_axe",
+        "concoction"
+      ]
+    },
+    "wbow": {
+      "stats": {
+        "hp": 32,
+        "str": 15,
+        "mag": 0,
+        "skl": 18,
+        "spd": 16,
+        "lck": 9,
+        "def": 9,
+        "res": 7,
+        "mov": 5
+      },
+      "skills": [
+        "archer_class"
+      ],
+      "arts": [
+        "aim"
+      ],
+      "extra_items": [
+        "vulnerary"
+      ]
+    },
+    "wheal": {
+      "stats": {
+        "hp": 30,
+        "str": 3,
+        "mag": 14,
+        "skl": 13,
+        "spd": 13,
+        "lck": 11,
+        "def": 6,
+        "res": 14,
+        "mov": 5
+      },
+      "skills": [
+        "cleric_class"
+      ],
+      "extra_items": [
+        "vulnerary"
+      ]
+    },
+    "wmage": {
+      "stats": {
+        "hp": 31,
+        "str": 4,
+        "mag": 15,
+        "skl": 16,
+        "spd": 15,
+        "lck": 10,
+        "def": 7,
+        "res": 13,
+        "mov": 5
+      },
+      "skills": [
+        "mage_class"
+      ],
+      "extra_items": [
+        "wind_tome",
+        "vulnerary"
+      ]
+    },
+    "eshield": {
+      "stats": {
+        "hp": 43,
+        "str": 16,
+        "mag": 0,
+        "skl": 15,
+        "spd": 11,
+        "lck": 8,
+        "def": 16,
+        "res": 7,
+        "mov": 4
+      },
+      "skills": [
+        "armor_knight_class"
+      ],
+      "arts": [
+        "thrust"
+      ],
+      "extra_items": [
+        "steel_lance",
+        "concoction"
+      ]
+    },
+    "ebow": {
+      "stats": {
+        "hp": 32,
+        "str": 15,
+        "mag": 0,
+        "skl": 18,
+        "spd": 16,
+        "lck": 9,
+        "def": 9,
+        "res": 7,
+        "mov": 5
+      },
+      "skills": [
+        "archer_class"
+      ],
+      "arts": [
+        "aim"
+      ],
+      "extra_items": [
+        "vulnerary"
+      ]
+    },
+    "eheal": {
+      "stats": {
+        "hp": 30,
+        "str": 3,
+        "mag": 14,
+        "skl": 13,
+        "spd": 13,
+        "lck": 11,
+        "def": 6,
+        "res": 14,
+        "mov": 5
+      },
+      "skills": [
+        "cleric_class"
+      ],
+      "extra_items": [
+        "vulnerary"
+      ]
+    },
+    "emage": {
+      "stats": {
+        "hp": 31,
+        "str": 4,
+        "mag": 15,
+        "skl": 16,
+        "spd": 15,
+        "lck": 10,
+        "def": 7,
+        "res": 13,
+        "mov": 5
+      },
+      "skills": [
+        "mage_class"
+      ],
+      "extra_items": [
+        "wind_tome",
+        "vulnerary"
+      ]
+    },
+    "hero": {
+      "stats": {
+        "hp": 39,
+        "str": 15,
+        "mag": 2,
+        "skl": 18,
+        "spd": 18,
+        "lck": 13,
+        "def": 12,
+        "res": 10,
+        "mov": 5
+      },
+      "skills": [
+        "lord_class"
+      ],
+      "arts": [
+        "heavy_slash"
+      ],
+      "extra_items": [
+        "concoction"
+      ]
+    },
+    "rider": {
+      "stats": {
+        "hp": 40,
+        "str": 16,
+        "mag": 0,
+        "skl": 16,
+        "spd": 16,
+        "lck": 9,
+        "def": 13,
+        "res": 7,
+        "mov": 7
+      },
+      "skills": [
+        "vigilance"
+      ],
+      "arts": [
+        "thrust"
+      ],
+      "extra_items": [
+        "steel_lance",
+        "concoction"
+      ]
+    },
+    "wagon2": {
+      "stats": {
+        "hp": 45,
+        "str": 0,
+        "mag": 0,
+        "skl": 0,
+        "spd": 9,
+        "lck": 10,
+        "def": 12,
+        "res": 6,
+        "mov": 3
+      }
+    },
+    "wagon1": {
+      "stats": {
+        "hp": 45,
+        "str": 0,
+        "mag": 0,
+        "skl": 0,
+        "spd": 9,
+        "lck": 10,
+        "def": 12,
+        "res": 6,
+        "mov": 3
+      }
+    },
+    "lookout": {
+      "stats": {
+        "hp": 29,
+        "str": 13,
+        "mag": 0,
+        "skl": 16,
+        "spd": 17,
+        "lck": 8,
+        "def": 7,
+        "res": 6,
+        "mov": 6
+      },
+      "leash": 2
+    },
+    "patrol": {
+      "stats": {
+        "hp": 32,
+        "str": 14,
+        "mag": 0,
+        "skl": 13,
+        "spd": 13,
+        "lck": 5,
+        "def": 8,
+        "res": 4,
+        "mov": 4
+      },
+      "leash": 2
+    },
+    "quay": {
+      "stats": {
+        "hp": 29,
+        "str": 14,
+        "mag": 0,
+        "skl": 16,
+        "spd": 14,
+        "lck": 6,
+        "def": 7,
+        "res": 5,
+        "mov": 4
+      },
+      "leash": 2
+    },
+    "west_bow": {
+      "stats": {
+        "hp": 29,
+        "str": 14,
+        "mag": 0,
+        "skl": 16,
+        "spd": 14,
+        "lck": 6,
+        "def": 7,
+        "res": 5,
+        "mov": 4
+      },
+      "leash": 2
+    },
+    "runner": {
+      "stats": {
+        "hp": 29,
+        "str": 13,
+        "mag": 0,
+        "skl": 16,
+        "spd": 17,
+        "lck": 8,
+        "def": 7,
+        "res": 6,
+        "mov": 6
+      },
+      "leash": 5
+    },
+    "east_bow": {
+      "stats": {
+        "hp": 29,
+        "str": 14,
+        "mag": 0,
+        "skl": 16,
+        "spd": 14,
+        "lck": 6,
+        "def": 7,
+        "res": 5,
+        "mov": 4
+      },
+      "leash": 2
+    },
+    "crossing": {
+      "stats": {
+        "hp": 32,
+        "str": 14,
+        "mag": 0,
+        "skl": 13,
+        "spd": 13,
+        "lck": 5,
+        "def": 8,
+        "res": 4,
+        "mov": 4
+      },
+      "leash": 2
+    },
+    "flank": {
+      "stats": {
+        "hp": 29,
+        "str": 13,
+        "mag": 0,
+        "skl": 16,
+        "spd": 17,
+        "lck": 8,
+        "def": 7,
+        "res": 6,
+        "mov": 6
+      },
+      "leash": 4
+    },
+    "captain": {
+      "stats": {
+        "hp": 48,
+        "str": 17,
+        "mag": 0,
+        "skl": 18,
+        "spd": 15,
+        "lck": 5,
+        "def": 13,
+        "res": 8,
+        "mov": 4
+      },
+      "leash": 3
+    },
+    "pier": {
+      "stats": {
+        "hp": 29,
+        "str": 13,
+        "mag": 0,
+        "skl": 16,
+        "spd": 17,
+        "lck": 8,
+        "def": 7,
+        "res": 6,
+        "mov": 6
+      },
+      "leash": 3
+    },
+    "rear_bow": {
+      "stats": {
+        "hp": 29,
+        "str": 14,
+        "mag": 0,
+        "skl": 16,
+        "spd": 14,
+        "lck": 6,
+        "def": 7,
+        "res": 5,
+        "mov": 4
+      },
+      "leash": 2
+    }
+  }
+}

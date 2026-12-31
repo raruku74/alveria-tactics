@@ -4,6 +4,7 @@ extends RefCounted
 const Data := preload("res://scripts/core/battle_data.gd")
 const Grid := preload("res://scripts/core/battle_grid.gd")
 const Unit := preload("res://scripts/core/battle_unit.gd")
+const ESCORT_STEPS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN]
 
 var data: Data
 var grid: Grid
@@ -22,6 +23,10 @@ var hold_turns: int = 0
 var diverted: bool = false
 var warnings: Array = []
 var reserves: Dictionary = {}
+var bridges: Dictionary = {}
+var escorts: Dictionary = {}
+var escort_goals: Array[Vector2i] = []
+var turn_limit: int = 0
 
 
 func _init(catalog: Data) -> void:
@@ -39,6 +44,19 @@ func _init(catalog: Data) -> void:
 		units[spawn.unit_id] = Unit.new(data, spawn, "player")
 	for spawn: Dictionary in data.map.enemies:
 		units[spawn.unit_id] = Unit.new(data, spawn, "enemy")
+	for bridge: Dictionary in data.map.get("bridges", []):
+		var cells: Array[Vector2i] = []
+		for cell: Dictionary in bridge.cells:
+			cells.append(Data.position_of(cell))
+		bridges[bridge.id] = {"lever": Data.position_of(bridge.lever), "cells": cells,
+				"deck": bridge.deck, "down": false}
+	if victory.type == "escort":
+		turn_limit = int(victory.turns)
+		for goal: Dictionary in victory.goals:
+			escort_goals.append(Data.position_of(goal))
+		for spawn: Dictionary in data.map.escorts:
+			units[spawn.unit_id] = Unit.new(data, spawn, "player")
+			escorts[spawn.unit_id] = {"paused": false, "arrived": false}
 	var waves: Dictionary = data.map.get("reinforcements", {})
 	if waves.get("enabled", false):
 		for spawn: Dictionary in waves.entries:
@@ -58,6 +76,12 @@ func snapshot() -> Dictionary:
 	if hold_turns > 0 or not reserves.is_empty() or data.map.has("diversion"):
 		saved.field = {"captured": captured, "diverted": diverted, "warnings": warnings.duplicate(true),
 				"water": grid.water_tiles.duplicate()}
+	if not escorts.is_empty():
+		saved.escorts = escorts.duplicate(true)
+	if not bridges.is_empty():
+		saved.bridges = {}
+		for id: String in bridges:
+			saved.bridges[id] = bridges[id].down
 	return saved
 
 
@@ -66,6 +90,10 @@ func restore(saved: Dictionary) -> void:
 	phase = saved.phase
 	result = saved.result
 	rng.state = saved.rng
+	if saved.has("escorts"):
+		escorts = saved.escorts.duplicate(true)
+	for id: String in bridges:
+		_apply_bridge(id, saved.bridges[id])
 	if saved.has("field"):
 		captured = saved.field.captured
 		diverted = saved.field.diverted
@@ -85,9 +113,15 @@ func restore(saved: Dictionary) -> void:
 	events = saved.events.duplicate(true)
 
 
+## Delivered actors keep their final position and HP for the result and replay,
+## but vacate the board immediately, even for a single shared destination.
+func deployed(unit: Unit) -> bool:
+	return unit.alive() and (not escorts.has(unit.id) or not escorts[unit.id].arrived)
+
+
 func unit_at(pos: Vector2i) -> Unit:
 	for unit: Unit in units.values():
-		if unit.alive() and unit.pos == pos:
+		if unit.pos == pos and deployed(unit):
 			return unit
 	return null
 
@@ -95,13 +129,13 @@ func unit_at(pos: Vector2i) -> Unit:
 func living(team: String) -> Array[Unit]:
 	var result_units: Array[Unit] = []
 	for unit: Unit in units.values():
-		if unit.team == team and unit.alive():
+		if unit.team == team and deployed(unit):
 			result_units.append(unit)
 	return result_units
 
 
 func ready(unit: Unit) -> bool:
-	return result == "" and unit != null and unit.team == phase and unit.alive() \
+	return result == "" and unit != null and unit.team == phase and unit.alive() and not escorts.has(unit.id) \
 			and not unit.acted and not unit.statuses.has("sleep") and turn > unit.spawn_turn
 
 
@@ -115,7 +149,7 @@ func remaining() -> int:
 
 func adjacent_ally(unit: Unit, pos: Vector2i) -> bool:
 	for ally: Unit in units.values():
-		if ally != unit and ally.team == unit.team and ally.alive() and Grid.distance(pos, ally.pos) == 1:
+		if ally != unit and ally.team == unit.team and deployed(ally) and Grid.distance(pos, ally.pos) == 1:
 			return true
 	return false
 
@@ -123,7 +157,7 @@ func adjacent_ally(unit: Unit, pos: Vector2i) -> bool:
 func occupancy(mover: Unit) -> Dictionary:
 	var occupied: Dictionary = {}
 	for other: Unit in units.values():
-		if other != mover and other.alive():
+		if other != mover and deployed(other):
 			occupied[other.pos] = other.team != mover.team
 	return occupied
 
@@ -134,7 +168,7 @@ func movement_budget(unit: Unit) -> int:
 
 
 func destinations(unit: Unit) -> Dictionary:
-	if not unit.alive() or unit.statuses.has("sleep"):
+	if not unit.alive() or unit.statuses.has("sleep") or escorts.has(unit.id):
 		return {}
 	var leash: int = int(unit.spec.get("leash", 0 if unit.ai == "guard" else -1))
 	if unit.move_locked or leash == 0:
@@ -165,7 +199,7 @@ func canto(unit: Unit, from: Vector2i, spent: int) -> Dictionary:
 
 func convoy_access(unit: Unit, to: Vector2i = Grid.NONE) -> bool:
 	var hero: Unit = units[hero_id]
-	return unit.team == "player" and unit.alive() and hero.alive() and \
+	return unit.team == "player" and unit.alive() and not escorts.has(unit.id) and hero.alive() and \
 			(unit == hero or Grid.distance(unit.pos if to == Grid.NONE else to, hero.pos) <= 1)
 
 
@@ -198,11 +232,120 @@ func fallen(unit: Unit) -> void:
 		if unit.accessory_id != "":
 			convoy.append({"id": unit.accessory_id, "accessory": true})
 			unit.accessory_id = ""
-	if unit.id == hero_id or unit.spec.get("vip", false):
+	if unit.id == hero_id or escorts.has(unit.id) or unit.spec.get("vip", false):
 		result = "defeat"
 	elif unit.id == boss_id:
 		result = "victory"
 	events.append({"kind": unit.lost, "unit": unit.id})
+
+
+func bridge_clear(id: String) -> bool:
+	if not bridges.has(id):
+		return false
+	for pos: Vector2i in bridges[id].cells:
+		if unit_at(pos) != null:
+			return false
+	return true
+
+
+func toggle_bridge(id: String, operator_id: String) -> void:
+	if bridge_clear(id):
+		_apply_bridge(id, not bridges[id].down)
+		events.append({"kind": "bridge", "unit": operator_id, "bridge": id, "down": bridges[id].down})
+
+
+func _apply_bridge(id: String, down: bool) -> void:
+	var bridge: Dictionary = bridges[id]
+	bridge.down = down
+	for pos: Vector2i in bridge.cells:
+		var symbol: String = bridge.deck if down else data.map.grid_rows[pos.y][pos.x]
+		grid.cells[pos] = grid.legend[symbol]
+
+
+## A strict cost descent prevents cycles. Prefer free equal-cost steps, but
+## never divert onto a longer route because a temporary blocker is present.
+func _escort_route(unit: Unit, costs: Dictionary, occupied: Dictionary) -> Array[Vector2i]:
+	var pos := unit.pos
+	var route: Array[Vector2i] = [pos]
+	while costs.get(pos, 0) > 0:
+		var next := Grid.NONE
+		for delta: Vector2i in ESCORT_STEPS:
+			var dest := pos + delta
+			if not costs.has(dest):
+				continue
+			var step := grid.step_cost(pos, dest, unit.job.movement)
+			if step <= 0 or costs[dest] + step != costs[pos]:
+				continue
+			next = dest
+			if not occupied.has(dest):
+				break
+		if next == Grid.NONE:
+			break
+		pos = next
+		route.append(pos)
+	return route
+
+
+func escort_preview() -> Dictionary:
+	var plans: Dictionary = {}
+	if escorts.is_empty():
+		return plans
+	var occupied: Dictionary = {}
+	for actor: Unit in units.values():
+		if deployed(actor):
+			occupied[actor.pos] = actor.id
+	var fields: Dictionary = {}
+	var order := escorts.keys()
+	var distances: Dictionary = {}
+	for id: String in order:
+		var unit := units[id]
+		var movement: String = unit.job.movement
+		if not fields.has(movement):
+			fields[movement] = grid.costs_to(escort_goals, movement)
+		distances[id] = fields[movement].get(unit.pos, 2147483647)
+	order.sort_custom(func(a: String, b: String) -> bool:
+		return a < b if distances[a] == distances[b] else distances[a] < distances[b])
+	for id: String in order:
+		var unit := units[id]
+		var status: Dictionary = escorts[id]
+		var route := _escort_route(unit, fields[unit.job.movement], occupied)
+		var path: Array[Vector2i] = [unit.pos]
+		var plan := {"unit": id, "route": route, "path": path, "to": unit.pos,
+				"paused": status.paused, "arrived": status.arrived, "blocked_by": ""}
+		plans[id] = plan
+		if not deployed(unit) or status.paused or phase != "player" or result != "":
+			continue
+		var budget := movement_budget(unit)
+		occupied.erase(unit.pos)
+		for i: int in range(1, route.size()):
+			budget -= grid.step_cost(route[i - 1], route[i], unit.job.movement)
+			if budget < 0:
+				break
+			if occupied.has(route[i]):
+				plan.blocked_by = occupied[route[i]]
+				break
+			path.append(route[i])
+			plan.to = route[i]
+		if plan.to not in escort_goals:
+			occupied[plan.to] = id
+	return plans
+
+
+func advance_escorts() -> void:
+	if escorts.is_empty():
+		return
+	var complete := true
+	for plan: Dictionary in escort_preview().values():
+		if plan.arrived:
+			continue
+		var unit := units[plan.unit]
+		unit.pos = plan.to
+		escorts[unit.id].arrived = unit.pos in escort_goals
+		complete = complete and escorts[unit.id].arrived
+		events.append({"kind": "escort", "unit": unit.id, "path": plan.path, "to": unit.pos,
+				"arrived": escorts[unit.id].arrived, "blocked_by": plan.blocked_by})
+	if complete:
+		result = "victory"
 
 
 func check_capture() -> void:
@@ -274,6 +417,10 @@ func _update_field() -> void:
 
 func change_phase() -> void:
 	if result != "":
+		return
+	if phase == "enemy" and turn_limit > 0 and turn >= turn_limit:
+		result = "defeat"
+		events.append({"kind": "timeout", "turn": turn})
 		return
 	if phase == "enemy" and hold_turns == turn:
 		result = "victory"
