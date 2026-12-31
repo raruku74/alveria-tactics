@@ -18,6 +18,7 @@ const STATS: Array = [["hp", "HP", 60.0], ["str", "力", 40.0], ["mag", "魔力"
 const PATTERNS: Dictionary = {"front_3_tiles": "前方3マス"}
 const HEAD: float = 132.0
 const LINE: float = 40.0
+const AFTER: Array = ["poison_strike", "seal_def", "lunge"]      ## what happens when the blows are over
 
 var ui: Control                          ## screens/battle.gd
 var unit: Unit
@@ -26,6 +27,7 @@ var next: Tap
 var close_key: Tap
 var roll: Roll = Roll.new()
 var _bust: Bust = Bust.new()
+var _ribbon: Control = Control.new()     ## over the picture: the squad, and who works against the bridge
 var _things: Array = []                  ## the right column: [{kind, h, ...}]
 var _outside: bool = false
 
@@ -36,6 +38,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_bust.set_foot(0.97)
 	add_child(_bust)
+	_ribbon.name = "Ribbon"
+	_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ribbon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ribbon.draw.connect(_paint_ribbon)
+	add_child(_ribbon)
 	roll.name = "Belongings"
 	roll.painter = _paint_things
 	add_child(roll)
@@ -199,9 +206,10 @@ func _art(id: String) -> Dictionary:
 
 func _skills() -> Array:
 	var out: Array = []
-	for id: String in unit.skills:
-		var s: Dictionary = unit.data.skills[id]
-		out.append({"kind": "skill", "h": 90.0, "name": s.name, "tag": "能力", "icon": "star", "more": Link.skill_words(s)})
+	for s: Dictionary in unit.skill_details():
+		var after: bool = (s["bonus"] as Dictionary).is_empty()
+		var lines: PackedStringArray = Ink.fold(Ink.bold, str(s.get("description", "")), 28, roll.size.x - 150.0) if after else PackedStringArray([Link.skill_words(s)])
+		out.append({"kind": "skill", "h": 52.0 + 38.0 * float(lines.size()), "name": s["name"], "tag": "戦闘後" if after else "能力", "icon": {"poison_strike": "flask", "seal_def": "broken", "lunge": "swap"}.get(str(s.get("id", "")), "star"), "more": lines[0], "lines": lines})
 	if not own() and unit.break_immune():
 		out.append({"kind": "skill", "h": 90.0, "name": "重装の壁", "tag": "兵種", "icon": "helm", "more": "ブレイク無効"})
 	return out
@@ -254,6 +262,7 @@ func _seat() -> void:
 	roll.position = columns()[2].position
 	roll.size = columns()[2].size
 	_gather()
+	_ribbon.queue_redraw()
 	queue_redraw()
 
 
@@ -267,13 +276,32 @@ func _draw() -> void:
 	Ink.plate(self, b, 1.0, 22.0, Ink.NAVY2, Ink.NIGHT, Ink.GOLD, 0.98)
 	Ink.say(self, Ink.serif, Rect2(b.position.x + 30.0, b.position.y + 10.0, 326.0, 114.0), "ユニット詳細", 46, Ink.GOLD_HI, 0.0, 6)
 	var side: Array = ui.scene.game.state.living(unit.team)
-	Ink.say(self, Ink.bold, Rect2(prev.position.x - 190.0, b.position.y + 10.0, 174.0, 114.0), "%s %d / %d" % ["自軍" if own() else "敵軍", side.find(unit) + 1, side.size()], 30, Ink.ALLY if own() else Ink.FOE, 1.0)
+	Ink.say(self, Ink.bold, Rect2(prev.position.x - 216.0, b.position.y + 10.0, 200.0, 114.0), "%s %d / %d" % ["自軍" if own() else "敵軍", side.find(unit) + 1, side.size()], 30, Ink.ALLY if own() else Ink.FOE, 1.0)
 	Ink.rule(self, Vector2(b.position.x + 20.0, b.position.y + HEAD - 5.0), b.size.x - 40.0, Color(Ink.GOLD, 0.5), false)
 	var c: Array[Rect2] = columns()
 	_identity(c[0])
 	draw_rect(Rect2(c[1].position.x - 15.0, c[1].position.y + 6.0, 1.5, c[1].size.y - 12.0), Color(Ink.GOLD, 0.35))
 	draw_rect(Rect2(c[2].position.x - 15.0, c[2].position.y + 6.0, 1.5, c[2].size.y - 12.0), Color(Ink.GOLD, 0.35))
 	_strengths(c[1])
+
+
+func saboteur() -> bool:
+	return unit != null and bool(unit.spawn.get("saboteur", false))
+
+
+func _paint_ribbon() -> void:
+	if unit == null:
+		return
+	var p: Rect2 = _photo().grow(-8.0)
+	var squad: String = ui.squad_name(unit)
+	if squad != "":
+		var r: Rect2 = Rect2(p.position.x, p.end.y - 46.0, p.size.x, 46.0)
+		Ink.band(_ribbon, r, [[0.0, Color(Ink.NIGHT, 0.92)], [0.7, Color(Ink.NIGHT, 0.86)], [1.0, Color(Ink.NIGHT, 0.55)]])
+		Ink.band(_ribbon, Rect2(r.position.x, r.position.y - 2.0, r.size.x, 2.0), [[0.0, Ink.GOLD], [1.0, Color(Ink.GOLD, 0.2)]])
+		var w: float = Ink.say(_ribbon, Ink.bold, Rect2(r.position.x + 12.0, r.position.y, 70.0, 46.0), "小隊", 28, Ink.GOLD)
+		Ink.say(_ribbon, Ink.bold, Rect2(r.position.x + 24.0 + w, r.position.y, r.size.x - w - 34.0, 46.0), squad, 30, Ink.PALE)
+	if saboteur():
+		Ink.badge(_ribbon, p.position + Vector2(6.0, 6.0), "橋工作兵", "lever", Color("8d5a12"), Ink.WARN)
 
 
 ## Who, how alive, on what ground, and what a commander has up the sleeve.
@@ -288,7 +316,7 @@ func _identity(r: Rect2) -> void:
 	var x: float = r.position.x
 	var y: float = p.end.y + 6.0
 	var w: float = r.size.x
-	var boss: bool = unit.id == ui.scene.game.state.boss_id
+	var boss: bool = unit.id == ui.scene.game.state.boss_id or unit.spawn.get("is_boss", false)
 	if boss:
 		Ink.icon(self, "crown", Rect2(x, y + 8.0, 42.0, 42.0), Ink.GOLD_HI)
 	Ink.say(self, Ink.serif, Rect2(x + (52.0 if boss else 0.0), y, w - 120.0 - (52.0 if boss else 0.0), 58.0), unit.title, 44, Ink.PALE, 0.0, 6)
@@ -323,6 +351,9 @@ func _identity(r: Rect2) -> void:
 		var lines: PackedStringArray = Ink.fold(Ink.bold, _condition(), Ink.FINE, w - 100.0)
 		for i: int in range(lines.size()):
 			y = _fact(x, y, w, "状態" if i == 0 else "", lines[i], Ink.PALE if unit.statuses.is_empty() else Ink.FOE)
+	if saboteur():
+		var down: bool = ui.scene.game.state.bridges[ui.scene.BRIDGE].down
+		y = _fact(x, y, w, "工作", "橋が下りると上げに来る" if not down else "橋を上げに来る", Ink.WARN)
 	if not unit.ultimate.is_empty():
 		y = _fact(x, y, w, "予告技", unit.data.arts[unit.ultimate.art_id].name, Ink.WARN)
 		var word: String = "まだ構えていない"
@@ -346,7 +377,15 @@ static func ails(u: Unit) -> PackedStringArray:
 		out.append("%s 残%d" % [Link.STATUS_WORDS.get(s, s), int(u.statuses[s])])
 	for k: String in u.buffs:
 		out.append("%s%+d" % [Link.STAT_WORDS.get(k, k), int(u.buffs[k])])
+	if u.timed.has("seal_def"):
+		out.append("守備封じ -%d" % int(u.timed.seal_def.amount))
+	if _rooted(u):
+		out.append("移動不可")
 	return out
+
+
+static func _rooted(u: Unit) -> bool:
+	return int((u.timed.get("mov", {}) as Dictionary).get("amount", 0)) >= 50
 
 
 func _condition() -> String:
@@ -355,6 +394,8 @@ func _condition() -> String:
 		out.append("ブレイク中")
 	var low: Dictionary = unit.debuffs.duplicate()
 	for k: String in unit.timed:
+		if k == "seal_def" or k == "mov" and _rooted(unit):      # told above
+			continue
 		low[k] = int(low.get(k, 0)) + int(unit.timed[k].amount)
 	if not low.is_empty():
 		out.append(Link.bonus_words(low, -1))
@@ -376,6 +417,8 @@ func _strengths(r: Rect2) -> void:
 	for s: Array in STATS:
 		var base: int = int(unit.stats[s[0]])
 		var now: int = base if s[0] == "hp" else unit.stat(s[0], item, f["near"])
+		if s[0] == "mov":
+			now = maxi(0, now)
 		var tone: Color = Ink.GOOD if now > base else (Ink.FOE if now < base else Ink.PALE)
 		Ink.say(self, Ink.bold, Rect2(x, y, 76.0, 50.0), s[1], 30, Ink.MUTED)
 		Ink.say(self, Ink.serif, Rect2(x + 78.0, y, 66.0, 50.0), str(now), 42, tone, 1.0, 4)
@@ -471,7 +514,9 @@ func _paint_thing(c: Roll, r: Rect2, t: Dictionary) -> void:
 			Ink.icon(c, t["icon"], Rect2(m - Vector2(16, 16), Vector2(32, 32)), Ink.PALE)
 			Ink.say(c, Ink.bold, Rect2(end - 100.0, y, 100.0, 42.0), t["tag"], 28, Ink.GOLD, 1.0)
 			Ink.say(c, Ink.serif, Rect2(x, y, end - x - 110.0, 42.0), t["name"], 34, Ink.PALE)
-			Ink.say(c, Ink.bold, Rect2(x, y + 41.0, end - x, 38.0), t["more"], 28, Ink.MUTED)
+			var lines: PackedStringArray = t.get("lines", PackedStringArray([t["more"]]))
+			for i: int in range(lines.size()):
+				Ink.say(c, Ink.bold, Rect2(x, y + 41.0 + 38.0 * float(i), end - x, 38.0), lines[i], 28, Ink.MUTED if t["tag"] != "戦闘後" else Ink.PALE)
 
 
 ## Dim label, bright number, evenly spread over the line.

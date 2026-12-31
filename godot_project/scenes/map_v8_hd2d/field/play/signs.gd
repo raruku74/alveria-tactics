@@ -13,6 +13,7 @@ const LEVER: int = 2
 const DECK: int = 3
 const WHEEL: int = 4
 const BARRED: int = 5
+const WAVE: int = 6                 ## somebody will step in here: corners of light that close in
 ## Every wagon has its colour: on the floor, on its cover, on its ring.
 const TONES: Dictionary = {"wagon1": Color(1.0, 0.70, 0.20), "wagon2": Color(0.28, 0.93, 0.74)}
 const ASIDE: Dictionary = {"wagon1": 0.15, "wagon2": -0.15}          ## the two ways lie side by side in one street
@@ -32,6 +33,8 @@ var threatened: bool = false:        ## an enemy stands close to the pier
 		if v != threatened:
 			threatened = v
 			_lay()
+var warnings: Array = []             ## reinforcements that are announced, as the rules write them
+var turn: int = 1
 var _gone: Dictionary = {}           ## wagons that are rolling now
 var _where: Dictionary = {}          ## wagon -> tile it stands on
 var _blockers: Dictionary = {}       ## wagon -> tile of whoever is in its way
@@ -88,7 +91,28 @@ func leave(id: String) -> void:
 	_lay()
 
 
+## What is announced now, straight from a battle state.
+func warn(list: Array, now: int) -> void:
+	warnings = list.filter(func(w: Dictionary) -> bool: return w["type"] == "reinforcement")
+	turn = now
+	_lay()
+
+
+## One more has just been announced; the state itself comes when the staging is over.
+func add_warning(e: Dictionary) -> void:
+	come(e["unit"])
+	warnings.append(e)
+	_lay()
+
+
+## This one has arrived.
+func come(id: String) -> void:
+	warnings = warnings.filter(func(w: Dictionary) -> bool: return w["unit"] != id)
+	_lay()
+
+
 func clear() -> void:
+	warnings = []
 	plans = {}
 	for id: String in _lanes:
 		(_lanes[id] as MeshInstance3D).mesh = null
@@ -118,6 +142,9 @@ func marks() -> Array:
 			out.append([ground.center(p["to"]), WHEEL, 0.66, TONES.get(id, Color.WHITE), 1.0, 0.0])
 		if _blockers.has(id):
 			out.append([ground.center(_blockers[id]), BARRED, 0.92, Color.WHITE, 1.0, 0.0])
+	for w: Dictionary in warnings:
+		for t: Vector2i in w["area"]:
+			out.append([ground.center(t), WAVE, 1.0, Color(1.0, 0.24, 0.42), 1.0, 0.0])
 	return out
 
 

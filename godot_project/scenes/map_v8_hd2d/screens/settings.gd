@@ -4,6 +4,7 @@ extends Control
 
 signal changed
 signal restart
+signal war(conquest: bool)                ## the other battle, from its first turn
 
 const Ink := preload("res://scenes/map_v8_hd2d/kit/ink.gd")
 const Tap := preload("res://scenes/map_v8_hd2d/kit/tap.gd")
@@ -81,7 +82,7 @@ func _ready() -> void:
 	sheet.visible = false
 	sheet.draw.connect(_paint)
 	add_child(sheet)
-	for d: Array in [["lines", 1080, "高　1080p"], ["lines", 900, "標準　900p"], ["lines", 720, "省電力　720p"], ["fps", 60, "60"], ["fps", 120, "120"], ["low", false, "切"], ["low", true, "入"], ["brisk", false, "標準"], ["brisk", true, "速い"], ["auto_end", true, "入"], ["auto_end", false, "切"]]:
+	for d: Array in [["lines", 1080, "高　1080p"], ["lines", 900, "標準　900p"], ["lines", 720, "省電力　720p"], ["fps", 60, "60"], ["fps", 120, "120"], ["low", false, "切"], ["low", true, "入"], ["brisk", false, "標準"], ["brisk", true, "速い"], ["auto_end", true, "入"], ["auto_end", false, "切"], ["conquest", false, "通常"], ["conquest", true, "暗夜"]]:
 		var b: Tap = Tap.make(Tap.Look.PLAIN, d[2], "", 32)
 		var k: String = "%s/%s" % [d[0], d[1]]
 		b.name = "Key_" + k.replace("/", "_")
@@ -131,7 +132,8 @@ func _seat() -> void:
 	for d: Dial in dials.values():
 		d.size = Vector2(w - 90.0, ROW - 6.0)
 	close_key.place(Tap.corner(b))
-	again_key.place(Rect2(b.get_center().x - 260.0, b.end.y - 142.0, 520.0, 116.0))
+	_row(["conquest/false", "conquest/true"], x, b.end.y - 141.0, 320.0)
+	again_key.place(Rect2(b.end.x - 540.0, b.end.y - 142.0, 500.0, 116.0))
 	sheet.queue_redraw()
 
 
@@ -149,6 +151,8 @@ func open() -> void:
 	sheet.visible = true
 	gear.visible = false
 	again_key.visible = in_battle
+	for k: String in ["conquest/false", "conquest/true"]:
+		(keys[k] as Tap).visible = in_battle
 	_seat()
 	_show()
 	get_tree().paused = true
@@ -165,7 +169,7 @@ func close() -> void:
 
 func _show() -> void:
 	for k: String in keys:
-		var now: Variant = {"lines": Options.drawn_lines(), "fps": Options.fps, "low": Options.low, "brisk": Options.brisk, "auto_end": Options.auto_end}[k.get_slice("/", 0)]
+		var now: Variant = {"lines": Options.drawn_lines(), "fps": Options.fps, "low": Options.low, "brisk": Options.brisk, "auto_end": Options.auto_end, "conquest": Options.conquest}[k.get_slice("/", 0)]
 		(keys[k] as Tap).set_lit(k.get_slice("/", 1) == str(now))
 	dials["bgm"].value = Options.bgm
 	dials["se"].value = Options.se
@@ -178,6 +182,16 @@ func _show() -> void:
 
 
 func _choose(what: String, value: Variant) -> void:
+	if what == "conquest":                     # one tap: the other battle begins; its own slot keeps what was left there until the first order
+		_asked = false
+		if Options.conquest == bool(value):
+			_show()
+			return
+		Options.conquest = value
+		Options.save()
+		close()
+		war.emit(Options.conquest)
+		return
 	match what:
 		"lines":
 			Options.lines = value
@@ -253,5 +267,7 @@ func _paint() -> void:
 	Ink.say(c, Ink.serif, Rect2(b.position.x + 560.0, y + ROW * 2.0, 230.0, ROW - 6.0), "演出の速さ", 34, Ink.PALE, 1.0)
 	Ink.say(c, Ink.bold, Rect2(b.end.x - 300.0, y + ROW, 260.0, ROW - 6.0), "コマ／秒", 30, Ink.MUTED, 0.0)
 	Ink.say(c, Ink.bold, Rect2(x + 520.0, y + ROW * 3.0, 570.0, ROW - 6.0), "全員が動き終えると敵の番へ進みます", 30, Ink.MUTED)
+	if in_battle:
+		Ink.say(c, Ink.serif, Rect2(x, b.end.y - 141.0, 210.0, ROW - 6.0), "戦いの種類", 34, Ink.PALE)
 	for i: int in range(2):
 		Ink.say(c, Ink.bold, Rect2(b.end.x - 140.0, y + ROW * float(4 + i), 100.0, ROW - 6.0), "%d" % roundi([Options.bgm, Options.se][i] * 100.0), 38, Ink.GOLD_HI, 1.0)

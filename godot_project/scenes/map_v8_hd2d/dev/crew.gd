@@ -1,6 +1,8 @@
 extends Node
 ## Test player, stopwatch and camera. Created only by command-line options (after "--"):
 ##   --run=bridge | north | block | orders | lost_wagon | lost_hero | late | picking | windows | tools      real mouse events; with --mobile-test real touch events (run with --fixed-fps 15)
+##   with --conquest the hard battle: --run=bridge | north follow the two routes of tests/test_map_v8_conquest.gd order by order;
+##   --run=after (poison, seal, lunge, freeze, the raised bridge, the captain) and --run=waves (reinforcements, time, slots, the other battle)
 ##   windows in parts, side by side: --view=0..2  --who=0 friend | 1 enemy | 2 wagon [--half=0|1] | 3 contours and cursor
 ##   --bench                                        frame times (run with --disable-vsync); --brief: only the whole quarter; --shut: with key H off (also for --shots)
 ##   --shots=<dir> [--only=a,b]                     stills
@@ -16,7 +18,6 @@ const Tap := preload("res://scenes/map_v8_hd2d/kit/tap.gd")
 const Eye := preload("res://scenes/map_v8_hd2d/field/world/eye.gd")
 const Wagon := preload("res://scenes/map_v8_hd2d/field/play/wagon.gd")
 const Signs := preload("res://scenes/map_v8_hd2d/field/play/signs.gd")
-const DATA: String = "res://data/units_map_v8.json"
 const LEVER: Vector2i = Vector2i(8, 8)
 const DECK: Array[Vector2i] = [Vector2i(10, 7), Vector2i(10, 8), Vector2i(11, 7), Vector2i(11, 8)]
 const SCREEN: Array[String] = ["rider", "wshield", "eshield", "hero", "wmage", "emage", "wbow", "ebow", "wheal", "eheal"]
@@ -117,7 +118,13 @@ func _go() -> void:
 			"lost_wagon": await _lose("wagon", 7)
 			"lost_hero": await _lose("hero", 3)
 			"late": await _lose("late", 12)
-			_: await _route(args["run"] != "north", args["run"] == "block")
+			"after": await _aftermath()
+			"waves": await _waves()
+			_:
+				if scene.conquest:
+					await _replay(args["run"] != "north")
+				else:
+					await _route(args["run"] != "north", args["run"] == "block")
 		_done()
 	for n: Node in app.get_children():            # a sound cut off by the end of the program is reported as a leak
 		if n.name == "Sound":
@@ -130,8 +137,11 @@ func _go() -> void:
 
 ## The trial battle's slot goes with the trial.
 func _exit_tree() -> void:
-	if ui != null and ui.slot != "" and FileAccess.file_exists(ui.slot):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(ui.slot))
+	if ui == null or ui.slot == "":
+		return
+	for hard: bool in [false, true]:
+		if FileAccess.file_exists(ui.slot_of(hard)):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(ui.slot_of(hard)))
 
 
 func _ok(good: bool, what: String) -> bool:
@@ -400,7 +410,7 @@ func _tap_tile(t: Vector2i) -> bool:
 func _route(direct: bool, obstruct: bool) -> void:
 	var game: Battle = scene.game
 	var tag: String = "block" if obstruct else ("bridge" if direct else "north")
-	twin = Battle.new(DATA)
+	twin = Battle.new(scene.war())
 	await _look_round()
 	if direct:
 		await _move_bridge("hero", true)
@@ -413,7 +423,7 @@ func _route(direct: bool, obstruct: bool) -> void:
 		_board_agrees("turn %d" % t)
 		await _hit(ui.view_key, "view")             # every turn from another angle
 		await _until(func() -> bool: return absf(scene.stage.eye.pitch - scene.stage.eye.tilt) < 0.1, 3.0)
-		_ok(ui.turns_left() == 13 - t, "%d turns are left" % ui.turns_left())
+		_ok(ui.turns_left() == game.state.turn_limit + 1 - t, "%d turns are left" % ui.turns_left())
 		await _screen()
 		if failed > 8:
 			return
@@ -604,6 +614,9 @@ func _board_agrees(when: String) -> void:
 			want.append([Signs.WHEEL, Vector2(p["to"]) + Vector2(0.5, 0.5)])
 		if p["blocked_by"] != "":
 			want.append([Signs.BARRED, Vector2(st.units[p["blocked_by"]].pos) + Vector2(0.5, 0.5)])
+	for w: Dictionary in st.warnings:
+		for t: Vector2i in w["area"]:
+			want.append([Signs.WAVE, Vector2(t) + Vector2(0.5, 0.5)])
 	var laid: Array = []
 	for m: Array in scene.signs.marks():
 		if m[1] != Signs.DECK:
@@ -622,8 +635,9 @@ func _look_round() -> void:
 	await _picture("danger")
 	await _hit(ui.danger, "danger")
 	_ok(scene.selection.danger.is_empty(), "and hidden again")
-	await _tap_tile(scene.game.state.units["west_bow"].pos)
-	_ok(scene.selection.unit != null and scene.selection.unit.id == "west_bow", "an enemy can be looked at")
+	var bow: String = "south_bow" if scene.conquest else "west_bow"
+	await _tap_tile(scene.game.state.units[bow].pos)
+	_ok(scene.selection.unit != null and scene.selection.unit.id == bow, "an enemy can be looked at")
 	await _hit(ui.detail, "detail")
 	_ok(ui.dossier.visible, "the sheet opens")
 	for t: Vector2i in scene.game.state.grid.cells:
@@ -699,6 +713,11 @@ func _obey(o: Dictionary, n: int) -> bool:
 			var plan: Dictionary = sel.pending.duplicate(true)
 			if not _ok(plan.get("slot", -1) == o["slot"] and plan.get("art", "?") == o["art"] and plan["target"] == o["target"] and plan["to"] == o["to"], "order %d: the forecast is for %s, not %s" % [n, o, plan]):
 				return false
+			if plan["kind"] == "status":
+				_ok(ui.forecast.model["after"].size() == 1, "order %d: the forecast says what the staff does" % n)
+				await _sit(0.6)
+				await _fits("the forecast of a staff that hinders")
+				await _picture("forecast_status")
 			if n in [14, 31, 47]:
 				await _sit(0.6)
 				await _picture("forecast_%02d" % n)
@@ -724,7 +743,7 @@ func _figures_stand() -> bool:
 	for id: String in scene.actors:
 		var a: Actor = scene.actors[id]
 		var u: Unit = scene.game.state.units.get(id)
-		var here: bool = scene.game.state.deployed(u)
+		var here: bool = u != null and scene.game.state.deployed(u)
 		if a is Wagon and here and (a as Wagon).waiting != scene.game.state.escorts[id].paused:
 			print("    ", id, " shows the wrong order")
 			return false
@@ -767,11 +786,435 @@ func _leave_and_return(when: String) -> void:
 	_board_agrees(when + ", taken up again")
 
 
+# --- The hard battle -----------------------------------------------------------------------------------------------
+
+## Follows a way the test of the rules has proved, order by order, all by hand; the twin battle and the board must agree after each.
+func _replay(direct: bool) -> void:
+	var game: Battle = scene.game
+	var tag: String = "conquest_bridge" if direct else "conquest_north"
+	var plan: Dictionary = (load("res://tests/test_map_v8_conquest.gd") as GDScript).get_script_constant_map()
+	var turns: Array = plan["BRIDGE_ROUTE" if direct else "NORTH_ROUTE"]
+	twin = Battle.new(scene.war())
+	_ok(game.state.turn_limit == 10 and game.state.living("enemy").size() == 18, "the hard battle is on the field")
+	await _whose_figures()
+	await _look_round()
+	if direct:
+		await _move_bridge("hero", true)
+	var kinds: Dictionary = {}
+	for i: int in range(turns.size()):
+		var t: int = i + 1
+		if not _ok(game.state.turn == t and game.state.phase == "player" and game.state.result == "", "turn %d begins (%d, %s)" % [t, game.state.turn, game.state.result]):
+			return
+		_board_agrees("turn %d" % t)
+		_ok(ui.turns_left() == 11 - t, "%d turns are left" % ui.turns_left())
+		await _hit(ui.view_key, "view")
+		await _until(func() -> bool: return absf(scene.stage.eye.pitch - scene.stage.eye.tilt) < 0.1, 3.0)
+		_ok(game.state.warnings.size() == (3 if t in [3, 5] else 0), "turn %d: %d frames of reinforcements" % [t, game.state.warnings.size()])
+		if t in [3, 5]:
+			await _read_warnings(tag, t)
+		for cmd: Array in turns[i]:
+			var o: Dictionary = {"unit": cmd[0], "to": Vector2i(cmd[1], cmd[2]), "target": NONE, "slot": -1, "art": ""}
+			if cmd.size() > 3:
+				o["target"] = Vector2i(cmd[3], cmd[4])
+				o["slot"] = cmd[5]
+				o["art"] = cmd[6] if cmd.size() == 7 else ""
+			await _order(o)
+			if failed > 8:
+				return
+		var plans: Dictionary = twin.escort_preview()
+		var seen: int = _events.size()
+		await _end_turn(t)
+		twin.end_turn()
+		while twin.enemy_step():
+			pass
+		_ok(twin.state.snapshot() == game.state.snapshot(), "turn %d: the twin battle agrees after the enemy's turn" % t)
+		for e: Dictionary in _events.slice(seen):
+			kinds[e["kind"]] = int(kinds.get(e["kind"], 0)) + 1
+			if e["kind"] == "escort":
+				ways_checked += 1
+				_ok(e["path"] == plans[e["unit"]]["path"], "turn %d: %s drove as it was drawn" % [t, e["unit"]])
+	_ok(game.state.result == "victory" and game.state.turn == turns.size(), "victory in turn %d (%s, %d)" % [turns.size(), game.state.result, game.state.turn])
+	_ok(ui.arrived() == 2 and game.state.units["hero"].alive() and game.rewinds == 3, "both wagons are on board, no turn back was needed")
+	_ok(int(kinds.get("reinforcement", 0)) == 6, "six reinforcements came: %s" % kinds)
+	_ok(await _until(func() -> bool: return ui.dialog == "result" and ui._result_t > 2.0, 60.0), "the victory is shown")
+	await _picture(tag + "_victory")
+	print("[ROUTE] %s turn %d result %s players %d wagons %d/%d rewinds %d orders %d; marks compared %d, drives compared %d; events of the enemy's turns %s" % [tag, game.state.turn, game.state.result, game.state.living("player").size(), game.state.units["wagon1"].hp, game.state.units["wagon2"].hp, game.rewinds, orders, marks_checked, ways_checked, kinds])
+
+
+## Every enemy of this battle, those on their way included, has a figure of the empire with all its clips and a picture for the plates.
+func _whose_figures() -> void:
+	var st: RefCounted = scene.game.state
+	var used: Dictionary = {}
+	for id: String in st.units.keys() + st.reserves.keys():
+		if not _ok(scene.actors.has(id) and ui._faces.has(id), "a figure and a picture for " + id):
+			continue
+		var a: Actor = scene.actors[id]
+		if a is Wagon or a.team == "player":
+			continue
+		var job: String = st.units[id].job.id if st.units.has(id) else st.reserves[id]["class_id"]
+		used[job] = a.who
+		_ok(scene.FOES.has(job) or scene.CAPTAINS.has(id), "%s: a figure of its own choice" % job)
+		var clips: Dictionary = ui.Bank.clips(a.who)
+		for clip: String in ["idle", "walk", "attack", "quick"]:
+			_ok(clips.has(clip) and clips[clip]["tex"] != null, "%s: %s has %s" % [id, a.who, clip])
+	print("[FIGURES] ", used)
+
+
+## The frames on the floor and the panel that a tap opens. Words may stand on plates only, never over the board.
+func _read_warnings(tag: String, t: int) -> void:
+	var st: RefCounted = scene.game.state
+	for w: Dictionary in st.warnings:
+		var at: Vector2i = w["area"][0]
+		_ok(not scene.actors[w["unit"]].visible and not st.units.has(w["unit"]), "%s is announced, not here yet" % w["unit"])
+		await _tap_tile(at)
+		await _sit(0.3)
+		var rows: Array = ui.notes(at)
+		var words: String = "|".join(rows.map(func(r: Array) -> String: return "%s=%s" % [r[0], r[1]]))
+		_ok(words.contains("増援予告=" + str(st.reserves[w["unit"]]["name"])) and words.contains("第%dターン" % (t + 1)) and words.contains("武器="), "the panel says who and when: " + words)
+		_ok(scene.hud.hover_tile == at, "and it is the tile that was tapped")
+		await _fits("the panel of a reinforcement")
+	_ok(_labels(scene.get_tree().root) == 0, "no words float over the board")
+	await _picture("%s_warning_%d" % [tag, t])
+	if scene.selection.unit != null:
+		await _hit(ui.cancel, "back")
+
+
+## Labels in the 3D world: there must be none.
+func _labels(n: Node) -> int:
+	var sum: int = int(n is Label3D and (n as Label3D).visible)
+	for c: Node in n.get_children():
+		sum += _labels(c)
+	return sum
+
+
+## No line on the plates is cut off or runs over its edge.
+func _fits(what: String) -> void:
+	ui.Ink.words.clear()
+	ui.Ink.auditing = true
+	ui.dossier.queue_redraw()
+	ui.dossier._ribbon.queue_redraw()
+	ui.dossier.roll.queue_redraw()
+	ui.forecast._ink.queue_redraw()
+	await _frames(2)
+	ui.Ink.auditing = false
+	var foot: float = ui.dossier.box().end.y if ui.dossier.visible else INF
+	var over: Array = ui.Ink.words.filter(func(w: Dictionary) -> bool: return w["over"] or w["rect"].end.y > foot and w["who"] in ["UnitSheet", "Ribbon"]).map(func(w: Dictionary) -> String: return w["text"])
+	_ok(over.is_empty(), "%s: too long %s" % [what, over])
+	ui.Ink.words.clear()
+
+
+## Lets the staging run and looks at every picture of it.
+func _follow(look: Callable, limit: float = 90.0) -> void:
+	var t: float = 0.0
+	await _frames(1)
+	while t < limit and (scene.director.busy() or ui.band.running()):
+		look.call()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_ok(t < limit, "the staging comes to an end")
+
+
+## A new hard battle; the twin starts with it, and both are changed in the same way before the orders.
+func _fresh(change: Callable) -> void:
+	scene.play_opening = false
+	ui.begin()
+	twin = Battle.new(scene.war())
+	scene.hud.paused = true                       # an enemy's turn waits until it is looked at
+	for b: Battle in [scene.game, twin]:
+		change.call(b)
+	scene.hud.paused = scene.game.state.phase == "enemy"
+	scene.director.cancel(scene.game.state.snapshot())
+	scene._plan()
+	scene._refresh()
+	await _still()
+
+
+## The enemy's turn begins at once, and only these few move.
+func _only(ids: Array) -> Callable:
+	return func(b: Battle) -> void:
+		b.state.change_phase()
+		for foe: Unit in b.state.living("enemy"):
+			foe.active = foe.id in ids
+
+
+## The enemy moves until this kind of event has been staged. Returns the event.
+func _enemy_does(kind: String, look: Callable) -> Dictionary:
+	var seen: int = _events.size()
+	scene._phase = "enemy"
+	scene.hud.paused = false
+	var got: Callable = func() -> Array: return _events.slice(seen).filter(func(e: Dictionary) -> bool: return e["kind"] == kind)
+	for i: int in range(3000):
+		look.call()
+		await get_tree().process_frame
+		if not (got.call() as Array).is_empty() and not scene.director.busy():
+			break
+		if scene.game.state.phase != "enemy":
+			break
+	scene.hud.paused = true                       # the rest of the enemy waits while the board is examined
+	var found: Array = got.call()
+	return found[0] if not found.is_empty() else {}
+
+
+func _aftermath() -> void:
+	var game: Battle = scene.game
+	if not _ok(scene.conquest, "this run needs --conquest"):
+		return
+	# 1. all three effects at once, by hand
+	await _fresh(func(b: Battle) -> void: b.state.units["hero"].set_skills(["poison_strike", "seal_def", "lunge"]))
+	game = scene.game
+	await _tap_tile(game.state.units["hero"].pos)
+	await _tap_tile(Vector2i(8, 10))
+	await _tap_tile(game.state.units["winch"].pos)
+	var plan: Dictionary = scene.selection.pending.duplicate(true)
+	_ok(plan.get("post_combat", []).size() == 3, "three effects are foretold")
+	_ok(ui.forecast.model["after"].map(func(e: Dictionary) -> String: return e["short"]) == ["蛇毒 -7", "敵守備 -4", "位置入替"], "and the forecast names them: %s" % [ui.forecast.model["after"]])
+	_ok(int(ui.forecast.model["right"]["after"]) == int(plan["target_hp"]), "the life after it counts the poison")
+	await _sit(0.9)
+	await _fits("the forecast with three effects")
+	await _picture("after_forecast")
+	var hero: Actor = scene.actors["hero"]
+	var foe: Actor = scene.actors["winch"]
+	var pics: Dictionary = {}
+	var pops: Dictionary = {}
+	var middle: Array = [0]
+	await _hit(ui.forecast.go, "go")
+	await _follow(func() -> void:
+		for p: Dictionary in scene.marks._pops:
+			pops[p["what"]] = p["tone"]
+			for key: String in ["蛇毒", "守備"]:
+				if str(p["what"]).begins_with(key) and p["t"] > 0.22 and not pics.has(key):
+					pics[key] = true
+					_picture("after_" + ("poison" if key == "蛇毒" else "seal"))
+		if absf(hero.position.z - 11.0) < 0.35 and absf(foe.position.z - 11.0) < 0.35 and hero.position.distance_to(foe.position) > 0.3:
+			middle[0] += 1
+			if not pics.has("lunge"):
+				pics["lunge"] = true
+				_picture("after_lunge"))
+	_ok(pops.get("蛇毒 -7", "") == "venom" and pops.get("守備 -4", "") == "seal", "both numbers leap up: %s" % pops)
+	_ok(middle[0] > 0, "both are under way at the same time and pass each other")
+	await _still()
+	twin.act("hero", Vector2i(8, 10), Vector2i(8, 11))
+	_ok(twin.state.snapshot() == game.state.snapshot() and game.state.units["hero"].pos == Vector2i(8, 11) and game.state.units["winch"].pos == Vector2i(8, 10), "they have changed places")
+	_ok(_figures_stand() and is_equal_approx(foe.shown_hp, float(plan["target_hp"])), "figures and life agree with the forecast")
+	for a: Actor in [hero, foe]:
+		var spot: Vector2 = scene.marks.spot(scene.ground.stand(game.state.units[a.id].pos))
+		_ok(ui.feet.foot_of(a).distance_to(spot) < 1.0, "the ring lies at the new feet of " + a.id)
+	await _sit(0.3)
+	var stand: Vector4 = scene.stage.roofs._last[0]["hero"]
+	_ok(Vector2(stand.x, stand.z).distance_to(Vector2(8.5, 11.5)) < 0.02, "the houses ask about the new place")
+	_board_agrees("after the lunge")
+	await _open_sheet("winch")
+	_ok(ui.dossier._things.any(func(t: Dictionary) -> bool: return t.get("name", "") == "切り込み" and t["tag"] == "戦闘後" and str(t["more"]) != ""), "the sheet explains the skill")
+	_ok(ui.dossier._condition().contains("守備封じ") and ui.dossier.saboteur() and ui.squad_name(ui.dossier.unit) == "倉庫街・橋操作班", "seal, squad and trade are on the sheet: " + ui.dossier._condition())
+	await _fits("the sheet of the saboteur")
+	await _picture("after_sheet")
+	await _hit(ui.dossier.close_key, "close")
+	await _hit(ui.cancel, "back")
+	await _leave_and_return("after the lunge")
+	await _wind_back(0, 2)
+	twin.rewind(0)
+	_ok(scene.game.state.snapshot() == twin.state.snapshot() and scene.actors["hero"].tile == Vector2i(4, 8) or scene.actors["hero"].tile == scene.game.state.units["hero"].pos, "back before the lunge")
+	_board_agrees("before the lunge")
+	# 2. the enemy's own lunge, poison and staff
+	await _fresh(func(b: Battle) -> void:
+		b.state.units["hero"].pos = Vector2i(8, 9)
+		_only(["winch"]).call(b))
+	var e: Dictionary = await _enemy_does("lunge", func() -> void: pass)
+	_ok(not e.is_empty() and e["unit"] == "winch" and _figures_stand(), "the enemy lunges: %s" % e)
+	twin.enemy_step()
+	_ok(twin.state.snapshot() == scene.game.state.snapshot(), "the twin battle agrees on it")
+	await _picture("after_enemy_lunge")
+	await _leave_and_return("after the enemy's lunge")
+	await _fresh(func(b: Battle) -> void:
+		b.state.units["hero"].pos = Vector2i(6, 2)
+		_only(["north_blade"]).call(b))
+	var hp: Array = [false]
+	e = await _enemy_does("poison_strike", func() -> void:
+		for p: Dictionary in scene.marks._pops:
+			if str(p["what"]).begins_with("蛇毒") and p["t"] > 0.2 and not hp[0]:
+				hp[0] = true
+				_picture("after_enemy_poison"))
+	_ok(not e.is_empty() and hp[0] and is_equal_approx(scene.actors["hero"].shown_hp, float(scene.game.state.units["hero"].hp)) and int(e["hp"]) == scene.game.state.units["hero"].hp, "the enemy's poison: %s" % e)
+	await _fresh(func(b: Battle) -> void:
+		b.state.units["rider"].pos = Vector2i(17, 9)
+		_only(["frost", "quay_sword"]).call(b))
+	var ice: Array = [false]
+	e = await _enemy_does("status", func() -> void:
+		for p: Dictionary in scene.marks._pops:
+			if p["what"] == "移動不可" and p["t"] > 0.2 and not ice[0]:
+				ice[0] = true
+				_picture("after_freeze"))
+	var rider: Unit = scene.game.state.units["rider"]
+	_ok(not e.is_empty() and bool(e["hit"]) and ice[0] and scene.game.state.movement_budget(rider) == 0, "the staff roots the rider to the spot: %s" % e)
+	_ok(ui.Dossier.ails(rider).has("移動不可"), "and the plates say so")
+	await _leave_and_return("while she is frozen")
+	# 3. the enemy raises the bridge
+	await _sabotage()
+	# 4. the captain
+	await _fresh(func(b: Battle) -> void:
+		b.state.units["hero"].pos = Vector2i(13, 7)
+		_only(["captain"]).call(b))
+	e = await _enemy_does("telegraph", func() -> void: pass)
+	_ok(e.has("area") and scene.actors["captain"].shown_charge, "the captain raises his axe")
+	scene._refresh()
+	await _frames(3)
+	await _picture("captain_warns")
+	for b: Battle in [scene.game, twin]:
+		b.state.change_phase()
+		b.state.change_phase()
+	var blow: Array = [0]
+	e = await _enemy_does("ultimate", func() -> void:
+		if scene.actors["captain"].lift > 0.4:
+			blow[0] += 1
+			if blow[0] == 2:
+				_picture("captain_leaps"))
+	_ok(not e.is_empty() and blow[0] > 0 and _figures_stand(), "and lets it fall")
+	_ok(ui.told(scene.game.history[-1]).contains("奥義を放つ"), "the scroll of time calls it by its name: " + ui.told(scene.game.history[-1]))
+	# 5. every enemy has a sheet on which everything finds room, the marked squad and the skills included
+	await _fresh(func(b: Battle) -> void: b.state.units["pike"].timed["mov"] = {"amount": 99, "turns": 2, "skip_decay": false})
+	await _open_sheet("captain")
+	await _picture("sheet_captain")
+	for i: int in range(scene.game.state.living("enemy").size()):
+		var u: Unit = ui.dossier.unit
+		await _fits("the sheet of " + u.id)
+		_ok(ui.squad_name(u) != "" and ui.dossier._things.filter(func(t: Dictionary) -> bool: return t.get("kind", "") == "skill").size() == u.skill_details().size() + int(u.break_immune()), "%s: squad and skills" % u.id)
+		if u.id in ["north_blade", "pike"]:
+			await _picture("sheet_" + u.id)
+		await _hit(ui.dossier.next, "next")
+		while ui.dossier.own():
+			await _hit(ui.dossier.next, "next")
+	_ok(ui.dossier.unit.id == "captain", "once round")
+	print("[AFTER] three effects by hand, the enemy's lunge, poison and staff, the raised bridge, the captain's blow")
+
+
+func _open_sheet(id: String) -> void:
+	await _tap_tile(scene.game.state.units[id].pos)
+	await _hit(ui.detail, "detail")
+	_ok(ui.dossier.visible and ui.dossier.unit.id == id, "the sheet of " + id)
+	await _sit(0.4)
+
+
+## The planks lie, the lever is left alone, and the man at the winch takes the chance.
+func _sabotage() -> void:
+	await _fresh(func(_b: Battle) -> void: pass)
+	var game: Battle = scene.game
+	await _tap_tile(LEVER)
+	await _sit(0.3)
+	_ok(ui.notes(LEVER).any(func(r: Array) -> bool: return r[0] == "敵の操作" and r[1] == "敵も橋を上げられる") and ui.notes(LEVER).any(func(r: Array) -> bool: return r[0] == "工作兵" and str(r[1]).contains("工作兵")), "the panel of the lever warns: %s" % [ui.notes(LEVER)])
+	await _fits("the panel of the lever")
+	await _picture("lever_panel")
+	if scene.selection.unit != null:
+		await _hit(ui.cancel, "back")
+	await _move_bridge("hero", true)
+	await _end_turn(1)
+	twin.end_turn()
+	while twin.enemy_step():
+		pass
+	_ok(twin.state.snapshot() == game.state.snapshot(), "the twin battle agrees after turn 1")
+	await _order({"unit": "hero", "to": Vector2i(9, 7), "target": NONE, "slot": -1, "art": ""})
+	await _order({"unit": "wbow", "to": Vector2i(9, 6), "target": Vector2i(11, 8), "slot": 2, "art": "aim"})
+	await _order({"unit": "rider", "to": Vector2i(12, 7), "target": Vector2i(11, 8), "slot": 0, "art": "thrust"})
+	var before: Dictionary = scene.signs.plans.duplicate(true)
+	var at: int = game.history.size()
+	var part: Array = [0, 0, {}]
+	await _hit(ui.finish, "finish")
+	await _dialog("accept")
+	var e: Dictionary = await _enemy_does("bridge", func() -> void:
+		var k: float = scene.stage.raised()
+		if k > 0.15 and k < 0.85:
+			part[0] += 1
+			part[1] += int(scene.signs.plans == game.escort_preview() and scene.signs.plans["wagon1"]["route"].has(Vector2i(10, 2)))
+			if part[0] == 6:
+				_picture("enemy_raises"))
+	_ok(e.get("unit", "") == "winch" and not game.state.bridges.canal.down, "the enemy raises the bridge: %s" % e)
+	_ok(part[0] >= 4 and part[1] == part[0], "both leaves rise smoothly (%d pictures), the ways are the new ones in %d of them" % [part[0], part[1]])
+	_ok(before["wagon1"]["route"] != scene.signs.plans["wagon1"]["route"], "another way for the wagon")
+	twin.end_turn()
+	twin.enemy_step()
+	_ok(twin.state.snapshot() == game.state.snapshot(), "the twin battle agrees on it")
+	_board_agrees("after the enemy at the lever")
+	await _picture("enemy_raised")
+	await _leave_and_return("after the enemy at the lever")
+	var index: int = -1
+	for i: int in range(at, scene.game.history.size()):
+		if scene.game.history[i]["kind"] == "bridge":
+			index = i
+	_ok(ui.told(scene.game.history[index]).contains("跳ね橋を操作"), "the scroll of time tells it")
+	await _wind_back(index, 2)
+	_ok(scene.game.state.bridges.canal.down, "back: the planks lie again")
+	_board_agrees("back before the enemy at the lever")
+
+
+## Announced, arrived, gone again with time, back from the slot; then the usual battle with one tap, each with a slot of its own.
+func _waves() -> void:
+	var game: Battle = scene.game
+	if not _ok(scene.conquest, "this run needs --conquest"):
+		return
+	var turns: Array = (load("res://tests/test_map_v8_conquest.gd") as GDScript).get_script_constant_map()["NORTH_ROUTE"]
+	twin = Battle.new(scene.war())
+	for i: int in range(3):
+		if i == 2:
+			_ok(game.state.warnings.size() == 3, "three frames in turn 3")
+			_board_agrees("announced")
+			await _picture("waves_announced")
+			await _leave_and_return("while a wave is announced")
+			game = scene.game
+			await _read_warnings("waves", 3)
+		for cmd: Array in turns[i]:
+			await _order({"unit": cmd[0], "to": Vector2i(cmd[1], cmd[2]), "target": Vector2i(cmd[3], cmd[4]) if cmd.size() > 3 else NONE, "slot": cmd[5] if cmd.size() > 3 else -1, "art": cmd[6] if cmd.size() == 7 else ""})
+		await _end_turn(i + 1)
+		twin.end_turn()
+		while twin.enemy_step():
+			pass
+		_ok(twin.state.snapshot() == game.state.snapshot(), "turn %d: the twin battle agrees" % (i + 1))
+	var last: int = -1
+	for k: int in range(game.history.size()):
+		if game.history[k]["phase"] == "player" and game.history[k]["turn"] == 3:
+			last = k
+	for id: String in ["rear_rider", "rear_blade", "rear_bow"]:
+		_ok(scene.actors[id].visible and game.state.units[id].alive(), id + " has come")
+	_board_agrees("arrived")
+	await _picture("waves_arrived")
+	await _leave_and_return("after the wave has come")
+	await _wind_back(last, 2)
+	game = scene.game
+	_ok(game.state.turn == 3 and not scene.actors["rear_rider"].visible, "time takes them back")
+	_board_agrees("before the wave")
+	await _picture("waves_rewound")
+	# the usual battle, one tap, and back
+	var kept: PackedByteArray = FileAccess.get_file_as_bytes(ui.slot_of(true))
+	_ok(kept.size() > 0 and not FileAccess.file_exists(ui.slot_of(false)), "the hard battle lies in its own slot")
+	scene.play_opening = false
+	await _hit(app.settings.gear, "gear")
+	await _fits("the settings")
+	await _picture("settings")
+	await _hit(app.settings.keys["conquest/false"], "the usual battle")
+	await _still()
+	_ok(not app.settings.opened and not scene.conquest and scene.game.state.turn_limit == 12 and scene.game.state.turn == 1 and scene.game.history.is_empty(), "the usual battle begins anew")
+	_ok(scene.actors.size() == scene.game.state.units.size() and scene.actors.has("runner") and not scene.actors.has("rear_rider"), "with its own figures")
+	twin = Battle.new(scene.war())
+	_board_agrees("the usual battle")
+	await _picture("usual")
+	await _order({"unit": "wshield", "to": Vector2i(6, 7), "target": NONE, "slot": 0, "art": ""})
+	_ok(FileAccess.file_exists(ui.slot_of(false)) and FileAccess.get_file_as_bytes(ui.slot_of(true)) == kept, "it is written into the other slot, and the hard one is untouched")
+	await _leave_and_return("the usual battle")
+	await _hit(app.settings.gear, "gear")
+	await _hit(app.settings.keys["conquest/true"], "the hard battle")
+	await _still()
+	_ok(scene.conquest and scene.game.state.turn_limit == 10 and scene.game.history.is_empty(), "the hard battle begins anew")
+	_ok(FileAccess.get_file_as_bytes(ui.slot_of(true)) == kept, "what was left there stays until the first order")
+	twin = Battle.new(scene.war())
+	_board_agrees("the hard battle again")
+	await _order({"unit": "wshield", "to": Vector2i(6, 7), "target": NONE, "slot": -1, "art": ""})
+	_ok(FileAccess.get_file_as_bytes(ui.slot_of(true)) != kept, "and is replaced by it")
+	print("[WAVES] announced, arrived, taken back, taken up again; both battles with slots of their own")
+
+
 # --- Signs, the locked bridge, time ------------------------------------------------------------------------------
 
 func _give_orders() -> void:
 	var game: Battle = scene.game
-	twin = Battle.new(DATA)
+	twin = Battle.new(scene.war())
 	var first: Dictionary = game.state.snapshot()
 	_board_agrees("start")
 	await _tap_tile(game.state.units["wagon1"].pos)
@@ -840,7 +1283,7 @@ func _give_orders() -> void:
 ## The three ways to lose, every one with its reason, and the way out through the scroll of time.
 func _lose(how: String, last: int) -> void:
 	var game: Battle = scene.game
-	twin = Battle.new(DATA)
+	twin = Battle.new(scene.war())
 	if how == "hero":
 		await _move_bridge("hero", true)
 	elif how == "late":
@@ -1007,7 +1450,7 @@ func _windows() -> void:
 						print("  no clear view of %s at %s: %.2f of the figure, houses %s" % [a.id, t, same, roofs.behind.get(a.id)])
 						await _picture("dim_%s_%d_%d" % [a.id, t.x, t.y])
 				else:
-					await _until(func() -> bool: return a.loud >= 1.0, 1.0)
+					await _until(func() -> bool: return a.loud > 0.999, 1.0)
 					var c: float = await _stands_out(a, i)
 					weakest[i] = minf(weakest[i], c)
 					vivid[i] += int(c > 0.14)
@@ -1025,7 +1468,7 @@ func _windows() -> void:
 	for a: Actor in scene.actors.values():
 		if not (roofs.behind.get(a.id, []) as Array).is_empty() or not (roofs.grazed.get(a.id, []) as Array).is_empty():
 			touched += 1
-			_ok(a.loud >= 1.0, "%s: whatever a house hides of it is bright" % a.id)
+			_ok(a.loud > 0.999, "%s: whatever a house hides of it is bright" % a.id)
 	_ok(touched > 0, "%d stand at a house from the start" % touched)
 	var many: Array[int] = [places[0].size(), places[1].size(), places[2].size()]
 	_ok((many.min() > 0 or only >= 0) and opened == many, "%s places behind houses, open at %s" % [many, opened])
@@ -1251,7 +1694,7 @@ func _tools() -> void:
 	for t: Vector2i in game.state.grid.cells:
 		_ok(ui.TERRAINS.has(game.state.grid.tile(t).terrain), "a name for %s" % t)
 	# left in the middle and taken up again
-	var there: Battle = Battle.new("res://data/units_map_v8.json")
+	var there: Battle = Battle.new(scene.war())
 	_ok(scene.Suspend.resume(there, ui.slot) and there.state.snapshot() == game.state.snapshot(), "the battle can be left and taken up again")
 
 
@@ -1283,7 +1726,7 @@ func _bench() -> void:
 	all.append_array(await _time("the bridge comes down", 20.0, true))
 	scene.game.end_turn()
 	all.append_array(await _time("the wagons roll", 20.0, true))
-	for i: int in range(ui.CASES.size()):
+	for i: int in range(0 if scene.conquest else ui.CASES.size()):      # the prepared blows belong to the usual battle
 		ui.show_case(i)
 		all.append_array(await _time("forecast %d" % i, 1.5))
 		ui.forecast.go.pressed.emit()

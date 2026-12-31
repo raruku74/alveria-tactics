@@ -16,6 +16,7 @@ const CAP: int = 640
 const TONE: Dictionary = {
 	"sword": Color(0.60, 0.86, 1.0), "lance": Color(0.42, 0.98, 0.92), "axe": Color(1.0, 0.62, 0.30), "bow": Color(0.76, 0.98, 0.50),
 	"fire": Color(1.0, 0.46, 0.14), "wind": Color(0.46, 1.0, 0.72), "thunder": Color(1.0, 0.90, 0.42), "staff": Color(0.62, 1.0, 0.66),
+	"ice": Color(0.62, 0.90, 1.0), "dark": Color(0.72, 0.44, 1.0), "hidden": Color(0.82, 0.72, 1.0), "crossbow": Color(0.76, 0.98, 0.50),
 }
 
 var stage: Node3D

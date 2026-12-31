@@ -8,6 +8,7 @@ const WORDS: Dictionary = {"critical": "CRITICAL", "break": "BREAK", "shield_bre
 const TONES: Dictionary = {        ## light top, deep bottom
 	"white": [Color("ffffff"), Color("c9dcf5")], "gold": [Color("fff6c8"), Color("ffb52e")], "red": [Color("ffd9c4"), Color("ff5a3c")],
 	"green": [Color("ecffe2"), Color("63dd84")], "blue": [Color("f0f8ff"), Color("86b9f2")],
+	"venom": [Color("e9ffc0"), Color("a04be0")], "seal": [Color("f3e6ff"), Color("8f7bff")],
 }
 
 var stage: Node3D

@@ -1,6 +1,7 @@
 extends Node
-## MAP_V8, a harbour town early in the morning after rain: one battle in native HD-2D, two wagons to bring to the pier within twelve
-## turns, a drawbridge that opens the short way for everybody. The rules are scripts/core/battle.gd with data/units_map_v8.json. Checks and captures: dev/crew.gd.
+## MAP_V8, a harbour town early in the morning after rain: one battle in native HD-2D, two wagons to bring to the pier in time, a drawbridge
+## that opens the short way for everybody. The rules are scripts/core/battle.gd with data/units_map_v8_conquest.json (the hard battle, ten
+## turns) or data/units_map_v8.json (the usual one, twelve): --conquest, --normal, or the settings. Checks and captures: dev/crew.gd.
 
 const Ink := preload("res://scenes/map_v8_hd2d/kit/ink.gd")
 const Cast := preload("res://scenes/map_v8_hd2d/kit/cast.gd")
@@ -56,6 +57,7 @@ func _build(asked: Dictionary) -> void:
 	battle = BattleScreen.new()
 	if not asked.is_empty():                     # checks never touch the player's own battle
 		battle.slot = "user://map_v8_hd2d_check_%s.bin" % str(asked.get("slot", OS.get_process_id()))
+	battle.conquest = Options.conquest
 	battle.dock(self)
 	battle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_layer("BattleHud", 15).add_child(battle)        # above the field and its numbers, below its cut-ins
@@ -65,6 +67,7 @@ func _build(asked: Dictionary) -> void:
 	_layer("System", 30).add_child(settings)
 	settings.changed.connect(apply_options)
 	settings.restart.connect(battle.begin)
+	settings.war.connect(battle.change_war)
 	apply_options()
 	battle._wake(true)
 	await battle.scene.rehearse()

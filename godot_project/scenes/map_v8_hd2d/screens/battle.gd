@@ -30,8 +30,6 @@ const NONE: Vector2i = Vector2i(-1, -1)
 const DRAG: float = 26.0
 const PAUSE: float = 0.7                ## a breath between the last order and the turn that ends by itself
 
-const GOAL: String = "12ターン以内に荷馬車2台を桟橋へ"
-
 ## What the terrains of this map are called; the rules only know their keys.
 const TERRAINS: Dictionary = {"wet_cobble": "濡れた石畳", "warehouse": "倉庫", "merchant_house": "商家", "canal": "運河・海", "market_street": "市場通り", "lever": "跳ね橋レバー", "quay": "岸壁", "wood_pier": "木製桟橋", "pier_goal": "指定桟橋", "drawbridge": "跳ね橋"}
 
@@ -44,6 +42,7 @@ const CASES: Array = [
 
 var scene: Node3D
 var slot: String = ""                  ## another place for the suspended battle (checks)
+var conquest: bool = false             ## which battle is on the field; every one has a slot of its own
 var feet: Feet = Feet.new()
 var forecast: Forecast = Forecast.new()
 var band: Band = Band.new()
@@ -100,8 +99,8 @@ var _met: bool = false                 ## the captain has come close: his music 
 ## Loads the battlefield. `host` receives the 3D scene.
 func dock(host: Node) -> void:
 	scene = (load(FIELD) as PackedScene).instantiate()
-	if slot != "":
-		scene.suspend_path = slot
+	scene.conquest = conquest
+	scene.suspend_path = slot_of(conquest)
 	scene.turned.connect(_on_turned)
 	scene.play_opening = false             # nothing plays while the field is only being built
 	host.add_child(scene)
@@ -110,8 +109,51 @@ func dock(host: Node) -> void:
 	scene.hud.visible = false
 	scene.marks.actors = {}                  # its life bars step aside; the numbers that leap out of a hit stay
 	feet.scene = scene
+	_name_faces()
+
+
+## Where a battle waits when it is left.
+func slot_of(hard: bool) -> String:
+	if slot != "":
+		return slot.replace(".bin", "_conquest.bin") if hard else slot
+	return Field.CONQUEST_SLOT if hard else Field.SLOT
+
+
+func title_word() -> String:
+	return "港町の護送　暗夜テスト版" if conquest else "港町の護送"
+
+
+func goal_word() -> String:
+	return "%dターン以内に荷馬車2台を桟橋へ" % scene.game.state.turn_limit
+
+
+## The other battle, from its first turn, on the stage that already stands.
+func change_war(hard: bool) -> void:
+	_close_dialog()
+	_disarm()
+	forecast.close()
+	conquest = hard
+	_strip_unit = null
+	_strip_k = 0.0
+	_duel = []
+	_duel_k = 0.0
+	_banner = {}
+	_queue = []
+	_queue_key = ""
+	_zone = {}
+	_down.clear()
+	scene.suspend_path = slot_of(hard)
+	scene.change_war(hard)
+	_name_faces()
+	begin()
+
+
+## What stands for everybody who can appear in this battle, reinforcements included.
+func _name_faces() -> void:
 	for id: String in scene.actors:
 		var a: Node3D = scene.actors[id]
+		if a is Wagon and _faces.has(id):        # the same two wagons: their pictures are taken only once
+			continue
 		if a is Wagon:
 			var tex: Texture2D = _model_picture(id)
 			_faces[id] = {"figure": {"sheet": tex, "cell": Rect2(0.0, 0.0, 540.0, 420.0)}, "square": Rect2(76.0, 16.0, 388.0, 388.0)}
@@ -772,6 +814,8 @@ func _moment(n: int) -> void:
 func told(h: Dictionary) -> String:
 	if h["unit"] == "":
 		return "敵軍ターン開始前" if h["phase"] == "player" else "自軍ターン開始前"
+	if not scene.game.state.units.has(h["unit"]):
+		return "敵の行動"
 	var other: String = scene.game.state.units[h["other"]].title if scene.game.state.units.has(h["other"]) else ""
 	var deed: String = ""
 	match h["kind"]:
@@ -785,6 +829,8 @@ func told(h: Dictionary) -> String:
 		"repair": deed = "武器を修理"
 		"bridge": deed = "跳ね橋を操作"
 		"escort_order": deed = other + "へ指示"
+		"telegraph": deed = "奥義の構え"
+		"ultimate": deed = "奥義を放つ"
 		_: deed = "行動"
 	return "%s：%s" % [scene.game.state.units[h["unit"]].title, deed]
 
@@ -1081,7 +1127,8 @@ func _refresh() -> void:
 			feet.noted[u.id] = true
 	feet.forecast = {}
 	if fight:
-		feet.forecast[plan["other"]] = int(plan["target_hp"])
+		if plan.has("target_hp"):                 # a staff that hinders takes no life
+			feet.forecast[plan["other"]] = int(plan["target_hp"])
 		if plan.has("hp"):
 			feet.forecast[plan["unit"]] = int(plan["hp"])
 	_threats(sel, tile, quiet or fight)
@@ -1240,8 +1287,10 @@ func _ground(c: Control, s: Rect2, t: Vector2i, right: bool) -> void:
 ## What this place or this wagon has to say, below the terrain in the upper left corner: [label, words, tone]
 func notes(t: Vector2i) -> Array:
 	var st: RefCounted = scene.game.state
-	var out: Array = []
+	var out: Array = coming(t)
 	var u: Unit = st.unit_at(t)
+	if not out.is_empty():
+		return out
 	if wagon(u):
 		var p: Dictionary = scene.signs.plans.get(u.id, {})
 		var stop: bool = st.escorts[u.id].paused
@@ -1270,11 +1319,47 @@ func notes(t: Vector2i) -> Array:
 				why.append(on.title)
 		out.append(["橋の上", "なし　動かせる" if why.is_empty() else "%s　動かせない" % "・".join(why), Ink.PALE if why.is_empty() else Ink.FOE])
 		out.append(["操作", "レバーの上で1行動", Ink.MUTED])
+		if st.bridges[scene.BRIDGE].enemy_operable:
+			var hands: Array = st.living("enemy").filter(func(e: Unit) -> bool: return e.spawn.get("saboteur", false))
+			out.append(["敵の操作", "敵も橋を上げられる", Ink.FOE])
+			out.append(["工作兵", "・".join(hands.map(func(e: Unit) -> String: return "%s %s" % [e.title, spot(e.pos)])) if not hands.is_empty() else "撃破済み　もう上げられない", Ink.PALE if not hands.is_empty() else Ink.GOOD])
 	elif tile.terrain == "pier_goal":
 		out.append(["到着", "%d / %d 台" % [arrived(), st.escorts.size()], Ink.GOLD_HI])
 		out.append(["勝利", "%dターン以内に2台とも到着" % st.turn_limit, Ink.PALE])
 		out.append(["敗北", "主人公か荷馬車を失う・時間切れ", Ink.FOE])
 	return out
+
+
+## Who is announced for this tile: when, what, with which weapon. The frame on the floor says where; nothing floats over the board.
+func coming(t: Vector2i) -> Array:
+	var st: RefCounted = scene.game.state
+	var data: RefCounted = scene.game.data
+	for w: Dictionary in st.warnings:
+		if w["type"] != "reinforcement" or not t in w["area"]:
+			continue
+		var s: Dictionary = st.reserves[w["unit"]]
+		var u: Unit = Unit.new(data, s, "enemy")
+		var out: Array = [["増援予告", u.title, Ink.FOE]]
+		var left: int = int(w["due"]) - int(st.turn)
+		out.append(["出現", "第%dターン開始時%s" % [int(w["due"]), "（次のターン）" if left == 1 else ""], Ink.WARN])
+		out.append(["兵種", "%s　HP %d　移動 %d" % [u.job.name, int(u.stats.hp), u.movement_points()], Ink.PALE])
+		var item: Dictionary = u.weapon()
+		if not item.is_empty():
+			out.append(["武器", "%s　射程 %s" % [item.name, Dossier.Link.reach(item)], Ink.PALE])
+		var known: Array = u.skill_details().map(func(k: Dictionary) -> String: return str(k["name"]))
+		if not known.is_empty():
+			out.append(["能力", "・".join(known), Ink.WARN])
+		if squad_name(u) != "":
+			out.append(["小隊", squad_name(u), Ink.PALE])
+		out.append(["行動", "出現した次のターンから", Ink.MUTED])
+		out.append(["妨害", "このマスに立つ間は出現が延びる", Ink.MUTED])
+		return out
+	return []
+
+
+## The name of the squad somebody belongs to, or "".
+func squad_name(u: Unit) -> String:
+	return str((scene.game.data.chapter.get("squads", {}) as Dictionary).get(u.squad, u.squad))
 
 
 ## A place in words the player can count on the board: column and row from the upper left.
@@ -1291,7 +1376,7 @@ func _notes(c: Control, s: Rect2, t: Vector2i) -> void:
 	if rows.is_empty():
 		return
 	var u: Unit = scene.game.state.unit_at(t)
-	var head: float = 46.0 if wagon(u) else 0.0
+	var head: float = 46.0 if wagon(u) and rows[0][0] == "HP" else 0.0
 	var wide: float = 0.0
 	for r: Array in rows:
 		wide = maxf(wide, Ink.wide(Ink.bold, r[1], 28))
@@ -1430,8 +1515,8 @@ func _paint_opening(c: Control) -> void:
 	var y: float = size.y * 0.56
 	Ink.band(c, Rect2(0.0, y - 20.0, size.x, 210.0), [[0.0, Color(Ink.NIGHT, 0.0)], [0.3, Color(Ink.NIGHT, 0.72 * k)], [0.7, Color(Ink.NIGHT, 0.72 * k)], [1.0, Color(Ink.NIGHT, 0.0)]])
 	Ink.say(c, Ink.roman, Rect2(0.0, y - 6.0, size.x, 50.0), "TACTICAL MAP  V8", 38, Color(Ink.GOLD_HI, k), 0.5, 6)
-	Ink.say(c, Ink.serif, Rect2(0.0, y + 40.0, size.x, 80.0), "港町の護送", 64, Color(Ink.PALE, k), 0.5, 10)
-	Ink.say(c, Ink.bold, Rect2(0.0, y + 124.0, size.x, 50.0), "勝利条件　" + GOAL, 32, Color(Ink.GOLD_HI, k), 0.5, 6)
+	Ink.say(c, Ink.serif, Rect2(0.0, y + 40.0, size.x, 80.0), title_word(), 64, Color(Ink.PALE, k), 0.5, 10)
+	Ink.say(c, Ink.bold, Rect2(0.0, y + 124.0, size.x, 50.0), "勝利条件　" + goal_word(), 32, Color(Ink.GOLD_HI, k), 0.5, 6)
 
 
 ## The key at the end of the strip; the finger may press anywhere on the strip.
@@ -1522,6 +1607,8 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 			note = "盾 %d/%d" % [u.shields, u.max_shields]
 		elif u.broken > 0:
 			note = "ブレイク中"
+		elif not own and u.spawn.get("saboteur", false):
+			note = "橋工作兵"
 		elif not Dossier.ails(u).is_empty():
 			note = "・".join(Dossier.ails(u))
 		elif not own:
@@ -1591,7 +1678,7 @@ func _paint_dialog() -> void:
 			_paint_leaves(c, Rect2(box.position.x + 24.0, box.position.y + 20.0, 250.0, 130.0), down)
 			Ink.say(c, Ink.serif, Rect2(box.position.x + 304.0, box.position.y + 18.0, box.size.x - 320.0, 60.0), "下りている橋を上げる" if down else "上がっている橋を下ろす", 40, Ink.WARN, 0.0, 6)
 			Ink.say(c, Ink.bold, Rect2(box.position.x + 304.0, box.position.y + 78.0, box.size.x - 320.0, 40.0), "運河の2×2マスが渡れなくなる" if down else "運河の2×2マスが渡れる近道になる", 30, Ink.PALE)
-			Ink.say(c, Ink.bold, Rect2(box.position.x + 304.0, box.position.y + 116.0, box.size.x - 320.0, 40.0), "敵も荷馬車も、北の迂回路を使う" if down else "敵も渡れる　荷馬車の進路も変わる", 28, Ink.MUTED)
+			Ink.say(c, Ink.bold, Rect2(box.position.x + 304.0, box.position.y + 116.0, box.size.x - 320.0, 40.0), "敵も荷馬車も、北の迂回路を使う" if down else ("敵も渡れる　敵の工作兵は上げ返せる" if scene.game.state.bridges[scene.BRIDGE].enemy_operable else "敵も渡れる　荷馬車の進路も変わる"), 28, Ink.MUTED)
 			Ink.say(c, Ink.bold, Rect2(r.position.x, r.position.y + 352.0, r.size.x, 50.0), "すぐに動きます　橋の上にだれかいる間は動かせません", 30, Ink.WARN, 0.5)
 		"escort":
 			Ink.say(c, Ink.serif, title, "荷馬車への指示", 48, Ink.GOLD_HI, 0.5, 6)

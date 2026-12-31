@@ -34,10 +34,13 @@ const Player := preload("res://scripts/vfx/vfx_player.gd")
 const SCREEN: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/screen.gdshader")
 const SHOCK: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/shock.gdshader")
 const WAR: String = "res://data/units_map_v8.json"
+const CONQUEST: String = "res://data/units_map_v8_conquest.json"       ## the same ground, sharper enemies, two waves, ten turns
 const CAST: String = "res://scenes/ch01_battle/cast.json"
 const SLOT: String = "user://map_v8_hd2d_suspend.bin"
+const CONQUEST_SLOT: String = "user://map_v8_hd2d_conquest_suspend.bin"
 const PARTY: Dictionary = {"hero": "elias", "rider": "celia", "wshield": "rocco", "wbow": "lutz", "wheal": "therese", "wmage": "alma", "eshield": "bern", "ebow": "sakunosuke", "eheal": "finn", "emage": "miriam"}
-const FOES: Dictionary = {"fighter": "enemy_fighter", "myrmidon": "enemy_myrmidon", "soldier": "enemy_soldier", "armor_knight": "enemy_armor", "mercenary": "enemy_mercenary", "archer": "enemy_archer", "mage": "enemy_mage", "cleric": "enemy_cleric", "cavalier": "enemy_soldier"}      ## there is no drawn rider: a lancer stands for him
+const FOES: Dictionary = {"fighter": "enemy_fighter", "myrmidon": "enemy_myrmidon", "soldier": "enemy_soldier", "armor_knight": "enemy_armor", "mercenary": "enemy_mercenary", "archer": "enemy_archer", "mage": "enemy_mage", "cleric": "enemy_cleric", "cavalier": "enemy_soldier",       ## there is no drawn rider: a lancer stands for him
+	"crossbowman": "enemy_archer", "shinobi": "enemy_myrmidon", "dark_mage": "enemy_mage", "general_or_captain_provisional": "enemy_boss"}
 const CAPTAINS: Dictionary = {"captain": "enemy_boss"}
 const BRIDGE: String = "canal"
 ## Where the eyes and the chin are in the pictures of the four whom cast.json does not know yet.
@@ -52,6 +55,7 @@ const HOME_PPM: float = 34.0
 const WHOLE: Dictionary = {"at": Vector3(12.0, 0.4, 7.4), "ppm": 19.0, "yaw": Eye.YAW, "pitch": 44.0}      ## the whole quarter
 const NONE: Vector2i = Vector2i(-1, -1)
 
+@export var conquest: bool = false        ## which of the two battles
 @export var suspend_path: String = SLOT
 @export var auto_suspend: bool = true
 @export var play_opening: bool = true
@@ -87,6 +91,7 @@ var _edges: Dictionary = {}
 var _shift: float = 0.0
 var _look_through: float = 0.0
 var _roofs_seen: int = 0
+var _spare: bool = false                ## another battle has just been chosen: what lies in its slot stays until the first order
 
 
 func _ready() -> void:
@@ -109,7 +114,7 @@ func _ready() -> void:
 	stage.name = "Stage"
 	root.add_child(stage)
 	stage.build(viewport, post)
-	game = Battle.new(WAR)
+	game = Battle.new(war())
 	if game.data.error != "":
 		push_error(game.data.error)
 		return
@@ -138,8 +143,33 @@ func _look() -> void:
 	post.dof_bottom_radius = 7.0
 
 
+func war() -> String:
+	return CONQUEST if conquest else WAR
+
+
+## The other battle on the same ground: the stage stays, the figures are new. _start() has to follow.
+func change_war(on: bool) -> void:
+	director.cancel(game.state.snapshot())
+	director.forget()
+	hud.duel_a = null
+	hud.duel_b = null
+	hud._duel_on = false
+	conquest = on
+	for a: Actor in actors.values():
+		a.get_parent().remove_child(a)
+		a.queue_free()
+	actors.clear()                                   # the plates, the staging and the interface hold the same dictionary
+	game = Battle.new(war())
+	_muster()
+	_spare = true
+
+
 func _muster() -> void:
-	for unit: Unit in game.state.units.values():
+	var all: Array = game.state.units.values()
+	for spawn: Dictionary in game.state.reserves.values():       # those who are still on their way wait unseen
+		if not game.state.units.has(spawn["unit_id"]):
+			all.append(Unit.new(game.data, spawn, "enemy"))
+	for unit: Unit in all:
 		if game.state.escorts.has(unit.id):
 			var w: Wagon = Wagon.new()
 			stage.add_child(w)
@@ -150,6 +180,8 @@ func _muster() -> void:
 		stage.add_child(a)
 		a.setup(unit, PARTY.get(unit.id, CAPTAINS.get(unit.id, FOES.get(unit.job.id, "enemy_soldier"))))
 		a.facing_left = unit.team != "player"
+		a.visible = game.state.units.has(unit.id)
+		a.alive = a.visible
 		actors[unit.id] = a
 
 
@@ -236,6 +268,7 @@ func _wire() -> void:
 	director.banner.connect(hud.banner)
 	director.duel.connect(hud.duel)
 	director.idle.connect(_on_idle)
+	director.spanned.connect(_plan)
 	director.began.connect(func() -> void: hud.busy = true)
 	post.quality_changed.connect(_on_quality)
 	hud.resized.connect(_fit)
@@ -324,7 +357,7 @@ func rehearse() -> void:
 # --- Battle -------------------------------------------------------------------------------------------------
 
 func _start(try_resume: bool) -> void:
-	game = Battle.new(WAR)
+	game = Battle.new(war())
 	var resumed: bool = try_resume and auto_suspend and Suspend.resume(game, suspend_path)
 	_measure()
 	game.changed.connect(_on_changed)
@@ -347,8 +380,9 @@ func _start(try_resume: bool) -> void:
 		(actors[id] as Actor).facing_left = (actors[id] as Actor).team != "player"
 	_refresh()
 	_point_wagons(true)
-	if not try_resume and auto_suspend:
+	if not try_resume and auto_suspend and not _spare:
 		keep()
+	_spare = false
 	hud.busy = false
 	if play_opening and not resumed:
 		_opening()
@@ -410,8 +444,8 @@ func _measure() -> void:
 
 func _on_changed(events: Array) -> void:
 	turned.emit(events)
-	if events.is_empty() or not events.any(func(e: Dictionary) -> bool: return e["kind"] == "escort"):
-		_plan()                                      # otherwise the lines stay until every wagon has rolled along its own
+	if events.is_empty() or not events.any(func(e: Dictionary) -> bool: return e["kind"] in ["escort", "bridge"]):
+		_plan()                                      # otherwise the lines stay until every wagon has rolled along its own, or the bridge moves
 	if auto_suspend and not keep():
 		hud.notice = "中断データを書き込めませんでした"
 	else:
@@ -707,6 +741,11 @@ func pick_tile(t: Vector2i) -> void:
 	if hud.mode != "" or director.busy() or game.state.phase != "player" or game.state.result != "" or not game.state.grid.cells.has(t):
 		return
 	hud.notice = ""
+	var friend: Unit = game.state.unit_at(t)          # from a chosen square a friend further off can be reached with another staff
+	if selection.actionable() and selection.destination != NONE and friend != null and friend != selection.unit and friend.team == "player" and not selection.reach.has(t) and _other_weapon(t):
+		_attend()
+		_refresh()
+		return
 	selection.pick(t)
 	if selection.hint != "" and selection.actionable():
 		_other_weapon(t)
@@ -716,7 +755,7 @@ func pick_tile(t: Vector2i) -> void:
 
 
 ## The weapon in hand does not reach: take the first one that does, as the forecast can still be changed.
-func _other_weapon(t: Vector2i) -> void:
+func _other_weapon(t: Vector2i) -> bool:
 	var was: Array = [selection.slot, selection.art]
 	for o: Dictionary in Actions.options(selection.unit):
 		selection.slot = o["slot"]
@@ -724,10 +763,11 @@ func _other_weapon(t: Vector2i) -> void:
 		selection._update_reach()
 		if selection._target(t):
 			selection.hint = ""
-			return
+			return true
 	selection.slot = was[0]
 	selection.art = was[1]
 	selection._update_reach()
+	return false
 
 
 ## Everything that can be reached with anything in the bag, not only with the weapon in hand.

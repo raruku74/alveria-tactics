@@ -8,6 +8,7 @@ signal began
 signal banner(title: String, family: String, foe: bool)
 signal duel(a: Actor, b: Actor)        ## both null: the duel is over
 signal landed(target: Actor)
+signal spanned                         ## the bridge has begun to move, and again when it is at rest: the ways are others now
 
 const Kit := preload("res://scenes/map_v8_hd2d/field/world/kit.gd")
 const Actor := preload("res://scenes/map_v8_hd2d/field/play/actor.gd")
@@ -23,7 +24,9 @@ const Player := preload("res://scripts/vfx/vfx_player.gd")
 const WALK: float = 4.3                ## tiles per second
 const MELEE: Dictionary = {"sword": &"sword_slash", "lance": &"lance_thrust", "axe": &"axe_cleave"}
 const SPIRIT: Dictionary = {"storm_sword": "thunder", "flame_lance": "fire", "gale_axe": "wind"}      ## magic weapons: from afar they cast
-const THROWN: Dictionary = {"lance": &"lance_throw", "axe": &"axe_throw", "bow": &"bow_shot"}
+const THROWN: Dictionary = {"lance": &"lance_throw", "axe": &"axe_throw", "bow": &"bow_shot", "crossbow": &"bow_shot", "hidden": &"shuriken_throw"}
+const SPELLS: Array = ["fire", "wind", "thunder", "ice", "dark"]
+const AFTER: Array = ["poison_strike", "seal_def", "lunge", "post_combat_heal", "push", "drain"]      ## what a fight leaves behind: still seen from close by
 const ROLL: float = 2.6                ## tiles per second of a wagon
 ## The last picture: the pier, the ship that takes the load, the sun on the water.
 const KEEP: Dictionary = {"at": Vector3(20.6, 0.9, 7.6), "ppm": 27.0, "yaw": -30.0, "pitch": 30.0}
@@ -79,6 +82,14 @@ func setup() -> void:
 	vfx.reset_pose.connect(_on_reset)
 
 
+## The figures are about to be replaced.
+func forget() -> void:
+	_va = null
+	_vb = null
+	_ghost = {}
+	_bags = {}
+
+
 func busy() -> bool:
 	return _busy
 
@@ -127,7 +138,12 @@ func _settle(snapshot: Dictionary) -> void:
 	stage.pull(down, true)
 	_clear_cargo()
 	var over: bool = str(snapshot["result"]) == "victory"
+	signs.warn((snapshot.get("field", {}) as Dictionary).get("warnings", []), int(snapshot["turn"]))
 	for id: String in actors:
+		if not (snapshot["units"] as Dictionary).has(id):            # still on the way, or on the way again after a turn back in time
+			(actors[id] as Actor).alive = false
+			(actors[id] as Actor).visible = false
+			continue
 		var s: Dictionary = snapshot["units"][id]
 		(actors[id] as Actor).sync(s, ground, _family(s))
 		if actors[id] is Wagon:
@@ -164,7 +180,7 @@ func _run() -> void:
 	var gen: int = _gen
 	while not _queue.is_empty():
 		var job: Dictionary = _queue.pop_front()
-		await _play_all(job["events"], gen)
+		await _play_all(job["events"], job["snapshot"]["units"], gen)
 		if gen != _gen:
 			return
 		if str(job["snapshot"]["result"]) == "victory":
@@ -178,12 +194,12 @@ func _run() -> void:
 	idle.emit()
 
 
-func _play_all(events: Array, gen: int) -> void:
+func _play_all(events: Array, units: Dictionary, gen: int) -> void:
 	var i: int = 0
 	while i < events.size():
 		var e: Dictionary = events[i]
 		var kind: String = e["kind"]
-		if not kind in ["strike", "lost", "retreat", "cancel", "heal", "status"]:
+		if not kind in ["strike", "lost", "retreat", "cancel", "heal", "status"] and not kind in AFTER:
 			await _go_home(gen)
 			if gen != _gen:
 				return
@@ -213,6 +229,39 @@ func _play_all(events: Array, gen: int) -> void:
 				await _hinder(e, gen)
 			"bridge":
 				await _span(e, gen)
+			"poison_strike":
+				await _venom(e, gen)
+			"seal_def":
+				await _seal(e, gen)
+			"lunge":
+				await _pass(e, gen)
+			"push":
+				await _shove(e, gen)
+			"post_combat_heal", "drain":
+				Sound.se("se_staff_heal")
+				_mend(actors[e["unit"]], int(e["amount"]))
+				await _wait(0.40, gen)
+			"telegraph":
+				if not e.has("type"):                    # a commander raises his weapon
+					await _threaten(e, gen)
+				else:
+					var said: Array = [e]
+					while i + 1 < events.size() and events[i + 1]["kind"] == "telegraph" and events[i + 1].has("type"):
+						i += 1
+						said.append(events[i])
+					await _forewarn(said, gen)
+			"reinforcement":
+				var wave: Array = [e]
+				while i + 1 < events.size() and events[i + 1]["kind"] == "reinforcement":
+					i += 1
+					wave.append(events[i])
+				await _arrive(wave, units, gen)
+			"ultimate":
+				var blows: Array = []
+				while i + 1 < events.size() and events[i + 1]["kind"] in ["strike", "lost", "retreat"]:
+					i += 1
+					blows.append(events[i])
+				await _ultimate(e, blows, gen)
 			"escort_order":
 				await _tell(e, gen)
 			"escort":
@@ -317,7 +366,7 @@ func _cue(id: String, after: float, gen: int) -> void:
 
 
 func _swish(family: String, a: Actor, b: Actor, contact: float, gen: int) -> void:
-	var far: bool = Vector2(a.position.x - b.position.x, a.position.z - b.position.z).length() > 1.6
+	var far: bool = Vector2(a.position.x - b.position.x, a.position.z - b.position.z).length() > 1.2      # two tiles, also around a corner
 	match family:
 		"lance":
 			_cue("se_javelin_throw" if far else "se_spear_thrust", contact - (0.05 if far else 0.15), gen)
@@ -328,7 +377,7 @@ func _swish(family: String, a: Actor, b: Actor, contact: float, gen: int) -> voi
 		"crossbow":
 			_cue("se_crossbow_shoot", contact - 0.05, gen)
 		"hidden":
-			_cue("se_shuriken_throw", contact - 0.10, gen)
+			_cue("se_shuriken_throw" if far else "se_katana_slash", contact - (0.10 if far else 0.09), gen)
 		"gauntlet":
 			_cue("se_fist_punch", contact - 0.05, gen)
 		_:
@@ -378,12 +427,12 @@ func _strike(e: Dictionary, gen: int) -> void:
 			await get_tree().process_frame
 		Engine.time_scale = 1.0
 	else:
-		await _go_duel(a, b, grand, gen, false, 0.32 if family in ["fire", "wind", "thunder"] else 0.0)
+		await _go_duel(a, b, grand, gen, false, 0.32 if family in SPELLS else 0.0)
 	if gen != _gen:
 		return
-	if family in ["fire", "wind", "thunder"]:
+	if family in SPELLS:
 		await _cast(a, b, e, family, tone, grand, gen)
-	elif family == "bow" or gap > 1.6:
+	elif family in ["bow", "crossbow"] or gap > 1.2:
 		await _shoot(a, b, e, family, tone, grand, gen)
 	elif grand and hit:
 		await _vault(a, b, e, family, tone, critical, gen)
@@ -609,6 +658,24 @@ func _cast(a: Actor, b: Actor, e: Dictionary, family: String, tone: Color, grand
 		"thunder":
 			_cue(roar, 0.02, gen)
 			fx.motes(foot, tone, 14, 0.5)
+		"ice":                                   # the air freezes from the ground up
+			_cue(roar, 0.06, gen)
+			fx.motes(foot, Color(0.86, 0.97, 1.0), 26, 0.5)
+			fx.pillar(foot, tone, 0.56, 1.5, 0.75, -0.5, 0.34)
+			for i: int in range(2):
+				fx.spiral(foot, tone, 0.58, 1.1, 1.2, TAU * float(i) / 2.0, 0.07, 0.5)
+			await _wait(0.12, gen)
+			if gen != _gen:
+				return
+		"dark":                                  # everything is drawn to the middle first
+			_cue(roar, 0.10, gen)
+			for i: int in range(4):
+				fx.spiral(foot, tone, 0.78, 1.25, -1.7, TAU * float(i) / 4.0, 0.10, 0.6)
+			fx.halo(b.chest(), tone, 1.5, 0.45, 0.10)
+			fx.motes(foot, Color(0.50, 0.24, 0.86), 24, 0.55)
+			await _wait(0.22, gen)
+			if gen != _gen:
+				return
 	fx.glow(b.chest() + Vector3(0.0, 0.35, 0.0), tone, 1.5 if family == "wind" else 2.9, 4.6, 0.20, 0.12, 0.70)
 	await _wait(0.20, gen)
 	if gen != _gen:
@@ -645,6 +712,14 @@ func _burst(family: String, foot: Vector3, tone: Color, k: float) -> void:
 				fx.bolt(foot + Vector3(0, 0.15, 0), foot + Vector3(cos(ang) * 1.1, 0.12, sin(ang) * 0.9), tone, 0.08, 0.30, 0.10)
 			fx.sparks(foot + Vector3(0.0, 0.3, 0.0), Vector3.UP, int(40.0 * k), 1.2, tone)
 			_flash = 0.55
+		"ice":
+			fx.glass(foot + Vector3(0.0, 0.45, 0.0), int(46.0 * k), 1.25 * k)
+			fx.halo(foot + Vector3(0.0, 0.5, 0.0), tone, 1.35 * k, 0.34, 0.12)
+			fx.emit(int(40.0 * k), foot + Vector3(0.0, 0.2, 0.0), [Color(1.0, 1.0, 1.0), Color(0.66, 0.90, 1.0), Color(0.36, 0.66, 0.96)], {"spread": Vector3(0.35, 0.1, 0.3), "cone": 55.0, "speed": Vector2(1.6, 4.2), "fall": 7.0, "life": Vector2(0.35, 0.8), "size": Vector2(2, 4), "shape": 1.0, "solid": 0.5})
+		"dark":
+			fx.pillar(foot, tone, 0.60 * k, 2.5 * k, 0.75, -0.9, 0.9)
+			fx.halo(foot + Vector3(0.0, 0.5, 0.0), Color(0.86, 0.66, 1.0), 1.7 * k, 0.4, 0.14)
+			fx.emit(int(48.0 * k), foot + Vector3(0.0, 0.35, 0.0), [Color(0.90, 0.72, 1.0), Color(0.62, 0.30, 0.98), Color(0.30, 0.12, 0.52)], {"spread": Vector3(0.35, 0.3, 0.3), "cone": 100.0, "speed": Vector2(1.2, 4.0), "fall": -0.6, "drag": 2.4, "life": Vector2(0.4, 1.0), "size": Vector2(1, 3)})
 	_ground_burst_at(foot, tone, 1.2 * k)
 
 
@@ -910,11 +985,364 @@ func _hinder(e: Dictionary, gen: int) -> void:
 		fx.circle(b.position, Color(0.70, 0.52, 1.0), 1.9, 0.2, 0.5, 0.4)
 		for i: int in range(3):
 			fx.spiral(b.position, Color(0.70, 0.52, 1.0), 0.5, 1.3, -1.4, TAU * float(i) / 3.0, 0.12, 0.6)
+		if int((game.state.units[b.id].timed.get("mov", {}) as Dictionary).get("amount", 0)) > 0:      # rooted to the spot
+			fx.circle(b.position, Color(0.62, 0.90, 1.0), 1.5, 0.15, 0.6, 0.5, 0.6)
+			fx.glass(b.position + Vector3(0.0, 0.25, 0.0), 24, 0.8)
+			b.set_flash(Color(0.62, 0.90, 1.0, 0.6))
+			marks.pop(b, "移動不可", "blue", 0.10, 0, 0.72)
+			_animate(0.5, gen, func(k: float) -> void: b.set_flash(Color(0.62, 0.90, 1.0, 0.6 * (1.0 - k))))
 	else:
 		await _dodge(a, b, gen)
 	await _wait(0.6, gen)
 	if gen == _gen:
 		await _recover(a, gen)
+
+
+# --- After the blows ----------------------------------------------------------------------------------------------
+
+## Venom on the blade: the life that goes after the fight, never the last point of it. The number and the bar come from the rules.
+func _venom(e: Dictionary, gen: int) -> void:
+	var b: Actor = actors[e["target"]]
+	var green: Color = Color(0.62, 0.92, 0.26)
+	var violet: Color = Color(0.64, 0.26, 0.96)
+	await _look_at(b.position, gen)
+	await _wait(0.10, gen)
+	if gen != _gen:
+		return
+	Sound.se("se_debuff")
+	fx.circle(b.position, violet, 1.7, 0.16, 0.45, 0.4, 0.7)
+	fx.motes(b.position, violet, 22, 0.36)
+	fx.motes(b.position, green, 18, 0.30)
+	fx.halo(b.chest(), green, 1.0, 0.40, 0.12)
+	fx.glow(b.chest() + Vector3(0.0, 0.2, 0.2), violet, 2.0, 2.8, 0.06, 0.25, 0.4)
+	for i: int in range(3):
+		fx.spiral(b.position, green if i == 1 else violet, 0.42, 1.2, 1.3, TAU * float(i) / 3.0, 0.09, 0.55)
+	marks.pop(b, "蛇毒 -%d" % int(e["amount"]), "venom", 0.05, 0, 0.9)
+	var from: float = b.shown_hp
+	var to: float = float(e["hp"])
+	var ok: bool = await _animate(0.55, gen, func(k: float) -> void:
+		b.set_flash(Color(green.lerp(violet, 0.5 - 0.5 * cos(k * TAU * 1.5)), 0.85 * (1.0 - k)))
+		b.set_lean(2.5 * sin(k * PI * 5.0) * (1.0 - k))
+		b.shown_hp = lerpf(from, to, minf(1.0, k * 1.5)))
+	if not ok:
+		return
+	b.set_flash(Color(1, 1, 1, 0))
+	b.set_lean(0.0)
+	b.shown_hp = to
+	await _wait(0.25, gen)
+
+
+## The guard gives way for a turn.
+func _seal(e: Dictionary, gen: int) -> void:
+	var b: Actor = actors[e["target"]]
+	var tone: Color = Color(0.56, 0.48, 1.0)
+	await _look_at(b.position, gen)
+	await _wait(0.06, gen)
+	if gen != _gen:
+		return
+	Sound.se("se_debuff")
+	fx.halo(b.chest(), tone, 1.5, 0.42, 0.12)
+	fx.glass(b.chest(), 18, 0.7)
+	fx.circle(b.position, tone, 1.6, 0.14, 0.40, 0.4, 0.6)
+	fx.motes(b.position, tone, 16, 0.34)
+	marks.pop(b, "守備 -%d" % int(e["amount"]), "seal", 0.05, 0, 0.8)
+	var ok: bool = await _animate(0.45, gen, func(k: float) -> void: b.set_flash(Color(tone, 0.7 * (1.0 - k))))
+	if ok:
+		b.set_flash(Color(1, 1, 1, 0))
+		await _wait(0.22, gen)
+
+
+## Both change places at the same time, each a little to one side so that they pass. The places are real all the way: rings, life bars and the
+## houses that open follow the feet, and both tiles belong to their new owners when they arrive.
+func _pass(e: Dictionary, gen: int) -> void:
+	var a: Actor = actors[e["unit"]]
+	var b: Actor = actors[e["target"]]
+	var a0: Vector3 = ground.stand(e["from"])
+	var b0: Vector3 = ground.stand(e["target_from"])
+	var a1: Vector3 = ground.stand(e["to"])
+	var b1: Vector3 = ground.stand(e["target_to"])
+	var sinks: Array[float] = [a.sink, ground.sink(e["to"]), b.sink, ground.sink(e["target_to"])]
+	var d: Vector3 = _flat(a1 - a0)
+	var side: Vector3 = Vector3(-d.z, 0.0, d.x) * 0.30
+	var tone: Color = Color(0.60, 0.86, 1.0) if a.team == "player" else Color(1.0, 0.52, 0.34)
+	banner.emit("切り込み ─ 位置が入れ替わる", "", a.team == "enemy")
+	await _look_at((a0 + a1) * 0.5, gen)
+	await _wait(0.08, gen)
+	if gen != _gen:
+		return
+	Sound.se("se_weapon_miss")
+	_step_sound(a)
+	fx.dust(a0, 8, 1.1)
+	fx.dust(b0, 6, 0.9)
+	a.play("walk")
+	b.play("walk")
+	a.tile = e["to"]
+	b.tile = e["target_to"]
+	var trail: Array[float] = [0.0]
+	var ok: bool = await _animate(0.46, gen, func(k: float) -> void:
+		var s: float = k * k * (3.0 - 2.0 * k)
+		var out: Vector3 = side * sin(s * PI)
+		a.position = a0.lerp(a1, s) + out
+		b.position = b0.lerp(b1, s) - out
+		a.sink = lerpf(sinks[0], sinks[1], s)
+		b.sink = lerpf(sinks[2], sinks[3], s)
+		if k - trail[0] > 0.14 and k < 0.9:
+			trail[0] = k
+			a.afterimage(tone, 0.26)
+			stage.roofs.hurry())
+	if not ok:
+		return
+	a.position = a1
+	b.position = b1
+	a.play("idle")
+	b.play("idle")
+	_face(a, b)
+	stage.roofs.hurry()
+	_step_sound(b)
+	fx.dust(a1, 6, 0.9)
+	fx.wave(a1, tone, 0.8, 0.32, 0.8)
+	await _wait(0.30, gen)
+
+
+## Driven back by the blow.
+func _shove(e: Dictionary, gen: int) -> void:
+	var v: Actor = actors[e["target"]]
+	var from: Vector3 = v.position
+	var to: Vector3 = ground.stand(e["to"])
+	var s0: float = v.sink
+	var s1: float = ground.sink(e["to"])
+	v.tile = e["to"]
+	fx.dust(from, 10, 1.2)
+	var ok: bool = await _animate(0.24, gen, func(k: float) -> void:
+		v.position = from.lerp(to, 1.0 - pow(1.0 - k, 2.0))
+		v.sink = lerpf(s0, s1, k))
+	if ok:
+		stage.roofs.hurry()
+		fx.dust(to, 6, 0.8)
+		await _wait(0.18, gen)
+
+
+# --- The captain's announced blow ------------------------------------------------------------------------------
+
+## He raises the axe and the light turns to blood; the tiles he means stay marked until it falls.
+func _threaten(e: Dictionary, gen: int) -> void:
+	var v: Actor = actors[e["unit"]]
+	_leave_home()
+	_dark_to = 0.62
+	_night = Vector3(0.46, 0.17, 0.20)
+	_close_to = 0.55
+	duel.emit(v, null)
+	marks.focus = {"": true}
+	_spotlight([v])
+	if not still:
+		stage.eye.smoothing = 9.0
+		stage.eye.frame({"at": v.position + Vector3(0.0, 0.62, 0.0), "ppm": CLOSE_UP, "yaw": -30.0, "pitch": 22.0})
+	banner.emit("奥義予告 ─ %s" % _finest(v), "axe", true)
+	await _wait(0.55, gen)
+	if gen != _gen:
+		return
+	v.play("attack")
+	v.speed = 0.75
+	await _wait(maxf(0.1, (v.mark("hit") - 0.32) / 0.75), gen)
+	if gen != _gen:
+		return
+	v.speed = 0.0
+	v.shown_charge = true
+	Sound.se("se_dark_small")
+	fx.circle(v.position, Color(1.0, 0.20, 0.12), 3.0, 0.4, 0.8, 0.5, 0.15)
+	fx.pillar(v.position + Vector3(0.0, 0.0, -0.25), Color(1.0, 0.24, 0.14), 0.8, 3.0, 1.4, 0.5, 0.42)
+	fx.motes(v.position, Color(1.0, 0.30, 0.18), 60, 0.7)
+	fx.glow(v.chest() + Vector3(0.0, 0.8, 0.3), Color(1.0, 0.26, 0.14), 1.9, 5.0, 0.25, 0.6, 0.6)
+	fx.halo(v.chest(), Color(1.0, 0.30, 0.18), 2.4, 0.6)
+	_shake = 2.0
+	_shake_t = 0.0
+	await _wait(0.95, gen)
+	if gen != _gen:
+		return
+	v.speed = 1.0
+	v.play("idle")
+	for cell: Vector2i in e["area"]:
+		fx.wave(ground.center(cell), Color(1.0, 0.26, 0.14), 0.7, 0.5)
+	await _wait(0.30, gen)
+
+
+func _finest(v: Actor) -> String:
+	return str(game.data.arts[game.state.units[v.id].ultimate.art_id]["name"])
+
+
+## One leap, one blow over all the announced tiles, whoever still stands there.
+func _ultimate(e: Dictionary, blows: Array, gen: int) -> void:
+	var v: Actor = actors[e["unit"]]
+	var mid: Vector3 = Vector3.ZERO
+	for cell: Vector2i in e["area"]:
+		mid += ground.center(cell)
+	mid /= maxf(1.0, float((e["area"] as Array).size()))
+	_leave_home()
+	_dark_to = 0.72
+	_night = Vector3(0.42, 0.18, 0.22)
+	_close_to = 0.6
+	duel.emit(v, null)
+	marks.focus = {"": true}
+	var lit: Array = [v]
+	for s: Dictionary in blows:
+		if s["kind"] == "strike":
+			marks.focus[s["target"]] = true
+			lit.append(actors[s["target"]])
+	_spotlight(lit)
+	_turn(v, mid - v.position)
+	banner.emit(_finest(v), "axe", true)
+	if not still:
+		stage.eye.smoothing = 9.0
+		stage.eye.frame({"at": (v.position * 1.6 + mid * 0.4) * 0.5 + Vector3(0.0, 0.55, 0.0), "ppm": 84.0, "yaw": -30.0, "pitch": 26.0})
+	v.shown_charge = false
+	v.play("attack")
+	v.speed = 0.8
+	Sound.se("se_combat_art")
+	fx.circle(v.position, Color(1.0, 0.24, 0.12), 2.6, 0.3, 0.4, 0.3, 0.1)
+	fx.motes(v.position, Color(1.0, 0.36, 0.18), 50, 0.6)
+	fx.glow(v.chest() + Vector3(0.0, 0.8, 0.3), Color(1.0, 0.24, 0.10), 2.6, 5.0, 0.3, 0.3, 0.3)
+	await _wait(maxf(0.1, v.mark("hit") - 0.18) / 0.8, gen)
+	if gen != _gen:
+		return
+	v.speed = 0.0
+	_ghost = {"who": v, "tone": Color(1.0, 0.36, 0.22), "t": 0.0}
+	var near: Vector3 = _flat(mid - v.position) * 0.42
+	if not still:
+		stage.eye.smoothing = 8.0
+		stage.eye.frame({"at": (v.position + mid) * 0.5 + Vector3(0.0, 1.5, 0.0), "ppm": 58.0, "yaw": -30.0, "pitch": 28.0})
+	var ok: bool = await _animate(0.52, gen, func(k: float) -> void:
+		v.lift = _arc(k) * 1.7
+		v.shift = near * k
+		if k > 0.66:
+			v.speed = 1.0)
+	if not ok:
+		return
+	_ghost = {}
+	v.lift = 0.0
+	Sound.se("map_gate_break")
+	for cell: Vector2i in e["area"]:
+		var p: Vector3 = ground.center(cell)
+		_ground_burst_at(p, Color(1.0, 0.42, 0.18), 1.2)
+		fx.pillar(p, Color(1.0, 0.44, 0.18), 0.5, 2.8, 0.7, 0.6, 1.2)
+		fx.chips(p, 16, 1.6)
+	fx.glass(mid + Vector3(0.0, 0.5, 0.0), 60, 1.5)
+	fx.wave(mid, Color(1.0, 0.70, 0.40), 3.6, 0.6, 1.8)
+	fx.glow(mid + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.46, 0.18), 3.2, 6.0, 0.0, 0.12, 0.8)
+	_flash = 0.50
+	_rays = 1.0
+	_shake = 7.0
+	_shake_t = 0.0
+	var deaths: Array = []
+	var last: Dictionary = {}
+	for s: Dictionary in blows:
+		if s["kind"] != "strike":
+			deaths.append(s)
+			continue
+		var b: Actor = actors[s["target"]]
+		if not bool(s["hit"]):
+			marks.pop(b, "miss", "blue")
+			continue
+		_hit_sound(b, s)
+		b.set_flash(Color(1, 1, 1, 0.95))
+		marks.pop(b, str(int(s["amount"])), "red", 0.0, 0, 1.4)
+		if str(s.get("break", "")) == "break":
+			b.shown_broken = true
+			marks.pop(b, "break", "red", 0.1, 1)
+		last[b] = float(s["hp"])
+	await _freeze(0.16, gen)
+	if gen != _gen:
+		return
+	var before: Dictionary = {}
+	for b: Actor in last:
+		before[b] = b.shown_hp
+	ok = await _animate(0.5, gen, func(k: float) -> void:
+		for b: Actor in last:
+			b.set_flash(Color(1.0, 0.85, 0.72, maxf(0.0, 0.9 - k * 2.4)))
+			b.shown_hp = lerpf(before[b], last[b], minf(1.0, k * 1.6))
+			b.shift = _flat(b.position - v.position) * 0.34 * sin(minf(1.0, k * 1.3) * PI))
+	if not ok:
+		return
+	for b: Actor in last:
+		b.shift = Vector3.ZERO
+		b.shown_hp = last[b]
+		b.set_flash(Color(1, 1, 1, 0))
+	await _wait(0.35, gen)
+	if gen != _gen:
+		return
+	var back: Vector3 = v.shift
+	v.play("idle")
+	ok = await _animate(0.26, gen, func(k: float) -> void:
+		v.shift = back * (1.0 - k)
+		v.lift = sin(k * PI) * 0.3)
+	if not ok:
+		return
+	v.lift = 0.0
+	v.shift = Vector3.ZERO
+	for s: Dictionary in deaths:
+		await _fall(actors[s["unit"]], s["kind"] == "retreat", gen)
+		if gen != _gen:
+			return
+
+
+# --- Reinforcements ----------------------------------------------------------------------------------------------
+
+## Where somebody will step in next: the frames light up on the floor and stay; the whole wave is shown once.
+func _forewarn(list: Array, gen: int) -> void:
+	var box: Rect2 = Rect2()
+	var first: bool = true
+	for e: Dictionary in list:
+		signs.add_warning(e)
+		for t: Vector2i in e["area"]:
+			var p: Vector2 = Vector2(float(t.x) + 0.5, float(t.y) + 0.5)
+			box = Rect2(p, Vector2.ZERO) if first else box.expand(p)
+			first = false
+	Sound.se("ui_danger_toggle")
+	banner.emit("増援の予告　%d 部隊が次のターンに出現" % list.size(), "", true)
+	_leave_home()
+	if not still:
+		stage.eye.smoothing = 5.0
+		stage.eye.look(Vector3(box.get_center().x, 0.3, box.get_center().y), clampf(230.0 / maxf(6.0, maxf(box.size.x, box.size.y) + 3.0), 17.0, 34.0))
+	for e: Dictionary in list:
+		for t: Vector2i in e["area"]:
+			fx.wave(ground.center(t), Color(1.0, 0.35, 0.45), 0.9, 0.6)
+	await _wait(1.35, gen)
+
+
+## They step out of the frames that have announced them.
+func _arrive(wave: Array, units: Dictionary, gen: int) -> void:
+	var new: Array[Actor] = []
+	var box: Rect2 = Rect2()
+	for e: Dictionary in wave:
+		var a: Actor = actors[e["unit"]]
+		var s: Dictionary = (units[e["unit"]] as Dictionary).duplicate(true)
+		s["pos"] = e["to"]
+		signs.come(e["unit"])
+		a.sync(s, ground, _family(s))
+		a.set_dissolve(1.0)
+		a.facing_left = float((e["to"] as Vector2i).x) > 6.0
+		var p: Vector2 = Vector2(a.position.x, a.position.z)
+		box = Rect2(p, Vector2.ZERO) if new.is_empty() else box.expand(p)
+		new.append(a)
+	stage.roofs.hurry()
+	_leave_home()
+	if not still:
+		stage.eye.smoothing = 5.0
+		stage.eye.look(Vector3(box.get_center().x, 0.3, box.get_center().y), clampf(230.0 / maxf(6.0, maxf(box.size.x, box.size.y) + 3.0), 17.0, 34.0))
+	await _wait(0.3, gen)
+	if gen != _gen:
+		return
+	banner.emit("敵の増援が到着　%d 部隊" % wave.size(), "", true)
+	Sound.se("map_foot_armor")
+	for a: Actor in new:
+		fx.dust(a.position, 14, 1.4)
+		fx.wave(a.position, Color(1.0, 0.45, 0.40), 1.0, 0.5)
+	var ok: bool = await _animate(0.75, gen, func(k: float) -> void:
+		for a: Actor in new:
+			a.set_dissolve(1.0 - k))
+	if ok:
+		for a: Actor in new:
+			a.set_dissolve(0.0)
+		await _wait(0.55, gen)
 
 
 # --- The bridge, the wagons, the end ----------------------------------------------------------------------------
@@ -935,8 +1363,12 @@ func _span(e: Dictionary, gen: int) -> void:
 	await _wait(0.35, gen)
 	if gen != _gen:
 		return
-	banner.emit("跳ね橋を下ろした" if on else "跳ね橋を上げた", "", false)
+	var foe: bool = v.team == "enemy"
+	banner.emit(("敵が" if foe else "") + ("跳ね橋を下ろした" if on else "跳ね橋を上げた"), "", foe)
 	stage.pull(on)
+	if on:                                       # the ways of the wagons change with the first movement
+		ground.span(bridge.cells, str(bridge.deck), on)
+	spanned.emit()
 	Sound.se("map_chest_open")
 	fx.dust(ground.center(bridge.lever), 6, 0.6)
 	if on:                                       # whoever looks at the board sees the way open when the planks lie
@@ -958,6 +1390,7 @@ func _span(e: Dictionary, gen: int) -> void:
 		return
 	ground.span(bridge.cells, str(bridge.deck), on)
 	tiles.reseat()
+	spanned.emit()
 	await _wait(0.45, gen)
 
 

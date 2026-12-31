@@ -103,6 +103,11 @@ func any() -> bool:
 	return false
 
 
+## Somebody has just been put somewhere else: look round with the next picture instead of at the next beat.
+func hurry() -> void:
+	_wait = 0.0
+
+
 ## who: gives id -> place of the feet, w = half its width; asked ten times a second, and nothing is done while nobody moves. on: houses may
 ## open. True while anything about the figures may have changed.
 func run(who_: Callable, eye: Vector3, delta: float, on: bool) -> bool:

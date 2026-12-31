@@ -14,6 +14,7 @@ static var brisk: bool = false
 static var auto_end: bool = true      ## the turn ends by itself once everybody has acted
 static var bgm: float = 0.8
 static var se: float = 0.8
+static var conquest: bool = true      ## which battle: the hard one (units_map_v8_conquest.json) or the usual one
 static var keep: bool = true           ## checks and captures never touch the player's file
 
 
@@ -27,7 +28,9 @@ static func open() -> void:
 	auto_end = true
 	bgm = 0.8
 	se = 0.8
+	conquest = keep                     # checks play the usual battle unless they ask for the other one
 	if not keep:
+		_named(args)
 		for a: String in args:             # captures and measurements set the picture on the command line
 			if a.begins_with("--lines="):
 				lines = int(a.get_slice("=", 1))
@@ -35,6 +38,7 @@ static func open() -> void:
 		return
 	var f: ConfigFile = ConfigFile.new()
 	if f.load(PATH) != OK:
+		_named(args)
 		return
 	var part: String = "phone" if mobile else "pc"
 	var l: int = int(f.get_value(part, "lines", lines))
@@ -46,6 +50,16 @@ static func open() -> void:
 	auto_end = f.get_value(part, "auto_end", auto_end) == true
 	bgm = clampf(float(f.get_value(part, "bgm", bgm)), 0.0, 1.0)
 	se = clampf(float(f.get_value(part, "se", se)), 0.0, 1.0)
+	conquest = f.get_value("battle", "conquest", conquest) == true
+	_named(args)
+
+
+## A battle named on the command line is the one that starts.
+static func _named(args: PackedStringArray) -> void:
+	if "--conquest" in args:
+		conquest = true
+	elif "--normal" in args:
+		conquest = false
 
 
 ## Lines of the 3D world as it is drawn: light mode never draws more than 720.
@@ -61,5 +75,6 @@ static func save() -> void:
 	var part: String = "phone" if mobile else "pc"
 	for pair: Array in [["lines", lines], ["fps", fps], ["low", low], ["brisk", brisk], ["auto_end", auto_end], ["bgm", bgm], ["se", se]]:
 		f.set_value(part, pair[0], pair[1])
+	f.set_value("battle", "conquest", conquest)
 	if f.save(PATH) != OK:
 		push_warning("設定を保存できませんでした")

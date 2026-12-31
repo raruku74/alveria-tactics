@@ -247,10 +247,40 @@ func _order(box: Rect2) -> void:
 	var rows: Array = model["rows"]
 	Ink.band(c, box, [[0.0, Color(Ink.NIGHT, 0.80)], [0.5, Color(Ink.NAVY, 0.94)], [1.0, Color(Ink.NIGHT, 0.80)]])
 	Ink.rule(c, Vector2(box.position.x, box.end.y), box.size.x, Color(Ink.GOLD, 0.6), false)
+	var later: Array = model.get("after", [])
+	if not later.is_empty():                     # what stays when the blows are over has its own shelf below them
+		var shelf: Rect2 = Rect2(box.position.x, box.end.y - 58.0, box.size.x, 52.0)
+		box.size.y -= 62.0
+		_after(later, shelf, clampf(_t * 4.0 - float(rows.size()) * 0.75, 0.0, 1.0))
 	var h: float = minf(64.0, box.size.y / maxf(1.0, float(rows.size())))
 	var y: float = box.position.y + (box.size.y - h * float(rows.size())) * 0.5
 	for i: int in range(rows.size()):
 		_arrow(rows[i], Rect2(box.position.x, y + h * float(i), box.size.x, h), i + 1, clampf(_t * 4.0 - float(i) * 0.75, 0.0, 1.0))
+
+
+## Alone an effect has room for a whole sentence, several stand side by side in short.
+func _after(list: Array, r: Rect2, k: float) -> void:
+	var c: Control = _ink
+	if k <= 0.0:
+		return
+	var gap: float = 8.0
+	var w: float = (r.size.x - 16.0 - gap * float(list.size() - 1)) / float(list.size())
+	for i: int in range(list.size()):
+		var e: Dictionary = list[i]
+		var box: Rect2 = Rect2(r.position.x + 8.0 + (w + gap) * float(i), r.position.y, w, r.size.y)
+		var line: Color = {"good": Ink.GOOD, "bad": Ink.FOE, "calm": Ink.GOLD_HI}[e["tone"]]
+		var fill: Color = {"good": Color("1f6a52"), "bad": Color("8a2f2a"), "calm": Color("5a4413")}[e["tone"]]
+		var p: PackedVector2Array = Ink.cut(box, 10.0)
+		Ink.blend(c, p, Color(fill, 0.94 * k), Color(fill.darkened(0.45), 0.94 * k))
+		Ink.outline(c, p, Color(line, k), 2.0)
+		var text: String = e["text"] if list.size() == 1 else e["short"]
+		var wide: float = Ink.wide(Ink.bold, text, 28)
+		var drawn: float = 38.0 if wide + 50.0 <= w else 0.0      # three side by side have room for their words only
+		wide = minf(wide, w - drawn - 8.0)
+		var x: float = box.get_center().x - (wide + drawn) * 0.5
+		if drawn > 0.0:
+			Ink.icon(c, e["icon"], Rect2(x, box.get_center().y - 15.0, 30.0, 30.0), Color(line, k))
+		Ink.say(c, Ink.bold, Rect2(x + drawn, box.position.y, wide + 2.0, box.size.y), text, 28, Color(Ink.PALE, k), 0.0, 6)
 
 
 func _arrow(row: Dictionary, box: Rect2, n: int, k: float) -> void:
@@ -305,8 +335,10 @@ static func rows_of(plan: Dictionary, volley: int) -> Array:
 	var rows: Array = []
 	if plan["kind"] == "heal":
 		return [{"ours": true, "kind": "heal", "label": "回復", "value": "+%d" % int(plan["amount"])}]
+	if plan["kind"] == "status":
+		return [{"ours": true, "kind": "hit", "label": "命中", "value": "%d%%" % int(plan["hit"])}]
 	if plan["kind"] != "attack":
-		return [{"ours": true, "kind": "hit", "label": "妨害" if plan["kind"] == "status" else "破壊", "value": str(int(plan.get("amount", 0)))}]
+		return [{"ours": true, "kind": "hit", "label": "破壊", "value": str(int(plan.get("amount", 0)))}]
 	var a: Dictionary = plan["attack"]
 	var b: Dictionary = plan["counter"]
 	var ours: Array = a["strikes"]
@@ -337,13 +369,30 @@ static func rows_of(plan: Dictionary, volley: int) -> Array:
 	return rows
 
 
+## What the rules will do after the exchange, in their order: [{kind, text, short, icon, tone}]. tone: good or bad for our side.
+static func after_of(game: Battle, plan: Dictionary) -> Array:
+	var out: Array = []
+	for e: Dictionary in plan.get("post_combat", []):
+		var hurt: bool = game.state.units[e["target"]].team == "player"
+		var whom: String = "味方" if hurt else "敵"
+		var tone: String = "bad" if hurt else "good"
+		match str(e["kind"]):
+			"poison_strike":
+				out.append({"kind": e["kind"], "text": "蛇毒　戦闘後に%sHP -%d（固定）" % [whom, int(e["amount"])], "short": "蛇毒 -%d" % int(e["amount"]), "icon": "flask", "tone": tone})
+			"seal_def":
+				out.append({"kind": e["kind"], "text": "守備封じ　戦闘後に%s守備 -%d" % [whom, int(e["amount"])], "short": "%s守備 -%d" % [whom, int(e["amount"])], "icon": "broken", "tone": tone})
+			"lunge":
+				out.append({"kind": e["kind"], "text": "切り込み　戦闘後に位置を入替", "short": "位置入替", "icon": "swap", "tone": "calm"})
+	return out
+
+
 static func model_of(game: Battle, plan: Dictionary, faces: Dictionary, choices: int) -> Dictionary:
 	var u: Unit = game.state.units[plan["unit"]]
 	var v: Unit = game.state.units[plan["other"]]
 	var art: Dictionary = game.data.arts.get(str(plan["art"]), {})
 	var item: Dictionary = u.weapon(int(plan["slot"]))
 	var volley: int = 2 if item.get("double_initiation", false) and art.is_empty() else 1
-	var m: Dictionary = {"id": "%s/%s" % [u.id, v.id], "choices": choices, "verb": "攻撃", "verb_icon": "battle", "rows": rows_of(plan, volley)}
+	var m: Dictionary = {"id": "%s/%s" % [u.id, v.id], "choices": choices, "verb": "攻撃", "verb_icon": "battle", "rows": rows_of(plan, volley), "after": after_of(game, plan)}
 	var l: Dictionary = _person(u, faces)
 	var r: Dictionary = _person(v, faces)
 	_arm(l, u, int(plan["slot"]), art)
@@ -385,11 +434,20 @@ static func model_of(game: Battle, plan: Dictionary, faces: Dictionary, choices:
 			r["badges"].append(["ブレイク無効", "shield", "calm"])
 		if plan["broken"]:
 			l["badges"].push_front(["BREAK", "broken", "bad"])
+		var done: Array = (plan.get("post_combat", []) as Array).map(func(e: Dictionary) -> String: return "%s/%s" % [e["unit"], e["kind"]])
+		for s: Dictionary in v.skill_details():               # and what this one does when the turn is theirs
+			if (s["bonus"] as Dictionary).is_empty() and not done.has("%s/%s" % [v.id, s.get("id", "")]):
+				r["badges"].append(["敵の攻撃時　%s" % s["name"] if s["condition"] == "initiate" else str(s["name"]), "danger", "calm"])
 	else:
 		m["verb"] = "妨害"
 		m["verb_icon"] = "staff"
-		l["cells"] = _cells({}, 0)
-		r["cells"] = _cells({}, 0)
+		var low: Dictionary = item.get("debuff", {})
+		l["cells"] = [{"title": "命中", "value": str(int(plan["hit"]))}, {"title": "魔力", "value": str(u.stat("mag", item))}, {"title": "射程", "value": "%d" % int(item["max"])}]
+		r["cells"] = [{"title": "守備", "value": str(v.stat("def", v.weapon()))}, {"title": "魔防", "value": str(v.stat("res", v.weapon()))}, {"title": "速さ", "value": str(v.stat("spd", v.weapon()))}]
+		if int(low.get("mov", 0)) >= 50:
+			var turns: int = int(item.get("status_turns", 1))
+			m["after"] = [{"kind": "status", "text": "移動不可　%dターン動けない" % turns, "short": "移動不可", "icon": "boot", "tone": "good"}]
+		_spend(l, u, int(plan["slot"]), 1, 1)
 	m["left"] = l
 	m["right"] = r
 	return m

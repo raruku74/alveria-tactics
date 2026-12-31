@@ -5,7 +5,7 @@ stencil_mode read, compare_not_equal, 1;   // never paints over a unit
 // Heraldry on the floor (signs.gd). Every sign has its own shape, not only its own colour; no words float over the board.
 // 1 the place on the pier: an anchor in a double frame, two tiles wide      2 the winch: an amber frame of light
 // 3 the four tiles of the bridge, for whoever could move it now             4 a wheel: here a wagon will stand next
-// 5 somebody stands in the way of a wagon: a barred ring
+// 5 somebody stands in the way of a wagon: a barred ring                    6 a reinforcement will appear: four corners of light, closing in
 
 uniform int kind = 1;
 uniform vec3 tone = vec3(1.0, 0.80, 0.34);
@@ -93,6 +93,19 @@ void fragment() {
 		float dark = stroke(r, 0.95);
 		c = mix(vec3(0.03, 0.035, 0.05), mix(tone, vec3(1.0), 0.18) * (1.0 + 0.18 * beat), ink);
 		a = max(ink * 0.96, dark * 0.46);
+	} else if (kind == 6) {
+		float low = min(b.x, b.y);
+		float corners = frame(q, 0.955, 0.115) * step(0.46, low);
+		float run = fract(TIME * 0.7);                    // a second set runs inwards and fades
+		float at = mix(0.80, 0.42, run);
+		float inner = frame(q, at, 0.070) * step(at * 0.52, low) * (1.0 - run * run);
+		float dark = max(step(d, 0.99) * step(0.80, d) * step(0.42, low), step(d, 0.99) * 0.55);
+		float ink = max(corners, inner * 0.85);
+		c = mix(vec3(0.16, 0.0, 0.04), tone * (1.15 + 0.55 * beat) + vec3(0.10), ink);
+		a = max(ink * 0.98, dark * 0.62);
+		float glow = smoothstep(0.35, 0.95, d) * step(d, 0.955);
+		c = mix(c, tone, glow * (1.0 - ink) * 0.55);
+		a = max(a, glow * (0.30 + 0.22 * beat));
 	} else {
 		float ring = stroke(abs(r - 0.76), 0.085);
 		float bar = stroke(abs(q.x - q.y) * 0.707, 0.085) * step(r, 0.76);

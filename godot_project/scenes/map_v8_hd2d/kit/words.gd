@@ -20,6 +20,9 @@ static func reach(d: Dictionary) -> String:
 static func bonus_words(bonus: Dictionary, way: int = 1) -> String:
 	var out: PackedStringArray = PackedStringArray()
 	for k: String in bonus:
+		if k == "mov" and int(bonus[k]) * way <= -50:            # nobody walks that far: it means rooted to the spot
+			out.append("移動不可")
+			continue
 		out.append("%s%+d" % [STAT_WORDS.get(k, k), int(bonus[k]) * way])
 	return "・".join(out)
 
@@ -48,8 +51,10 @@ static func traits_of(d: Dictionary) -> PackedStringArray:
 		out.append("追撃不可")
 	if d.get("no_crit", false):
 		out.append("必殺不可")
+	if d.has("pierce"):
+		out.append("守備を%d%%無視" % roundi(float(d["pierce"]) * 100.0))
 	if d.has("debuff"):
-		out.append("相手の" + bonus_words(d["debuff"], -1))
+		out.append(("相手を%dターン" % int(d["status_turns"]) if d.has("status_turns") else "相手の") + bonus_words(d["debuff"], -1))
 	if d.get("burns_barricade", false):
 		out.append("柵を焼く")
 	if d.has("regen"):
