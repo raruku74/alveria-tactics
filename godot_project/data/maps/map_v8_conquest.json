@@ -1,0 +1,626 @@
+{
+  "id": "MAP_V8_CONQUEST",
+  "dimensions": {
+    "width": 24,
+    "height": 15
+  },
+  "design_notes": {
+    "location": "温暖な海洋交易都市。西の倉庫街から市場通りと運河を横断し東の波止場へ。赤瓦と白壁の石造りの港町。早朝、雨上がりの濡れた石畳に低い朝日。薄い海霧は水面に限定。",
+    "framing": "水面の向こうにも続く街、停泊船・係留船の帆柱、岸壁の潮汚れ、面取りした縁石と石段。画面端は対岸まで作り込みカメラを制限。",
+    "blocks": "W 倉庫、H 商家。2×2・2×3・L字街区ごとに実寸の扉と連続屋根を設ける。1×1の独立家屋は禁止。背面の全ユニットを透過シルエット、移動可能床を細枠で表示。影では輪郭を持ち上げる。",
+    "lanes": "大通り・市場通り・木製桟橋は2マス幅以上。北の運河北端を回る石畳も2列確保。低コントラストの床にし、木箱・樽・ロープ等の小物配置候補は建物際・岸壁際に寄せる。目標・通路・予告マスは空ける。",
+    "route": "10ターン以内に両車を桟橋へ。北は最短でも10ターン。中央の橋は空のままレバーを離れると敵の工作兵が上げる。小隊の射程・連動範囲、杖の残数、特効、戦闘後スキルはタップで確認。",
+    "display": {
+      "persistent_floating_labels": false,
+      "floor": "常時浮遊テキスト札なし。桟橋ゴールは錨の床紋章、予定経路は車別の点線、次回通過マスは実線と終点の車輪。増援予定マスは四隅の発光枠（T3に西倉庫、T5に北運河・南路地を予告）。",
+      "landmarks": [
+        {
+          "name": "跳ね橋レバー",
+          "x": 8,
+          "y": 8
+        },
+        {
+          "name": "荷揚げクレーン",
+          "x": 19,
+          "y": 6
+        },
+        {
+          "name": "指定木製桟橋・旗",
+          "x": 23,
+          "y": 7
+        }
+      ],
+      "tap": "左上に名称・地形・残りターンと到着数。車はHP、待機／進行、次の停止位置、妨害者、全経路。レバーは上下状態と占有制限、桟橋は勝敗条件、予告は出現ターンを表示。"
+    }
+  },
+  "grid_rows": [
+    "..WWW...............~~~~",
+    "..WWW...............~~~~",
+    "....................~~~~",
+    "..WW..HH..~~..HH....~~~~",
+    "..WW..HH..~~..HH....~~~~",
+    "..WW......~~..HH....~~~~",
+    "..........~~.......Q~~~~",
+    "==========~~=======QPPGG",
+    "========L=~~=======QPPGG",
+    "..........~~.......Q~~~~",
+    ".WWW.HH...~~...HH..Q~~~~",
+    ".WWW.HH...~~...HH..Q~~~~",
+    ".....HHH..~~.......Q~~~~",
+    ".....HHH..~~.......Q~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~"
+  ],
+  "tile_legend": {
+    ".": {
+      "terrain": "wet_cobble",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "W": {
+      "terrain": "warehouse",
+      "elevation": 0,
+      "passable": {
+        "infantry": false,
+        "cavalry": false,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "H": {
+      "terrain": "merchant_house",
+      "elevation": 0,
+      "passable": {
+        "infantry": false,
+        "cavalry": false,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "~": {
+      "terrain": "canal",
+      "elevation": 0,
+      "passable": {
+        "infantry": false,
+        "cavalry": false,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "=": {
+      "terrain": "market_street",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "L": {
+      "terrain": "lever",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "Q": {
+      "terrain": "quay",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "P": {
+      "terrain": "wood_pier",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "G": {
+      "terrain": "pier_goal",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    },
+    "D": {
+      "terrain": "drawbridge",
+      "elevation": 0,
+      "passable": {
+        "infantry": true,
+        "cavalry": true,
+        "flier": true
+      },
+      "move_cost": 1,
+      "avoid_bonus": 0,
+      "def_bonus": 0
+    }
+  },
+  "objectives": {
+    "victory": {
+      "type": "escort",
+      "turns": 10,
+      "goals": [
+        {
+          "x": 22,
+          "y": 7
+        },
+        {
+          "x": 22,
+          "y": 8
+        },
+        {
+          "x": 23,
+          "y": 7
+        },
+        {
+          "x": 23,
+          "y": 8
+        }
+      ]
+    },
+    "defeat": {
+      "type": "protagonist_fallen",
+      "target_unit_id": "hero"
+    },
+    "rewind_uses": 3
+  },
+  "bridges": [
+    {
+      "id": "canal",
+      "name": "運河跳ね橋",
+      "lever": {
+        "x": 8,
+        "y": 8
+      },
+      "deck": "D",
+      "cells": [
+        {
+          "x": 10,
+          "y": 7
+        },
+        {
+          "x": 10,
+          "y": 8
+        },
+        {
+          "x": 11,
+          "y": 7
+        },
+        {
+          "x": 11,
+          "y": 8
+        }
+      ]
+    }
+  ],
+  "chests": [],
+  "player_spawns": [
+    {
+      "unit_id": "wshield",
+      "name": "守備重装",
+      "class_id": "armor_knight",
+      "weapon_id": "hand_axe",
+      "x": 5,
+      "y": 9
+    },
+    {
+      "unit_id": "wbow",
+      "name": "弓兵",
+      "class_id": "archer",
+      "weapon_id": "steel_bow",
+      "x": 4,
+      "y": 6
+    },
+    {
+      "unit_id": "wheal",
+      "name": "僧侶",
+      "class_id": "cleric",
+      "weapon_id": "heal_staff",
+      "x": 2,
+      "y": 6
+    },
+    {
+      "unit_id": "wmage",
+      "name": "魔道士",
+      "class_id": "mage",
+      "weapon_id": "blaze_tome",
+      "x": 5,
+      "y": 6
+    },
+    {
+      "unit_id": "eshield",
+      "name": "守備重装",
+      "class_id": "armor_knight",
+      "weapon_id": "javelin",
+      "x": 6,
+      "y": 8
+    },
+    {
+      "unit_id": "ebow",
+      "name": "弓兵",
+      "class_id": "archer",
+      "weapon_id": "steel_bow",
+      "x": 4,
+      "y": 9
+    },
+    {
+      "unit_id": "eheal",
+      "name": "僧侶",
+      "class_id": "cleric",
+      "weapon_id": "heal_staff",
+      "x": 2,
+      "y": 8
+    },
+    {
+      "unit_id": "emage",
+      "name": "魔道士",
+      "class_id": "mage",
+      "weapon_id": "thunder_tome",
+      "x": 3,
+      "y": 9
+    },
+    {
+      "unit_id": "hero",
+      "name": "主人公",
+      "class_id": "lord",
+      "weapon_id": "steel_sword",
+      "x": 5,
+      "y": 8
+    },
+    {
+      "unit_id": "rider",
+      "name": "遊撃騎士",
+      "class_id": "cavalier",
+      "weapon_id": "javelin",
+      "x": 6,
+      "y": 6
+    }
+  ],
+  "escorts": [
+    {
+      "unit_id": "wagon2",
+      "name": "荷馬車2",
+      "class_id": "cavalier",
+      "weapon_id": "",
+      "x": 3,
+      "y": 7
+    },
+    {
+      "unit_id": "wagon1",
+      "name": "荷馬車1",
+      "class_id": "cavalier",
+      "weapon_id": "",
+      "x": 4,
+      "y": 7
+    }
+  ],
+  "enemies": [
+    {
+      "unit_id": "winch",
+      "name": "工作兵",
+      "class_id": "myrmidon",
+      "weapon_id": "armorslayer",
+      "x": 8,
+      "y": 11,
+      "skills": [
+        "lunge"
+      ],
+      "saboteur": true,
+      "ai": "squad_linked",
+      "squad_id": "warehouse"
+    },
+    {
+      "unit_id": "south_ice",
+      "name": "氷術師",
+      "class_id": "mage",
+      "weapon_id": "ice_tome",
+      "x": 9,
+      "y": 12,
+      "ai": "squad_linked",
+      "squad_id": "warehouse"
+    },
+    {
+      "unit_id": "south_bow",
+      "name": "弩兵",
+      "class_id": "crossbowman",
+      "weapon_id": "piercing_crossbow",
+      "x": 4,
+      "y": 12,
+      "ai": "squad_linked",
+      "squad_id": "warehouse"
+    },
+    {
+      "unit_id": "south_blade",
+      "name": "忍び",
+      "class_id": "shinobi",
+      "weapon_id": "shuriken",
+      "x": 8,
+      "y": 13,
+      "ai": "squad_linked",
+      "squad_id": "warehouse"
+    },
+    {
+      "unit_id": "north_guard",
+      "name": "重装兵",
+      "class_id": "armor_knight",
+      "weapon_id": "steel_axe",
+      "x": 8,
+      "y": 0,
+      "ai": "squad_linked",
+      "squad_id": "canal"
+    },
+    {
+      "unit_id": "north_hex",
+      "name": "闇術師",
+      "class_id": "dark_mage",
+      "weapon_id": "dark_tome",
+      "x": 10,
+      "y": 0,
+      "ai": "squad_linked",
+      "squad_id": "canal"
+    },
+    {
+      "unit_id": "north_bow",
+      "name": "長弓兵",
+      "class_id": "archer",
+      "weapon_id": "longbow",
+      "x": 7,
+      "y": 0,
+      "ai": "squad_linked",
+      "squad_id": "canal"
+    },
+    {
+      "unit_id": "north_blade",
+      "name": "忍び",
+      "class_id": "shinobi",
+      "weapon_id": "shuriken",
+      "x": 6,
+      "y": 0,
+      "skills": [
+        "poison_strike"
+      ],
+      "ai": "squad_linked",
+      "squad_id": "canal"
+    },
+    {
+      "unit_id": "captain",
+      "name": "警備隊長",
+      "class_id": "general_or_captain_provisional",
+      "weapon_id": "hand_axe",
+      "x": 13,
+      "y": 6,
+      "skills": [
+        "adjacent_boost"
+      ],
+      "is_boss": true,
+      "shields": 3,
+      "shield_weaknesses": [
+        "sword",
+        "fire",
+        "combat_art"
+      ],
+      "telegraphed_ultimate_art": {
+        "art_id": "boss_cleave_smash",
+        "name": "破砕の大薙ぎ",
+        "telegraph_turns": 1,
+        "cancel_on_shield_break": true,
+        "target_pattern": "front_3_tiles"
+      },
+      "ai": "squad_linked",
+      "squad_id": "market"
+    },
+    {
+      "unit_id": "pike",
+      "name": "槍兵",
+      "class_id": "soldier",
+      "weapon_id": "horseslayer",
+      "x": 12,
+      "y": 9,
+      "skills": [
+        "seal_def"
+      ],
+      "ai": "squad_linked",
+      "squad_id": "market"
+    },
+    {
+      "unit_id": "market_ice",
+      "name": "氷術師",
+      "class_id": "mage",
+      "weapon_id": "ice_tome",
+      "x": 13,
+      "y": 10,
+      "ai": "squad_linked",
+      "squad_id": "market"
+    },
+    {
+      "unit_id": "market_bow",
+      "name": "弩兵",
+      "class_id": "crossbowman",
+      "weapon_id": "piercing_crossbow",
+      "x": 15,
+      "y": 9,
+      "ai": "squad_linked",
+      "squad_id": "market"
+    },
+    {
+      "unit_id": "frost",
+      "name": "杖兵",
+      "class_id": "cleric",
+      "weapon_id": "freeze_staff",
+      "x": 17,
+      "y": 12,
+      "ai": "squad_linked",
+      "squad_id": "market"
+    },
+    {
+      "unit_id": "quay_guard",
+      "name": "追撃騎兵",
+      "class_id": "cavalier",
+      "weapon_id": "steel_lance",
+      "x": 18,
+      "y": 5,
+      "ai": "squad_linked",
+      "squad_id": "quay"
+    },
+    {
+      "unit_id": "quay_sword",
+      "name": "剣士",
+      "class_id": "myrmidon",
+      "weapon_id": "armorslayer",
+      "x": 19,
+      "y": 11,
+      "ai": "squad_linked",
+      "squad_id": "quay"
+    },
+    {
+      "unit_id": "quay_bow",
+      "name": "長弓兵",
+      "class_id": "archer",
+      "weapon_id": "longbow",
+      "x": 18,
+      "y": 3,
+      "ai": "squad_linked",
+      "squad_id": "quay"
+    },
+    {
+      "unit_id": "quay_hex",
+      "name": "闇術師",
+      "class_id": "dark_mage",
+      "weapon_id": "dark_tome",
+      "x": 19,
+      "y": 4,
+      "ai": "squad_linked",
+      "squad_id": "quay"
+    },
+    {
+      "unit_id": "quay_heal",
+      "name": "杖兵",
+      "class_id": "cleric",
+      "weapon_id": "physic_staff",
+      "x": 17,
+      "y": 5,
+      "ai": "squad_linked",
+      "squad_id": "quay"
+    }
+  ],
+  "reinforcements": {
+    "enabled": true,
+    "same_turn_action": false,
+    "entries": [
+      {
+        "unit_id": "rear_rider",
+        "name": "追撃騎兵",
+        "class_id": "cavalier",
+        "weapon_id": "steel_lance",
+        "x": 0,
+        "y": 7,
+        "ai": "charge",
+        "turn": 4,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "rear_blade",
+        "name": "忍び",
+        "class_id": "shinobi",
+        "weapon_id": "shuriken",
+        "x": 0,
+        "y": 6,
+        "ai": "charge",
+        "turn": 4,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "rear_bow",
+        "name": "長弓兵",
+        "class_id": "archer",
+        "weapon_id": "longbow",
+        "x": 0,
+        "y": 8,
+        "ai": "charge",
+        "turn": 4,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "flank_lance",
+        "name": "槍兵",
+        "class_id": "soldier",
+        "weapon_id": "horseslayer",
+        "x": 9,
+        "y": 0,
+        "ai": "charge",
+        "turn": 6,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "flank_hex",
+        "name": "闇術師",
+        "class_id": "dark_mage",
+        "weapon_id": "dark_tome",
+        "x": 12,
+        "y": 0,
+        "ai": "charge",
+        "turn": 6,
+        "notice": 1,
+        "same_turn_action": false
+      },
+      {
+        "unit_id": "flank_rider",
+        "name": "追撃騎兵",
+        "class_id": "cavalier",
+        "weapon_id": "steel_lance",
+        "x": 12,
+        "y": 13,
+        "ai": "charge",
+        "turn": 6,
+        "notice": 1,
+        "same_turn_action": false
+      }
+    ]
+  },
+  "bridge_rules": {
+    "canal": {
+      "enemy_operable": true
+    }
+  }
+}

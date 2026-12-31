@@ -169,6 +169,8 @@ func validate() -> String:
 		for spawn: Dictionary in rosters[side]:
 			if not spawn.has_all(["unit_id", "name", "x", "y", "class_id", "weapon_id"]):
 				return "Incomplete spawn: " + side
+			if not spawn.get("saboteur", false) is bool:
+				return "Invalid saboteur flag"
 			var id: String = spawn.unit_id
 			var pos: Vector2i = Vector2i(int(spawn.x), int(spawn.y))
 			if side == "reinforcements":
@@ -259,7 +261,7 @@ func _validate_water(reserved: Array) -> String:
 
 
 func _validate_bridges(reserved: Array) -> String:
-	if not map.get("bridges", []) is Array:
+	if not map.get("bridges", []) is Array or not map.get("bridge_rules", {}) is Dictionary:
 		return "Invalid bridges"
 	var ids: Array[String] = []
 	for bridge: Variant in map.get("bridges", []):
@@ -268,6 +270,8 @@ func _validate_bridges(reserved: Array) -> String:
 				or not bridge.get("lever") is Dictionary or not _valid_cell(bridge.lever):
 			return "Invalid bridge"
 		ids.append(bridge.id)
+		if not bridge.get("enemy_operable", false) is bool:
+			return "Invalid bridge permission"
 		var lever := position_of(bridge.lever)
 		var deck: Dictionary = map.tile_legend.get(bridge.get("deck", ""), {})
 		if lever in reserved or not map.tile_legend[map.grid_rows[lever.y][lever.x]].passable.get("infantry", false) \
@@ -284,6 +288,9 @@ func _validate_bridges(reserved: Array) -> String:
 			if base.passable.get("infantry", false) or base.has("destructible_hp") or base.has("chest_id"):
 				return "Invalid raised bridge terrain"
 			reserved.append(pos)
+	for id: String in map.get("bridge_rules", {}):
+		if id not in ids or not map.bridge_rules[id] is Dictionary or not map.bridge_rules[id].get("enemy_operable") is bool:
+			return "Invalid bridge rule"
 	return ""
 
 

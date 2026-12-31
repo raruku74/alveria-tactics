@@ -15,5 +15,8 @@
   "cleric_class": {"name": "祈りの手", "condition": "weapon_family", "family": "staff", "bonus": {"mag": 3}},
   "vigilance": {"name": "警戒", "condition": "enemy_phase", "bonus": {"crit_avoid": 10}},
   "lone_wolf": {"name": "単騎駆け", "condition": "no_adjacent_ally", "bonus": {"spd": 2, "avoid": 5}},
-  "stride": {"name": "健脚", "condition": "hp_above_50", "bonus": {"mov": 1}}
+  "stride": {"name": "健脚", "condition": "hp_above_50", "bonus": {"mov": 1}},
+  "poison_strike": {"name": "蛇毒", "condition": "initiate", "bonus": {}, "percent": 20, "description": "自分から攻撃した戦闘後、生存中の相手の最大HPの20%（切り捨て）を削る。HPは1未満にならない。"},
+  "seal_def": {"name": "守備封じ", "condition": "always", "bonus": {}, "amount": 4, "description": "攻守を問わず戦闘後、相手の次の自軍フェイズ終了まで守備−4。同じ能力の低下は最大値のみ。"},
+  "lunge": {"name": "切り込み", "condition": "initiate", "bonus": {}, "description": "隣接攻撃を仕掛け、両者生存かつ互いに進入可能なら戦闘後に位置を交換。護送対象と不動ボスは対象外。"}
 }

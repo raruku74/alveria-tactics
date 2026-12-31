@@ -7,9 +7,15 @@ const FORMAT := 2
 const SLOT := "user://alveria_chapter_suspend.bin"
 
 
-static func _revision(battle: Battle) -> int:
+static func _revision(battle: Battle, legacy_skills: bool = false) -> int:
 	var d: Battle.Data = battle.data
-	return hash([d.chapter, d.map, d.jobs, d.weapons, d.arts, d.rules, d.skills, d.accessories, d.items])
+	var skills := d.skills
+	if legacy_skills:
+		# Match the exact pre-expansion catalog for existing format-2 saves.
+		skills = skills.duplicate()
+		for id: String in ["poison_strike", "seal_def", "lunge"]:
+			skills.erase(id)
+	return hash([d.chapter, d.map, d.jobs, d.weapons, d.arts, d.rules, skills, d.accessories, d.items])
 
 
 static func save(battle: Battle, path: String = SLOT) -> Error:
@@ -47,7 +53,9 @@ static func resume(battle: Battle, path: String = SLOT) -> bool:
 	if hash(bytes) != checksum:
 		return false
 	var payload: Variant = bytes_to_var(bytes)
-	if not payload is Dictionary or payload.get("format") != FORMAT or payload.get("revision") != _revision(battle):
+	if not payload is Dictionary or payload.get("format") != FORMAT:
+		return false
+	if payload.get("revision") != _revision(battle) and payload.get("revision") != _revision(battle, true):
 		return false
 	if payload.get("remaining", -1) < 0 or payload.remaining > battle.data.map.objectives.rewind_uses:
 		return false

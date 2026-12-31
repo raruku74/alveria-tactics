@@ -253,6 +253,15 @@ func set_skills(slots: Array) -> bool:
 	return true
 
 
+## UI callers can display passive conditions and post-combat rules without
+## modifying the shared catalog or keeping their own skill table.
+func skill_details() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for skill_id: String in skills:
+		entries.append(data.skills[skill_id].duplicate(true))
+	return entries
+
+
 func _active(skill: Dictionary, item: Dictionary, adjacent: bool, phase: String,
 		role: String, stationary: bool) -> bool:
 	match skill.condition:
@@ -288,8 +297,11 @@ func effects(item: Dictionary, adjacent: bool, phase: String, role: String = "",
 
 
 func value(key: String, bonuses: Dictionary) -> int:
+	var penalty: int = int(debuffs.get(key, 0)) + int(timed.get(key, {}).get("amount", 0))
+	if key == "def" and timed.has("seal_def"):
+		penalty = maxi(penalty, timed.seal_def.amount)
 	return int(stats.get(key, 0)) + int(bonuses.get(key, 0)) + int(buffs.get(key, 0)) \
-			- int(debuffs.get(key, 0)) - int(timed.get(key, {}).get("amount", 0))
+			- penalty
 
 
 func stat(key: String, item: Dictionary, adjacent: bool = false) -> int:
@@ -328,6 +340,9 @@ func decay() -> void:
 	tick(statuses)
 	tick(debuffs)
 	for key: String in timed.keys():
+		if timed[key].get("skip_decay", false):
+			timed[key].erase("skip_decay")
+			continue
 		timed[key].turns -= 1
 		if timed[key].turns <= 0:
 			timed.erase(key)

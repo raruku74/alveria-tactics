@@ -38,6 +38,15 @@ static func choose(s: State) -> Dictionary:
 	for enemy: Unit in s.living("enemy"):
 		if not s.ready(enemy) or not enemy.active:
 			continue
+		if enemy.spawn.get("saboteur", false) and enemy.stance.is_empty():
+			for id: String in s.bridges:
+				var bridge: Dictionary = s.bridges[id]
+				if bridge.enemy_operable and bridge.down and s.bridge_clear(id) and s.destinations(enemy).has(bridge.lever):
+					var plan := Actions.forecast_from(s, enemy, bridge.lever, Grid.NONE, enemy.equipped)
+					if not plan.is_empty():
+						plan.kind = "bridge"
+						plan.bridge = id
+						return plan
 		if enemy.spawn.has("capture_id"):
 			var point: Vector2i = s.bases[enemy.spawn.capture_id]
 			if s.destinations(enemy).has(point):
@@ -51,7 +60,7 @@ static func choose(s: State) -> Dictionary:
 				(choice.priority == best.priority and choice.score > best.score):
 			best = choice
 	if not best.is_empty():
-		if not s.units[best.unit].spawn.has("capture_id"):
+		if not s.units[best.unit].spawn.has("capture_id") and best.get("end_pos", best.to) == best.to:
 			_add_canto(s, best)
 		return best
 	for unit: Unit in marchers:
@@ -102,10 +111,17 @@ static func _score(s: State, plan: Dictionary, other: Unit, cost: int) -> bool:
 			var line: Dictionary = plan.attack
 			var setup: bool = plan.target_broken or plan.shield_break
 			var debuff: bool = false
+			var poison := 0
+			for event: Dictionary in plan.post_combat:
+				if event.target == other.id:
+					if event.kind == "seal_def" and not other.timed.has("seal_def"):
+						debuff = true
+					if event.kind == "poison_strike":
+						poison = event.amount
 			for stat: String in line.debuff:
 				if line.debuff[stat] > other.debuffs.get(stat, 0):
 					debuff = true
-			if line.hit == 0 or (line.total == 0 and not setup and not debuff):
+			if (line.hit == 0 or (line.total == 0 and not setup and not debuff)) and poison == 0:
 				return false
 			if plan.target_hp == 0:
 				value += 1000000
@@ -116,7 +132,7 @@ static func _score(s: State, plan: Dictionary, other: Unit, cost: int) -> bool:
 				plan.priority = 6
 			elif setup:
 				plan.priority = 5
-			value += int(line.total) * 200 + int(line.hit) - int(plan.counter.get("total", 0)) * 2
+			value += (int(line.total) + poison) * 200 + int(line.hit) - int(plan.counter.get("total", 0)) * 2
 			if plan.art != "":
 				value -= 1
 		_:
@@ -165,6 +181,10 @@ static func _advance(s: State, unit: Unit) -> Dictionary:
 		# A completely sealed approach requires attacking the blocking line.
 	var best_cost: int = 2147483647
 	var next: Vector2i = unit.pos
+	# A pursuing squad can have dozens of candidate firing cells across a
+	# canal. Reject unreachable / no-better cells with one flood. Retain the
+	# existing A* tie order for the actual route and the movement endpoint.
+	var costs := s.grid.reachable(unit.pos, unit.job.movement, 9999, occupied)
 	for other: Unit in s.living("player"):
 		for option: Dictionary in options:
 			var item: Dictionary = unit.weapon(option.slot)
@@ -175,8 +195,7 @@ static func _advance(s: State, unit: Unit) -> Dictionary:
 			for dy: int in range(-radius, radius + 1):
 				for dx: int in range(-radius + absi(dy), radius - absi(dy) + 1):
 					var goal: Vector2i = other.pos + Vector2i(dx, dy)
-					if occupied.has(goal) or Grid.distance(unit.pos, goal) >= best_cost \
-							or not s.grid.in_range(goal, other.pos, item) or not s.grid.tile(goal).passable[unit.job.movement]:
+					if costs.get(goal, 2147483647) >= best_cost or not s.grid.in_range(goal, other.pos, item):
 						continue
 					var plan: Dictionary = Actions.forecast_from(s, unit, goal, other.pos, option.slot, "", true)
 					if plan.is_empty() or not _score(s, plan, other, 0):
@@ -184,10 +203,9 @@ static func _advance(s: State, unit: Unit) -> Dictionary:
 					var route: Array[Vector2i] = s.grid.path(unit.pos, goal, unit.job.movement, best_cost, occupied)
 					if route.is_empty():
 						continue
-					var cost: int = 0
+					var cost: int = costs[goal]
 					var stop: Vector2i = unit.pos
 					for i: int in range(1, route.size()):
-						cost += s.grid.step_cost(route[i - 1], route[i], unit.job.movement)
 						if reachable.has(route[i]):
 							stop = route[i]
 					if stop != unit.pos and cost < best_cost:

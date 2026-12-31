@@ -450,3 +450,39 @@ foreach ($suite in 'run_tests','run_campaign_tests','run_official_tests','run_tr
   - 現行テスト3マップは「安全検証寄り（例：MAP_V8 は味方10対敵11・全員個別待機・敵スキル/魔法/杖/増援0）」で本家『暗夜王国』より大幅に簡単だったため、今後の本編標準基準を **「ルナ寄りハード（ハード〜ルナの中間・ややルナ寄り）」** に正式確定。
   - 必須5本柱：①敵総数は味方の **1.8〜2.5倍**＋**3〜5体混合連携小隊**、②タイマン同等〜敵やや優位の数値（ブレイク・戦技・連携必須）、③**中盤〜終盤から暗夜系スキル＆妨害杖（蛇毒・切り込み・守備封じ・暗器・フリーズ杖・特効武器）解禁**、④**反・亀戦法の時間圧（タイトなターン制限、宝箱盗賊、背後予告追撃隊、敵も操作する跳ね橋・砲台等のギミック）を最重点化**、⑤難易度上昇は HP 水増しではなくスキル＆小隊密度で実装。
   - **次検証**：同じ 3D 港町舞台をそのまま使い、Codex にて **「`MAP_V8 暗夜テスト版`（敵24体・混合小隊・蛇毒/切り込み/暗器/フリーズ杖・背後予告追撃・敵の跳ね橋妨害）」** を試作し Galaxy 実機で暗夜級の手応えを検証する。
+
+## MAP_V8 暗夜テスト版（2026-12-31 / 5633afe 基準、BattleCore・データ・自動攻略）
+
+- `BattleCore.new("res://data/units_map_v8_conquest.json")` で開始。マップは `res://data/maps/map_v8_conquest.json`。通常版と dimensions / grid_rows / tile_legend / bridges / objectives.victory.goals / design_notes.display.landmarks / 初期味方・荷馬車配置が同一。既存ステージの焼き直しなし。シーンの読込先は通常版のまま。体感検証用の画面接続、詳細表示、実機操作や主観難度の確認は次工程。
+- 10T・地上10人と荷馬車2台。通常版の能力値、seed 81028を維持。味方は特効武器・長弓・魔道書・リブロー・フリーズと必要な武器ランクを追加。敵は倉庫街4、北運河4、市場5、波止場5の混成連動小隊と追撃6の計24体。隊長は不動・盾3・隣接強化・1T予告奥義。市場隊は持ち場を中心に行動。西倉庫T3予告→T4出現→T5追撃、北運河・南路地T5予告→T6出現→T7挟撃。全員出現ターンは行動・反撃不可。
+
+### Claude Code 向けAPI・イベント
+
+- `unit.skill_details()` は装着順に定義のコピーを返す。新3種は `id / name / description / condition` を参照。小隊は `unit.squad` と `battle.data.chapter.squads`、増援の床予告は `state.warnings` の `area / due / unit` を使用。
+- `battle.preview(...)` および `Core.Actions.forecast_from(...)` の攻撃予測で `post_combat` を参照。実行時は同じ順のイベントが `state.events` に入る。戦闘後のHPは `hp / target_hp`、座標は `end_pos / target_end_pos`。戦闘後効果は連撃でも1回のみ。敵AIの評価は既存の名目命中方式、表示予測は現在の乱数から算出。
+- `poison_strike` は仕掛け側のみ。対象生存時、最大HPの20%切り捨てでHP1止め。`unit / target / amount / hp` を渡す。`seal_def` は攻守両方で相手の次の自軍フェイズ終了まで守備−4。`stat="def" / amount=4 / turns=1`、状態は `unit.timed.seal_def`。手裏剣との重複は大きい低下量を採用。
+- `lunge` は隣接物理攻撃の仕掛け側のみ。両者生存・相互通行可能・護送対象と不動ボス以外で `unit / from / to / target / target_from / target_to` を1イベントで同時入替。成立時は押し出しと再移動を行わない。
+- 橋の敵操作は既定false。`bridges[].enemy_operable` またはステージ定義を維持するための `bridge_rules.<橋ID>.enemy_operable` を使用（前者優先、本版は後者）。`state.bridges.canal.enemy_operable` と `unit.spawn.saboteur` を表示に使用。稼働中の工作兵が下りた空橋のレバーへ到達可能なら操作を優先し1行動消費。既存の `bridge` イベントで `unit / bridge / down=false` を通知。敵味方・車の橋上占有中は操作不可。
+- 既存の時戻しと中断形式2を使用。新3スキル追加前の定義一式でもリビジョンを照合。5633afeの変更前に作成した通常版中断を新コアで読み、状態・履歴・経路・時戻し残数の一致を確認。別マップや既存スキルの変更は拒否。
+
+### Windows / Godot 4.8 stable headless 検証
+
+固定手順は `tests/test_map_v8_conquest.gd` の `BRIDGE_ROUTE / NORTH_ROUTE`。初期状態から実際の戦闘コマンドと敵AIで再生。両ルートでロスト0、時戻し未使用、戦技・特効・ブレイクを使用。
+
+| 経路 | 勝利 | 生存味方 | 到着時の車HP | 敵行動後の車最低HP |
+|---|---|---|---|---|
+| 跳ね橋 | 8T | 10/10 | 45・45 | 28 |
+| 北迂回 | 10T | 10/10 | 45・33 | 1 |
+
+- 暗夜版751チェック。徹甲弩の通常命中は守備重装3発・魔道士2発相当。2波各3人の予告・出現・追撃、荷馬車への切り込み無効、敵の橋上げを確認。独立した局所試験で蛇毒の非致死、守備封じの期限、入替の可否、フリーズの優先、隊長奥義も検証。切り込み・敵レバー・フリーズ後の中断再開、時戻し、再実行を状態・履歴・乱数・イベント・予定経路込みで照合。
+- 全8本が終了コード0、失敗・エラー・警告0。既存4本は計94ケース・4,999チェック、K7・R4・通常V8（927チェック）も変更前と同じ結果。別シード、全攻略法に対する各戦術の必須性、実機での手応えは未検証。
+
+リポジトリ直下のPowerShellで再実行する。
+
+```powershell
+$godot = 'D:\tools\godot-4.8\Godot_v4.8-stable_win64_console.exe'
+foreach ($suite in 'run_tests','run_campaign_tests','run_official_tests','run_trade_tests','test_map_k7','test_map_r4','test_map_v8','test_map_v8_conquest') {
+    & $godot --headless --path godot_project --script "res://tests/$suite.gd"
+    if ($LASTEXITCODE -ne 0) { throw $suite }
+}
+```

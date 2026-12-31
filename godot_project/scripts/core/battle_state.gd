@@ -49,7 +49,8 @@ func _init(catalog: Data) -> void:
 		for cell: Dictionary in bridge.cells:
 			cells.append(Data.position_of(cell))
 		bridges[bridge.id] = {"lever": Data.position_of(bridge.lever), "cells": cells,
-				"deck": bridge.deck, "down": false}
+				"deck": bridge.deck, "down": false, "enemy_operable": bridge.get("enemy_operable",
+						data.map.get("bridge_rules", {}).get(bridge.id, {}).get("enemy_operable", false))}
 	if victory.type == "escort":
 		turn_limit = int(victory.turns)
 		for goal: Dictionary in victory.goals:

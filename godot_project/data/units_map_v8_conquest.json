@@ -1,0 +1,603 @@
+{
+  "map": "res://data/maps/map_v8_conquest.json",
+  "version": 1,
+  "seed": 81028,
+  "rewards": {},
+  "squads": {
+    "warehouse": "倉庫街・橋操作班",
+    "canal": "北運河・足止め班",
+    "market": "市場通り・隊長直属",
+    "quay": "波止場・迎撃班"
+  },
+  "units": {
+    "wshield": {
+      "stats": {
+        "hp": 43,
+        "str": 16,
+        "mag": 0,
+        "skl": 15,
+        "spd": 11,
+        "lck": 8,
+        "def": 16,
+        "res": 7,
+        "mov": 4
+      },
+      "skills": [
+        "armor_knight_class"
+      ],
+      "arts": [
+        "smash"
+      ],
+      "extra_items": [
+        "steel_axe",
+        "concoction"
+      ]
+    },
+    "wbow": {
+      "stats": {
+        "hp": 32,
+        "str": 15,
+        "mag": 0,
+        "skl": 18,
+        "spd": 16,
+        "lck": 9,
+        "def": 9,
+        "res": 7,
+        "mov": 5
+      },
+      "skills": [
+        "archer_class"
+      ],
+      "arts": [
+        "aim"
+      ],
+      "extra_items": [
+        "vulnerary",
+        "longbow"
+      ],
+      "ranks": {
+        "bow": "B"
+      }
+    },
+    "wheal": {
+      "stats": {
+        "hp": 30,
+        "str": 3,
+        "mag": 14,
+        "skl": 13,
+        "spd": 13,
+        "lck": 11,
+        "def": 6,
+        "res": 14,
+        "mov": 5
+      },
+      "skills": [
+        "cleric_class"
+      ],
+      "extra_items": [
+        "vulnerary",
+        "physic_staff",
+        "freeze_staff"
+      ],
+      "ranks": {
+        "staff": "C"
+      }
+    },
+    "wmage": {
+      "stats": {
+        "hp": 31,
+        "str": 4,
+        "mag": 15,
+        "skl": 16,
+        "spd": 15,
+        "lck": 10,
+        "def": 7,
+        "res": 13,
+        "mov": 5
+      },
+      "skills": [
+        "mage_class"
+      ],
+      "extra_items": [
+        "wind_tome",
+        "vulnerary",
+        "ice_tome"
+      ]
+    },
+    "eshield": {
+      "stats": {
+        "hp": 43,
+        "str": 16,
+        "mag": 0,
+        "skl": 15,
+        "spd": 11,
+        "lck": 8,
+        "def": 16,
+        "res": 7,
+        "mov": 4
+      },
+      "skills": [
+        "armor_knight_class"
+      ],
+      "arts": [
+        "thrust"
+      ],
+      "extra_items": [
+        "steel_lance",
+        "concoction"
+      ]
+    },
+    "ebow": {
+      "stats": {
+        "hp": 32,
+        "str": 15,
+        "mag": 0,
+        "skl": 18,
+        "spd": 16,
+        "lck": 9,
+        "def": 9,
+        "res": 7,
+        "mov": 5
+      },
+      "skills": [
+        "archer_class"
+      ],
+      "arts": [
+        "aim"
+      ],
+      "extra_items": [
+        "vulnerary",
+        "longbow"
+      ],
+      "ranks": {
+        "bow": "B"
+      }
+    },
+    "eheal": {
+      "stats": {
+        "hp": 30,
+        "str": 3,
+        "mag": 14,
+        "skl": 13,
+        "spd": 13,
+        "lck": 11,
+        "def": 6,
+        "res": 14,
+        "mov": 5
+      },
+      "skills": [
+        "cleric_class"
+      ],
+      "extra_items": [
+        "vulnerary",
+        "physic_staff"
+      ],
+      "ranks": {
+        "staff": "C"
+      }
+    },
+    "emage": {
+      "stats": {
+        "hp": 31,
+        "str": 4,
+        "mag": 15,
+        "skl": 16,
+        "spd": 15,
+        "lck": 10,
+        "def": 7,
+        "res": 13,
+        "mov": 5
+      },
+      "skills": [
+        "mage_class"
+      ],
+      "extra_items": [
+        "wind_tome",
+        "vulnerary",
+        "blaze_tome"
+      ],
+      "ranks": {
+        "fire": "B"
+      }
+    },
+    "hero": {
+      "stats": {
+        "hp": 39,
+        "str": 15,
+        "mag": 2,
+        "skl": 18,
+        "spd": 18,
+        "lck": 13,
+        "def": 12,
+        "res": 10,
+        "mov": 5
+      },
+      "skills": [
+        "lord_class"
+      ],
+      "arts": [
+        "heavy_slash"
+      ],
+      "extra_items": [
+        "concoction",
+        "armorslayer"
+      ]
+    },
+    "rider": {
+      "stats": {
+        "hp": 40,
+        "str": 16,
+        "mag": 0,
+        "skl": 16,
+        "spd": 16,
+        "lck": 9,
+        "def": 13,
+        "res": 7,
+        "mov": 7
+      },
+      "skills": [
+        "vigilance"
+      ],
+      "arts": [
+        "thrust"
+      ],
+      "extra_items": [
+        "steel_lance",
+        "concoction",
+        "horseslayer"
+      ]
+    },
+    "wagon2": {
+      "stats": {
+        "hp": 45,
+        "str": 0,
+        "mag": 0,
+        "skl": 0,
+        "spd": 9,
+        "lck": 10,
+        "def": 12,
+        "res": 6,
+        "mov": 3
+      }
+    },
+    "wagon1": {
+      "stats": {
+        "hp": 45,
+        "str": 0,
+        "mag": 0,
+        "skl": 0,
+        "spd": 9,
+        "lck": 10,
+        "def": 12,
+        "res": 6,
+        "mov": 3
+      }
+    },
+    "winch": {
+      "stats": {
+        "hp": 35,
+        "str": 16,
+        "mag": 0,
+        "skl": 18,
+        "spd": 18,
+        "lck": 8,
+        "def": 10,
+        "res": 7,
+        "mov": 5
+      }
+    },
+    "south_ice": {
+      "stats": {
+        "hp": 32,
+        "str": 4,
+        "mag": 17,
+        "skl": 17,
+        "spd": 16,
+        "lck": 8,
+        "def": 8,
+        "res": 13,
+        "mov": 4
+      }
+    },
+    "south_bow": {
+      "stats": {
+        "hp": 36,
+        "str": 16,
+        "mag": 0,
+        "skl": 17,
+        "spd": 15,
+        "lck": 7,
+        "def": 12,
+        "res": 7,
+        "mov": 4
+      }
+    },
+    "south_blade": {
+      "stats": {
+        "hp": 33,
+        "str": 16,
+        "mag": 0,
+        "skl": 18,
+        "spd": 19,
+        "lck": 9,
+        "def": 9,
+        "res": 10,
+        "mov": 5
+      }
+    },
+    "north_guard": {
+      "stats": {
+        "hp": 43,
+        "str": 17,
+        "mag": 0,
+        "skl": 16,
+        "spd": 12,
+        "lck": 7,
+        "def": 16,
+        "res": 6,
+        "mov": 4
+      }
+    },
+    "north_hex": {
+      "stats": {
+        "hp": 34,
+        "str": 5,
+        "mag": 17,
+        "skl": 17,
+        "spd": 16,
+        "lck": 7,
+        "def": 9,
+        "res": 12,
+        "mov": 4
+      }
+    },
+    "north_bow": {
+      "stats": {
+        "hp": 34,
+        "str": 17,
+        "mag": 0,
+        "skl": 18,
+        "spd": 14,
+        "lck": 8,
+        "def": 10,
+        "res": 8,
+        "mov": 4
+      }
+    },
+    "north_blade": {
+      "stats": {
+        "hp": 33,
+        "str": 16,
+        "mag": 0,
+        "skl": 18,
+        "spd": 19,
+        "lck": 9,
+        "def": 9,
+        "res": 10,
+        "mov": 4
+      }
+    },
+    "captain": {
+      "stats": {
+        "hp": 46,
+        "str": 18,
+        "mag": 0,
+        "skl": 18,
+        "spd": 15,
+        "lck": 9,
+        "def": 15,
+        "res": 10,
+        "mov": 0
+      },
+      "leash": 0,
+      "art_uses": {
+        "boss_cleave_smash": 2
+      }
+    },
+    "pike": {
+      "stats": {
+        "hp": 38,
+        "str": 17,
+        "mag": 0,
+        "skl": 17,
+        "spd": 15,
+        "lck": 8,
+        "def": 12,
+        "res": 8,
+        "mov": 4
+      },
+      "leash": 4
+    },
+    "market_ice": {
+      "stats": {
+        "hp": 32,
+        "str": 4,
+        "mag": 17,
+        "skl": 17,
+        "spd": 16,
+        "lck": 8,
+        "def": 8,
+        "res": 13,
+        "mov": 4
+      },
+      "leash": 4
+    },
+    "market_bow": {
+      "stats": {
+        "hp": 36,
+        "str": 16,
+        "mag": 0,
+        "skl": 17,
+        "spd": 15,
+        "lck": 7,
+        "def": 12,
+        "res": 7,
+        "mov": 4
+      },
+      "leash": 4
+    },
+    "frost": {
+      "stats": {
+        "hp": 32,
+        "str": 4,
+        "mag": 16,
+        "skl": 16,
+        "spd": 15,
+        "lck": 9,
+        "def": 8,
+        "res": 15,
+        "mov": 4
+      },
+      "extra_items": [
+        "heal_staff"
+      ],
+      "leash": 4
+    },
+    "quay_guard": {
+      "stats": {
+        "hp": 39,
+        "str": 16,
+        "mag": 0,
+        "skl": 16,
+        "spd": 16,
+        "lck": 8,
+        "def": 13,
+        "res": 8,
+        "mov": 6
+      }
+    },
+    "quay_sword": {
+      "stats": {
+        "hp": 35,
+        "str": 16,
+        "mag": 0,
+        "skl": 18,
+        "spd": 18,
+        "lck": 8,
+        "def": 10,
+        "res": 7,
+        "mov": 5
+      }
+    },
+    "quay_bow": {
+      "stats": {
+        "hp": 34,
+        "str": 17,
+        "mag": 0,
+        "skl": 18,
+        "spd": 14,
+        "lck": 8,
+        "def": 10,
+        "res": 8,
+        "mov": 4
+      }
+    },
+    "quay_hex": {
+      "stats": {
+        "hp": 34,
+        "str": 5,
+        "mag": 17,
+        "skl": 17,
+        "spd": 16,
+        "lck": 7,
+        "def": 9,
+        "res": 12,
+        "mov": 4
+      }
+    },
+    "quay_heal": {
+      "stats": {
+        "hp": 32,
+        "str": 4,
+        "mag": 16,
+        "skl": 16,
+        "spd": 15,
+        "lck": 9,
+        "def": 8,
+        "res": 15,
+        "mov": 4
+      },
+      "extra_items": [
+        "heal_staff"
+      ]
+    },
+    "rear_rider": {
+      "stats": {
+        "hp": 39,
+        "str": 16,
+        "mag": 0,
+        "skl": 16,
+        "spd": 16,
+        "lck": 8,
+        "def": 13,
+        "res": 8,
+        "mov": 6
+      }
+    },
+    "rear_blade": {
+      "stats": {
+        "hp": 33,
+        "str": 16,
+        "mag": 0,
+        "skl": 18,
+        "spd": 19,
+        "lck": 9,
+        "def": 9,
+        "res": 10,
+        "mov": 5
+      }
+    },
+    "rear_bow": {
+      "stats": {
+        "hp": 34,
+        "str": 17,
+        "mag": 0,
+        "skl": 18,
+        "spd": 14,
+        "lck": 8,
+        "def": 10,
+        "res": 8,
+        "mov": 4
+      }
+    },
+    "flank_lance": {
+      "stats": {
+        "hp": 38,
+        "str": 17,
+        "mag": 0,
+        "skl": 17,
+        "spd": 15,
+        "lck": 8,
+        "def": 12,
+        "res": 8,
+        "mov": 4
+      }
+    },
+    "flank_hex": {
+      "stats": {
+        "hp": 34,
+        "str": 5,
+        "mag": 17,
+        "skl": 17,
+        "spd": 16,
+        "lck": 7,
+        "def": 9,
+        "res": 12,
+        "mov": 4
+      }
+    },
+    "flank_rider": {
+      "stats": {
+        "hp": 39,
+        "str": 16,
+        "mag": 0,
+        "skl": 16,
+        "spd": 16,
+        "lck": 8,
+        "def": 13,
+        "res": 8,
+        "mov": 6
+      }
+    }
+  }
+}

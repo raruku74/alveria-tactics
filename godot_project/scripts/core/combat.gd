@@ -89,12 +89,44 @@ static func exchange(s: State, src: Unit, dst: Unit, origin: Vector2i, slot: int
 	# End-of-exchange effects happen once, even for a multi-hit weapon.
 	a.healed = a.recover(a.line.heal)
 	b.healed = b.recover(a.line.target_heal)
-	var end_a: Vector2i = _pushed(s, b, a, dst.pos, origin, src)
-	var end_b: Vector2i = _pushed(s, a, b, origin, dst.pos, src)
+	var post: Array[Dictionary] = []
+	if b.hp > 0 and "poison_strike" in src.skills:
+		var percent: int = int(s.data.skills.poison_strike.percent)
+		var damage := mini(b.hp - 1, floori(dst.stats.hp * percent / 100.0))
+		post.append({"kind": "poison_strike", "unit": src.id, "target": dst.id,
+				"amount": damage, "hp": b.hp - damage})
+	_seal(s, a, b, post)
+	_seal(s, b, a, post)
+	var swap: bool = "lunge" in src.skills and a.hp > 0 and b.hp > 0 and a.item.kind == "physical" \
+			and _can_swap(s, src, origin, dst.pos) and _can_swap(s, dst, dst.pos, origin)
+	if swap:
+		post.append({"kind": "lunge", "unit": src.id, "target": dst.id, "from": origin,
+				"to": dst.pos, "target_from": dst.pos, "target_to": origin})
+	var end_a: Vector2i = dst.pos if swap else _pushed(s, b, a, dst.pos, origin, src)
+	var end_b: Vector2i = origin if swap else _pushed(s, a, b, origin, dst.pos, src)
 	if live:
-		a.commit(s, b, end_a if end_a != origin else src.pos)
-		b.commit(s, a, end_b)
+		a.commit(s, b, src.pos if swap or end_a == origin else end_a)
+		b.commit(s, a, dst.pos if swap else end_b)
+	for event: Dictionary in post:
+		if event.kind == "poison_strike":
+			b.hp = event.hp
+		if not live:
+			continue
+		var target: Unit = s.units[event.target]
+		match event.kind:
+			"poison_strike":
+				target.hp = event.hp
+			"seal_def":
+				# A defender sealing the attacker must not lose the effect
+				# at the end of the phase already in progress.
+				target.timed.seal_def = {"amount": event.amount, "turns": event.turns,
+						"skip_decay": target.team == s.phase}
+			"lunge":
+				src.pos = end_a
+				dst.pos = end_b
+		s.events.append(event)
 	return {
+		"post_combat": post,
 		"end_pos": end_a, "target_end_pos": end_b,
 		"drain": a.drained, "target_drain": b.drained,
 		"post_combat_heal": a.healed, "target_post_combat_heal": b.healed,
@@ -105,6 +137,21 @@ static func exchange(s: State, src: Unit, dst: Unit, origin: Vector2i, slot: int
 		"shield_break": b.unit.max_shields > 0 and b.shields == 0 and a.line.shred,
 		"miracle": a.miracle, "target_miracle": b.miracle
 	}
+
+
+static func _seal(s: State, src: Combatant, dst: Combatant, post: Array[Dictionary]) -> void:
+	if dst.hp > 0 and "seal_def" in src.unit.skills:
+		post.append({"kind": "seal_def", "unit": src.unit.id, "target": dst.unit.id,
+				"stat": "def", "amount": int(s.data.skills.seal_def.amount), "turns": 1})
+
+
+static func _can_swap(s: State, unit: Unit, origin: Vector2i, dest: Vector2i) -> bool:
+	if s.escorts.has(unit.id):
+		return false
+	if unit.spawn.get("is_boss", false) or unit.id == s.boss_id:
+		if unit.ai == "guard" or unit.spec.get("leash", -1) == 0 or unit.stats.mov == 0:
+			return false
+	return s.grid.step_cost(origin, dest, unit.job.movement) > 0
 
 
 static func _pushed(s: State, src: Combatant, dst: Combatant, origin: Vector2i,
