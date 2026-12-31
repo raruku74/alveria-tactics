@@ -12,9 +12,11 @@ const CONTACT: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/contact.
 const PX: float = 1.02 / 64.0
 const FEET: float = 4.0
 const L_ACTOR: int = 4
+const FILL: float = 0.74
+const SHADE_LIFT: float = 0.55
 const L_OVERLAY: int = 2
-const ALLY: Color = Color(0.40, 0.76, 1.0, 0.85)
-const FOE: Color = Color(1.0, 0.36, 0.28, 0.85)
+const ALLY: Color = Color(0.30, 0.76, 1.0)      ## the shapes behind a house
+const FOE: Color = Color(1.0, 0.27, 0.10)
 
 var id: String
 var who: String                    ## sprite set
@@ -66,6 +68,8 @@ var _time: float = 0.0
 var _frame: int = -1
 var _solid: bool = true
 var _told: bool = false
+var masked: float = 0.0            ## 1 = a house stands in front, open or not: ring and life bar are drawn stronger
+var loud: float = 0.0              ## 1 = and it is whole: the shape shines through
 
 
 func setup(unit: RefCounted, sprite: String) -> void:
@@ -215,6 +219,16 @@ func set_spent(on: bool) -> void:
 	_mat.set_shader_parameter("spent", 1.0 if on else 0.0)
 
 
+func set_masked(on: bool, shut: float) -> void:
+	var to: float = 1.0 if on else 0.0
+	if masked != to:
+		masked = move_toward(masked, to, get_process_delta_time() / 0.25)
+		_mat.set_shader_parameter("self_fill", FILL + SHADE_LIFT * masked)     # houses throw shadows on whoever stands behind them
+	if not is_equal_approx(shut, loud):
+		loud = shut
+		_veil.set_shader_parameter("loud", loud)
+
+
 func set_share(k: float) -> void:
 	_mat.set_shader_parameter("dusk_share", k)
 
@@ -243,7 +257,7 @@ func set_lean(texels: float) -> void:
 func set_dissolve(k: float) -> void:
 	_mat.set_shader_parameter("dissolve", k)
 	_solid = k < 0.35
-	_veil.set_shader_parameter("tone", Color(ALLY if team == "player" else FOE, 0.85 if k <= 0.0 else 0.0))
+	_veil.set_shader_parameter("tone", Color(ALLY if team == "player" else FOE, 1.0 if k <= 0.0 else 0.0))
 	_contact.visible = _solid and sink < 1.0
 	_caster.visible = _solid
 

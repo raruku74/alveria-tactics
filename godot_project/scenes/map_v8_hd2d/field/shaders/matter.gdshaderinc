@@ -6,6 +6,7 @@
 #include "baked.gdshaderinc"
 #ifdef CUT
 #include "cut.gdshaderinc"
+#include "roof.gdshaderinc"
 #endif
 uniform sampler2DArray skin_a : filter_linear_mipmap_anisotropic, repeat_enable;     // colour, sheen
 uniform sampler2DArray skin_b : filter_linear_mipmap_anisotropic, repeat_enable;     // normal xy, cavity, roughness
@@ -37,11 +38,12 @@ void fragment() {
 	float edge = 0.0;
 #ifdef CUT
 	if (!IN_SHADOW_PASS) {
-		float k = windowed(v_pos, CAMERA_POSITION_WORLD, bayer4(FRAGCOORD.xy));
-		if (k < 0.0) {
+		float dots = bayer4(FRAGCOORD.xy);
+		float k = windowed(v_pos, CAMERA_POSITION_WORLD, dots);
+		if (k < 0.0 || roof_share(v_pos) > dots) {
 			discard;
 		}
-		edge = k < 1.0 ? 1.0 : 0.0;
+		edge = max(k < 1.0 ? 1.0 : 0.0, roof_brink(v_pos));
 	}
 #endif
 	vec3 tint = COLOR.rgb * 2.0;

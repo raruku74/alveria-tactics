@@ -125,6 +125,10 @@ func wants_look(eye: Vector3) -> bool:
 	return _stale or eye.distance_squared_to(_eye) >= 0.0025
 
 
+func look_again() -> void:
+	_stale = true
+
+
 ## Marked tiles that are shown through a wall now (for the checks).
 func ghosts() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []

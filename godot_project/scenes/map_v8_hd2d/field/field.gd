@@ -86,6 +86,7 @@ var _tour: bool = false
 var _edges: Dictionary = {}
 var _shift: float = 0.0
 var _look_through: float = 0.0
+var _roofs_seen: int = 0
 
 
 func _ready() -> void:
@@ -539,8 +540,8 @@ func _free() -> bool:
 	return not opening and not director.busy() and hud.mode == "" or _tour
 
 
-## Walls and crowns between the camera and the chosen one, the cursor or two who fight open a round window (key H). Everybody else who
-## stands behind a house shows as a silhouette, so the town stays whole.
+## A house in front of anybody, friend, enemy or wagon, opens its roof (key H); shut, whoever is behind shows as a bright shape. Crowns give way
+## to the chosen one and to those who fight. An empty tile under the cursor gets a small round window.
 func _open_view(delta: float) -> void:
 	var at: Dictionary = {}
 	var who: Array = [selection.unit.id] if selection.unit != null else []
@@ -556,15 +557,33 @@ func _open_view(delta: float) -> void:
 		var a: Actor = actors.get(id)
 		if a != null and a.alive and a.visible:
 			at[id] = a.position + a.shift
-	if _hover != NONE and not director.busy():
-		var there: Unit = game.state.unit_at(_hover)
-		at["cursor" if there == null else there.id] = ground.center(_hover)
-	stage.uncover(at, delta, not opening)
+	var eye_at: Vector3 = stage.eye.camera.global_position
+	if stage.roofs.run(_standing, eye_at, delta, stage.cuts.auto and not opening):
+		for a: Actor in actors.values():
+			var hid: bool = not opening and int(stage.roofs.masked.get(a.id, 0)) > 0
+			a.set_masked(hid, 0.0 if opening else stage.roofs.shut(a.id))
+	var spot: Dictionary = {}
+	if _hover != NONE and not director.busy() and game.state.unit_at(_hover) == null and stage.roofs.hides(ground.center(_hover) + Vector3(0.0, 0.3, 0.0), eye_at):
+		spot["cursor"] = ground.center(_hover)
+	stage.uncover(at, spot, delta, not opening)
+	if _roofs_seen != stage.roofs.turned:
+		_roofs_seen = stage.roofs.turned
+		tiles.look_again()
 	_look_through -= delta
 	if _look_through <= 0.0 and tiles.wants_look(stage.eye.camera.global_position):
 		_look_through = 0.12
-		tiles.look_behind(stage.eye.camera.global_position, func(p: Vector3, eye_: Vector3) -> bool: return stage.cuts.hides(p, eye_) != "")
+		tiles.look_behind(stage.eye.camera.global_position, func(p: Vector3, eye_: Vector3) -> bool: return stage.roofs.hides(p, eye_))
 	signs.preview = selection.unit != null and not director.busy() and can_bridge()
+
+
+## Everybody on the board: place of the feet and half the width.
+func _standing() -> Dictionary:
+	var out: Dictionary = {}
+	for a: Actor in actors.values():
+		if a.alive and a.visible:
+			var p: Vector3 = a.position + a.shift
+			out[a.id] = Vector4(p.x, p.y, p.z, 0.42 if a is Wagon else 0.20)
+	return out
 
 
 func lever() -> Vector2i:

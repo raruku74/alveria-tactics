@@ -6,11 +6,14 @@ const Kit := preload("res://scenes/map_v8_hd2d/field/world/kit.gd")
 const Options := preload("res://scenes/map_v8_hd2d/kit/options.gd")
 const Eye := preload("res://scenes/map_v8_hd2d/field/world/eye.gd")
 const Cuts := preload("res://scenes/map_v8_hd2d/field/world/cuts.gd")
+const Roofs := preload("res://scenes/map_v8_hd2d/field/world/roofs.gd")
 const DIR: String = "res://scenes/map_v8_hd2d/field/shaders/"
 const MATTER: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/matter.gdshader")
 const MATTER_CUT: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/matter_cut.gdshader")
 const CLOTH: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/cloth.gdshader")
 const PROPS: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/props.gdshader")
+const FILM: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/roof_film.gdshader")
+const FILM_DEPTH: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/roof_depth.gdshader")
 const LEAF: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/leaf.gdshader")
 const WATER: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/water.gdshader")
 const SKY: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/sky.gdshader")
@@ -26,6 +29,7 @@ const BOARD: Rect2 = Rect2(0.0, -0.4, 28.0, 16.0)
 const NEAR: Rect2 = Rect2(-8.0, -1.0, 36.0, 26.0)
 const MOTES: int = 90
 const LEVEL: float = -0.80                              ## the sea, below the edge of the quays
+const STACKS: Array[Vector2] = [Vector2(4.3, 0.6), Vector2(2.5, 3.7), Vector2(7.5, 3.6), Vector2(15.5, 3.8), Vector2(1.6, 10.5), Vector2(6.5, 10.6), Vector2.INF, Vector2(16.5, 10.6)]   ## the chimneys of the eight houses (tools/world.py)
 const RAISED: float = deg_to_rad(80.0)                  ## how far the two leaves of the bridge stand up
 const HAND: float = deg_to_rad(-50.0)                   ## the lever goes over from left to right
 const CART: Array[String] = ["wagon_body", "wagon_cover", "wagon_wheel"]     ## parts for play/wagon.gd, not of the town
@@ -40,6 +44,7 @@ var down: bool = false                       ## the bridge as it is shown
 var cart: Dictionary = {}                    ## part of a wagon -> its meshes
 var spell_light: OmniLight3D
 var cuts: Cuts = Cuts.new()                  ## masonry: round windows
+var roofs: Roofs = Roofs.new()               ## houses that open for whoever stands behind them
 var crowns: Cuts = Cuts.new()                ## trees: asked only who stands behind them
 
 var _water: ShaderMaterial
@@ -146,6 +151,14 @@ func _solids() -> void:
 	cuts.admit("house", PackedVector3Array())
 	for m: ShaderMaterial in [open, cloth, things]:
 		cuts.add("house", m)
+	for m: ShaderMaterial in [open, cloth, _leaf]:
+		roofs.add(m)
+	var film: ShaderMaterial = Kit.make(FILM)
+	var under: ShaderMaterial = Kit.make(FILM_DEPTH)
+	under.render_priority = 10                              # after every figure, every coloured shape and every light
+	film.render_priority = 11
+	roofs.add(film)
+	roofs.add(under)
 	var plain: StandardMaterial3D = StandardMaterial3D.new()
 	plain.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for id: String in groups:
@@ -162,6 +175,11 @@ func _solids() -> void:
 					mi = _put(mesh, open, Vector3.ZERO, L_WORLD, false)
 					var dark: MeshInstance3D = _put(mesh.shadow_mesh, plain, Vector3.ZERO, L_WORLD, true)
 					dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+					if id == "house" and on_board:
+						for m: ShaderMaterial in [under, film]:
+							var veil: MeshInstance3D = _put(mesh, m, Vector3.ZERO, L_OVERLAY, false)
+							veil.visible = false
+							roofs.films.append([veil, box])
 				"cloth":
 					mi = _put(mesh, cloth, Vector3.ZERO, L_WORLD, true)
 				"props":
@@ -190,6 +208,15 @@ func _bodies() -> void:
 		cuts.admit("house", _box(Vector3(b[1], b[3], b[5]), Vector3(b[2], b[4], b[6])))
 	for r: Array in Kit.stage["prisms"]:
 		cuts.admit("house", _prism(r))
+	for i: int in range((Kit.stage["bodies"] as Array).size()):      # walls and roof of one house in one body
+		var b: Array = Kit.stage["bodies"][i]
+		var r: Array = Kit.stage["prisms"][i]
+		var all: PackedVector3Array = _box(Vector3(b[1], b[3], b[5]), Vector3(b[2], b[4], b[6])) + _prism(r)
+		if STACKS[i] != Vector2.INF:
+			var up: float = lerpf(b[4], r[5], 0.6)
+			all += _box(Vector3(STACKS[i].x - 0.15, up - 0.3, STACKS[i].y - 0.15), Vector3(STACKS[i].x + 0.15, up + 0.6, STACKS[i].y + 0.15))
+		roofs.admit(Rect2(r[0], r[2], r[1] - r[0], r[3] - r[2]), all)
+	roofs.ready()
 	var ball: SphereMesh = SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 2.0
@@ -390,15 +417,15 @@ func set_pool_strength(k: float) -> void:
 	Kit.set_all("pool_size", Vector2(k, 2.4))
 
 
-## Windows for everyone in figures (anything -> place of the feet) whom masonry or a crown hides.
-func uncover(figures: Dictionary, delta: float, look: bool) -> void:
+## Crowns give way to everyone in figures (anything -> place of the feet); a round window opens in the masonry before every place in spots.
+func uncover(figures: Dictionary, spots_: Dictionary, delta: float, look: bool) -> void:
 	var at: Vector3 = eye.camera.global_position
-	var now: Dictionary = {"who": figures, "eye": at, "look": look, "auto": cuts.auto}
+	var now: Dictionary = {"who": figures, "spots": spots_, "eye": at, "look": look, "auto": cuts.auto}
 	_calm = _calm + delta if now == _asked else 0.0
 	_asked = now
 	if _calm > 1.0:                                       # nobody moves: every window has long found its place
 		return
-	cuts.run(figures, at, delta, look)
+	cuts.run(spots_, at, delta, look)
 	crowns.auto = cuts.auto
 	crowns.run(figures, at, delta, look)
 	var spots: PackedVector4Array = PackedVector4Array()

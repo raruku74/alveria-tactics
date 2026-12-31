@@ -6,6 +6,8 @@ const Ink := preload("res://scenes/map_v8_hd2d/kit/ink.gd")
 const Actor := preload("res://scenes/map_v8_hd2d/field/play/actor.gd")
 const Wagon := preload("res://scenes/map_v8_hd2d/field/play/wagon.gd")
 
+const PULSE: float = 1.0 / 30.0
+
 var scene: Node3D
 var forecast: Dictionary = {}          ## unit id -> life after the exchange
 var noted: Dictionary = {}             ## unit id -> true: show the number
@@ -14,6 +16,9 @@ var threat_tile: Vector2i = Vector2i(-1, -1)
 var chosen: String = ""
 var veil: float = 0.0
 var _clock: float = 0.0
+var _drawn: float = -1.0               ## when the last drawing was made, and of what
+var _seen: Array = []
+var _from: Transform3D
 
 
 func _ready() -> void:
@@ -22,7 +27,33 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	queue_redraw()
+	if scene == null or scene.director.busy() or scene.stage.eye.camera.global_transform != _from:      # all in motion: no need to ask
+		if scene != null:
+			_from = scene.stage.eye.camera.global_transform
+		_seen = []
+		queue_redraw()
+		return
+	var now: Array = _state()
+	if now != _seen or _clock - _drawn >= PULSE:
+		_seen = now
+		_drawn = _clock
+		queue_redraw()
+
+
+## Everything the drawing depends on except the clock. While it stays the same only small pulses move, and they need no more than 30 pictures
+## a second.
+func _state() -> Array:
+	if scene == null or veil > 0.97:
+		return [veil]
+	var eye: Node3D = scene.stage.eye
+	var out: Array = [size, veil, chosen, threat_tile, threats.duplicate(), noted.duplicate(), forecast.duplicate(), scene.marks.focus.duplicate(), eye.camera.h_offset, eye.camera.v_offset, eye.ppm, eye.frame_offset, eye.shake, scene.game.state.phase]
+	for a: Actor in scene.actors.values():
+		if a.visible and a.alive:
+			out.append_array([a.position, a.shift, a.shown_hp, a.shown_shields, a.masked, int(a.shown_acted) + int(a.shown_broken) * 2 + int(a.shown_charge) * 4, a.family])
+			if a is Wagon:
+				var w: Wagon = a
+				out.append_array([w.heading, w.waiting, (scene.signs.plans.get(w.id, {}) as Dictionary).get("path", [])])
+	return out
 
 
 func foot_of(a: Actor) -> Vector2:
@@ -63,8 +94,9 @@ func _ring(a: Actor, tile: float, alpha: float) -> void:
 	for i: int in range(25):
 		var t: float = lerpf(from, to, float(i) / 24.0)
 		line.append(foot + Vector2(cos(t) * rx, sin(t) * rx * 0.56))
-	draw_polyline(line, Color(Ink.NIGHT, 0.62 * alpha), 6.0, true)
-	draw_polyline(line, Color(tone, 0.92 * alpha), 2.6, true)
+	var m: float = a.masked                                 # behind a house: a heavier line on a dark bed
+	draw_polyline(line, Color(Ink.NIGHT, lerpf(0.62, 0.94, m) * alpha), lerpf(6.0, 11.0, m), true)
+	draw_polyline(line, Color(tone.lightened(0.18 * m), lerpf(0.92, 1.0, m) * alpha), lerpf(2.6, 4.6, m), true)
 	if a.id == chosen:
 		var grow: float = 6.0 + 3.0 * sin(_clock * 4.0)
 		var c: Vector2 = foot + Vector2(0.0, -4.0)
@@ -92,10 +124,10 @@ func _hoop(w: Wagon, tile: float, alpha: float) -> void:
 		whole.append(p)
 		if float(i) / 48.0 <= life:
 			lit.append(p)
-	draw_polyline(whole, Color(Ink.NIGHT, 0.66 * alpha), 9.0, true)
+	draw_polyline(whole, Color(Ink.NIGHT, lerpf(0.66, 0.94, w.masked) * alpha), lerpf(9.0, 14.0, w.masked), true)
 	draw_polyline(whole, Color(tone.darkened(0.55), 0.80 * alpha), 4.0, true)
 	if lit.size() > 1:
-		draw_polyline(lit, Color(tone.darkened(0.25) if w.waiting else tone, 0.96 * alpha), 4.5, true)
+		draw_polyline(lit, Color(tone.darkened(0.25) if w.waiting else tone, lerpf(0.96, 1.0, w.masked) * alpha), lerpf(4.5, 6.5, w.masked), true)
 	var plan: Dictionary = scene.signs.plans.get(w.id, {})
 	var barred: bool = not plan.is_empty() and not w.waiting and (plan["path"] as Array).size() < 2 and scene.game.state.phase == "player"
 	var c: Vector2 = foot + Vector2(0.0, ry)
@@ -134,6 +166,8 @@ func _life(a: Actor, tile: float, u: float, alpha: float) -> void:
 	if a is Wagon:                                          # below the badge of its ring
 		at = foot + Vector2(-w * 0.5, tile * 0.56 * sin(deg_to_rad(scene.stage.eye.pitch)) + clampf(tile * 0.15, 12.0, 24.0) + 8.0)
 	var after: float = float(forecast.get(a.id, -1))
+	if a.masked > 0.0:
+		draw_rect(Rect2(at, Vector2(w, h)).grow(5.0), Color(Ink.NIGHT, 0.94 * a.masked * alpha))
 	Ink.bar(self, Rect2(at, Vector2(w, h)), a.shown_hp, float(a.max_hp), after, tone, _clock, alpha)
 	if medal > 0.0 and a.family != "":
 		Ink.medal(self, at + Vector2(-medal + 1.0, h * 0.5), medal, Ink.family_icon(a.family), Ink.family_tone(a.family), alpha, tone)

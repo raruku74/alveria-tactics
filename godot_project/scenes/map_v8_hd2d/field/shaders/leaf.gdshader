@@ -4,6 +4,7 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled, depth_draw
 // of the whole crown, so it is lit as one body. OPAQUE CUTOUT: discard only, ALPHA is never written.
 #include "common.gdshaderinc"
 #include "baked.gdshaderinc"
+#include "roof.gdshaderinc"
 uniform sampler2D leaf_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 peek[6];                          // crowns open softly round a hidden figure: chest, radius (0 = nobody)
 uniform float wind = 1.0;
@@ -40,7 +41,7 @@ void fragment() {
 	if (t.a < 0.5) {
 		discard;
 	}
-	if (!IN_SHADOW_PASS && thinned(v_pos, normalize(CAMERA_POSITION_WORLD - v_pos), bayer4(FRAGCOORD.xy))) {
+	if (!IN_SHADOW_PASS && (roof_share(v_pos) > bayer4(FRAGCOORD.xy) || thinned(v_pos, normalize(CAMERA_POSITION_WORLD - v_pos), bayer4(FRAGCOORD.xy)))) {
 		discard;
 	}
 	vec3 tint = COLOR.rgb * 2.0;

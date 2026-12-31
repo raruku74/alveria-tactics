@@ -1,7 +1,8 @@
 extends Node
 ## Test player, stopwatch and camera. Created only by command-line options (after "--"):
 ##   --run=bridge | north | block | orders | lost_wagon | lost_hero | late | picking | windows | tools      real mouse events; with --mobile-test real touch events (run with --fixed-fps 15)
-##   --bench                                        frame times (run with --disable-vsync)
+##   windows in parts, side by side: --view=0..2  --who=0 friend | 1 enemy | 2 wagon [--half=0|1] | 3 contours and cursor
+##   --bench                                        frame times (run with --disable-vsync); --brief: only the whole quarter; --shut: with key H off (also for --shots)
 ##   --shots=<dir> [--only=a,b]                     stills
 ##   with any of them: --size=1920x1080  --mobile-test  --low  --lines=900  --album=<dir>
 ## The three ways to the pier follow the plan of tests/test_map_v8.gd; every order is given on the 3D board and with the keys on
@@ -940,70 +941,133 @@ func _picking() -> void:
 	print("[PICK] %s x 8 places: %d points, wrong %d; %d real taps, wrong %d; %d of %d open tiles" % [views_used.keys(), points, wrong, events, missed, seen_tiles.size(), open_tiles])
 
 
-## The chosen one behind every house in turn: a window opens there, only there, and H shuts it. Somebody who is not chosen shows as a
-## silhouette and no window. Then the empty tiles behind houses.
+## Friend, enemy and wagon behind every house in turn, two of the three with nobody chosen. H on: every house in front of them opens, no other
+## one does, and they look exactly as they would without any house. H off: all houses are whole and a bright shape in the colour of the side
+## stands out from the tiles. Then the round window of the cursor and the contours of empty tiles.
 func _windows() -> void:
-	if args.get("view", "0") != "0":
-		return
-	scene.set_view(0, true)
-	var hero: Unit = scene.game.state.units["hero"]
-	var foe: Unit = scene.game.state.units["runner"]
-	var cart: Unit = scene.game.state.units["wagon2"]
+	var v: int = int(args.get("view", "0"))
+	scene.set_view(v, true)
 	var eye: Eye = scene.stage.eye
-	var hidden: int = 0
-	var opened: int = 0
-	var shapes: Array[int] = [0, 0]
-	var seen_shapes: Array[int] = [0, 0]
+	var roofs: RefCounted = scene.stage.roofs
+	var ids: Array[String] = ["hero", "runner", "wagon2"]
+	var places: Array[Array] = [[], [], []]
 	for t: Vector2i in scene.game.state.grid.cells:
-		if scene.ground.solid(t) or scene.ground.deep(t) or scene.game.state.unit_at(t) != null and scene.game.state.unit_at(t) != hero:
-			continue
-		if scene.stage.cuts.behind(scene.ground.stand(t), eye.camera.global_position) == "" and hidden > 0 and eye.at.distance_to(scene.ground.stand(t)) < 0.0:
+		if scene.ground.solid(t) or scene.ground.deep(t) or scene.game.state.unit_at(t) != null:
 			continue
 		eye.look(scene.ground.stand(t), 40.0, true)
-		if scene.stage.cuts.behind(scene.ground.stand(t), eye.camera.global_position) == "":
-			continue
-		hidden += 1
-		_put("hero", t)
-		scene.selection.inspect(t)
-		await _until(func() -> bool: return float(scene.stage.cuts._open.get("hero", [0.0])[0]) >= 1.0, 2.0)
-		if float(scene.stage.cuts._open.get("hero", [0.0])[0]) >= 1.0 and await _pixels_change(scene.ground.stand(t) + Vector3(0.0, 0.52, 0.0)):
-			opened += 1
-		else:
-			print("  no window at %s behind %s, open %s" % [t, scene.stage.cuts.behind(scene.ground.stand(t), eye.camera.global_position), scene.stage.cuts._open.get("hero", [])])
-			await _picture("nowindow_%d_%d" % [t.x, t.y])
-		if hidden == 2:
-			await _picture("window")
+		var p: Vector3 = scene.ground.stand(t)
+		for i: int in range(3):
+			roofs._look({"x": Vector4(p.x, p.y, p.z, 0.42 if i == 2 else 0.20)}, eye.camera.global_position)
+			if int(roofs.masked["x"]) >= roofs.ENOUGH:
+				places[i].append(t)
+	var only: int = int(args.get("who", "-1"))       # 0 friend, 1 enemy, 2 wagon, 3 contours and cursor: one per run, side by side
+	var hero_places: Array = places[0].duplicate()
+	for i: int in range(3):
+		if only >= 0 and only != i:
+			places[i].clear()
+		if args.has("half"):                        # every other place, for two runs side by side
+			places[i] = range(places[i].size()).filter(func(k: int) -> bool: return k % 2 == int(args["half"])).map(func(k: int) -> Vector2i: return places[i][k])
+	var opened: Array[int] = [0, 0, 0]
+	var clear: Array[int] = [0, 0, 0]
+	var vivid: Array[int] = [0, 0, 0]
+	var strange: int = 0
+	var weakest: Array[float] = [9.0, 9.0, 9.0]
+	var least: float = 1.0
+	for on: bool in [true, false]:
+		if on != scene.stage.cuts.auto:
 			await _hit(ui.cut_key, "windows")
+			_ok(scene.stage.cuts.auto == on, "the key shuts the houses")
 			await _sit(0.6)
-			_ok(not scene.stage.cuts.auto and not scene.stage.cuts.any(), "the key shuts every window")
-			await _picture("window_off")
-			await _key(KEY_H)
-			await _sit(0.6)
-			_ok(scene.stage.cuts.auto and scene.stage.cuts.any(), "H opens them again")
-		scene.selection.reset()
-		_put("hero", hero.home)
-		if hidden % 3 == 1:                          # the same place, nobody chosen: an enemy, a wagon
-			await _until(func() -> bool: return not scene.stage.cuts.any(), 2.0)
-			for i: int in range(2):
-				var u: Unit = [foe, cart][i]
-				_put(u.id, t)
-				await _frames(3)
-				if scene.stage.cuts.any():
-					_ok(false, "a window opens for %s though nobody is chosen" % u.id)
-				shapes[i] += 1
-				if await _shape_seen(u.id):
-					seen_shapes[i] += 1
+			_ok(not roofs.any() and not scene.stage.cuts.any(), "every house is whole again")
+		for i: int in range(3):
+			for k: int in range(places[i].size()):
+				var t: Vector2i = places[i][k]
+				var a: Actor = scene.actors[ids[i]]
+				eye.look(scene.ground.stand(t), 40.0, true)
+				_put(ids[i], t)
+				roofs._last.clear()                    # this check asks about other places in between
+				if i == 0:
+					scene.selection.inspect(t)
+				await _sit(0.14)
+				if on:
+					var all_open: Callable = func() -> bool: return not (roofs.behind.get(a.id, []) as Array).is_empty() and (roofs.behind[a.id] as Array).all(func(h: int) -> bool: return roofs.share[h] >= 1.0)
+					var full: bool = await _until(all_open, 2.0)
+					opened[i] += int(full)
+					var need: Dictionary = {}
+					for who: Variant in roofs.behind:
+						for h: int in roofs.behind[who]:
+							need[h] = true
+					await _until(func() -> bool: return range(roofs.share.size()).all(func(h: int) -> bool: return need.has(h) or roofs.share[h] <= 0.0), 2.0)
+					for h: int in range(roofs.share.size()):
+						strange += int(roofs.share[h] > 0.0 and not need.has(h))
+					var same: float = await _true_look(a)
+					least = minf(least, same)
+					clear[i] += int(same > 0.75)
+					if not full or same <= 0.75:
+						print("  no clear view of %s at %s: %.2f of the figure, houses %s" % [a.id, t, same, roofs.behind.get(a.id)])
+						await _picture("dim_%s_%d_%d" % [a.id, t.x, t.y])
 				else:
-					print("  no silhouette of %s at %s" % [u.id, t])
-				if hidden == 4:
-					await _picture("silhouette_" + u.id)
-				_put(u.id, u.home)
-	_ok(hidden > 0 and hidden == opened, "%d places behind masonry, a window at %d" % [hidden, opened])
-	_ok(shapes == seen_shapes and shapes[0] > 0, "silhouettes: %s of %s" % [seen_shapes, shapes])
-	print("[SHAPES] places %d, drawn figure seen %d, wagon seen %d" % [shapes[0], seen_shapes[0], seen_shapes[1]])
+					await _until(func() -> bool: return a.loud >= 1.0, 1.0)
+					var c: float = await _stands_out(a, i)
+					weakest[i] = minf(weakest[i], c)
+					vivid[i] += int(c > 0.14)
+					if c <= 0.14:
+						print("  no bright shape of %s at %s: %.2f" % [a.id, t, c])
+						await _picture("pale_%s_%d_%d" % [a.id, t.x, t.y])
+				if k == 1:
+					await _picture(("window" if on else "shape") + "_" + a.id)
+				if i == 0:
+					scene.selection.reset()
+				_put(ids[i], scene.game.state.units[ids[i]].home)
+	eye.frame(scene.WHOLE, true)                       # the houses are whole: a wheel or a sword that they hide is as bright as a whole figure
+	await _sit(0.6)
+	var touched: int = 0
+	for a: Actor in scene.actors.values():
+		if not (roofs.behind.get(a.id, []) as Array).is_empty() or not (roofs.grazed.get(a.id, []) as Array).is_empty():
+			touched += 1
+			_ok(a.loud >= 1.0, "%s: whatever a house hides of it is bright" % a.id)
+	_ok(touched > 0, "%d stand at a house from the start" % touched)
+	var many: Array[int] = [places[0].size(), places[1].size(), places[2].size()]
+	_ok((many.min() > 0 or only >= 0) and opened == many, "%s places behind houses, open at %s" % [many, opened])
+	_ok(clear == many, "clear view at %s of %s" % [clear, many])
+	_ok(strange == 0, "%d houses open for nobody" % strange)
+	_ok(vivid == many, "bright shapes at %s of %s" % [vivid, many])
+	print("[ROOFS] %s: places %s (friend, enemy, wagon); houses open %s, clear view %s (least %.2f of the figure), open for nobody %d; H off: bright shapes %s, weakest contrast %.2f %.2f %.2f" % [scene.view_name(), many, opened, clear, least, strange, vivid, weakest[0], weakest[1], weakest[2]])
+	if only < 0 or only == 3:
+		await _contours(false)
+	await _key(KEY_H)
+	_ok(scene.stage.cuts.auto, "H opens them again")
+	await _sit(0.8)
+	if only >= 0 and only != 3:
+		return
+	await _contours(true)
+	if not finger:                                 # an empty tile under the cursor behind a whole house
+		var tried: int = 0
+		var found: int = 0
+		scene.selection.reset()
+		for t: Vector2i in hero_places:
+			if tried >= 5:
+				break
+			eye.look(scene.ground.stand(t), 40.0, true)
+			await _sit(1.2)
+			if not roofs.hides(scene.ground.center(t) + Vector3(0.0, 0.3, 0.0), eye.camera.global_position) or scene.stage.cuts.behind(scene.ground.center(t), eye.camera.global_position) == "":
+				continue
+			var c: Vector2 = scene.marks.spot(scene.ground.center(t))
+			if not _free_spot(c) or scene.resolve(c) != t:
+				continue
+			_motion(c, Vector2.ZERO, false)
+			await _sit(0.6)
+			tried += 1
+			found += int(scene.stage.cuts.any() and await _pixels_change(scene.ground.center(t) + Vector3(0.0, 0.52, 0.0)))
+		_ok(tried == found, "round windows of the cursor: %d of %d" % [found, tried])
+		print("[CURSOR] empty tiles behind whole houses %d, round windows %d" % [tried, found])
+
+
+## Nobody stands there, but it can be reached: its contour shows through a whole house, and only through a whole one.
+func _contours(on: bool) -> void:
+	var eye: Eye = scene.stage.eye
 	eye.look(scene.HOME, 40.0, true)
 	await _sit(1.0)
-	# nobody stands there, but it can be reached: its contour shows through the wall
 	var ghosts: int = 0
 	var wrongly: int = 0
 	for id: String in ["hero", "rider", "wmage", "ebow"]:
@@ -1014,42 +1078,100 @@ func _windows() -> void:
 		var seen: Array[Vector2i] = scene.tiles.ghosts()
 		for t: Vector2i in scene.tiles._cells:
 			var reach: bool = scene.selection.moves.has(t)
-			var masked: bool = scene.stage.cuts.hides(scene.ground.center(t) + Vector3(0.0, 0.04, 0.0), eye.camera.global_position) != "" and scene.stage.cuts.hides(scene.ground.center(t) + Vector3(-0.3, 0.04, 0.0), eye.camera.global_position) != ""
-			if reach and masked and not seen.has(t):
+			var at: Vector3 = scene.ground.center(t) + Vector3(0.0, 0.04, 0.0)
+			var covered: bool = scene.stage.roofs.hides(at, eye.camera.global_position) and scene.stage.roofs.hides(at + Vector3(-0.3, 0.0, 0.0), eye.camera.global_position)
+			if reach and covered and not seen.has(t):
 				wrongly += 1
 		for t: Vector2i in seen:
 			ghosts += 1
 			if not scene.selection.moves.has(t) and not scene.tiles._kind.has(2):
 				wrongly += 1
 		if id == "rider":
-			await _picture("contours")
+			await _picture("contours" if on else "contours_shut")
 		await _hit(ui.cancel, "back")
 		await _sit(0.3)
 		_ok(scene.tiles.ghosts().is_empty(), "no contour is left behind")
-	_ok(ghosts > 0 and wrongly == 0, "%d hidden tiles with a contour, %d wrong" % [ghosts, wrongly])
-	print("[CUTS] places behind masonry %d, windows opened %d, H toggles; contours of hidden tiles %d, wrong %d" % [hidden, opened, ghosts, wrongly])
+	_ok((ghosts > 0 or on) and wrongly == 0, "%d hidden tiles with a contour, %d wrong" % [ghosts, wrongly])
+	print("[CONTOURS] H %s: hidden tiles %d, wrong %d" % ["on" if on else "off", ghosts, wrongly])
 
 
-## Is somebody seen through the wall in their own colour? The same patch with and without that pass.
-func _shape_seen(id: String) -> bool:
-	var a: Actor = scene.actors[id]
+func _patch_of(a: Actor) -> Rect2i:
 	var c: Vector2 = scene.stage.eye.camera.unproject_position(a.chest())
-	var patch: Rect2i = Rect2i(Vector2i(c) - Vector2i(48, 48), Vector2i(96, 96)).intersection(Rect2i(Vector2i.ZERO, scene.viewport.size))
-	var pair: Array[Image] = []
+	return Rect2i(Vector2i(c) - Vector2i(66, 100), Vector2i(132, 200)).intersection(Rect2i(Vector2i.ZERO, scene.viewport.size))
+
+
+func _shoot(patch: Rect2i) -> Image:
+	await _frames(1)
+	await RenderingServer.frame_post_draw
+	return scene.viewport.get_texture().get_image().get_region(patch)
+
+
+## The share of a figure that looks just as it would if there were no house at all.
+func _true_look(a: Actor) -> float:
+	var patch: Rect2i = _patch_of(a)
+	get_tree().paused = true                       # nobody breathes between the two pictures
+	var one: Image = await _shoot(patch)
+	var away: Array[Node] = scene.stage.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and n.visible and (n as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and (String(n.name).begins_with("house") or scene.stage.roofs.films.any(func(f: Array) -> bool: return f[0] == n)))
+	for n: Node in away:
+		(n as MeshInstance3D).visible = false
+	var two: Image = await _shoot(patch)
+	var calm: Variant = a._mat.get_shader_parameter("flash")
+	a._mat.set_shader_parameter("flash", Color(0.0, 0.0, 1.0, 1.0))      # its own pixels and nothing of the floor between the wheels
+	var three: Image = await _shoot(patch)
+	a._mat.set_shader_parameter("flash", calm)
+	for n: Node in away:
+		(n as MeshInstance3D).visible = true
+	get_tree().paused = false
+	var all: int = 0
+	var same: int = 0
+	for y: int in range(0, patch.size.y, 2):
+		for x: int in range(0, patch.size.x, 2):
+			var p: Color = one.get_pixel(x, y)
+			var q: Color = two.get_pixel(x, y)
+			var o: Color = three.get_pixel(x, y)
+			if absf(o.r - q.r) + absf(o.g - q.g) + absf(o.b - q.b) > 0.15:
+				all += 1
+				same += int(absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) < 0.10)
+	return float(same) / float(maxi(1, all))
+
+
+## How far the shape of somebody behind a whole house stands out from the tiles it is drawn on (mean difference per channel), 0 when its colour
+## is not the one of its side (blue, red, gold) or when the dark outline is missing.
+func _stands_out(a: Actor, side: int) -> float:
+	var patch: Rect2i = _patch_of(a)
+	get_tree().paused = true
 	var tone: Color = a._veil.get_shader_parameter("tone")
-	for k: float in [tone.a, 0.0]:
-		a._veil.set_shader_parameter("tone", Color(tone, k))
-		await _frames(2)
-		await RenderingServer.frame_post_draw
-		pair.append(scene.viewport.get_texture().get_image().get_region(patch))
+	var one: Image = await _shoot(patch)
+	a._veil.set_shader_parameter("tone", Color(tone, 0.0))
+	if a is Wagon:                                 # its outline is a pass of its own
+		(a as Wagon)._hull.set_shader_parameter("loud", 0.0)
+	var two: Image = await _shoot(patch)
 	a._veil.set_shader_parameter("tone", tone)
-	var other: int = 0
-	for y: int in range(0, patch.size.y, 3):
-		for x: int in range(0, patch.size.x, 3):
-			var p: Color = pair[0].get_pixel(x, y)
-			var q: Color = pair[1].get_pixel(x, y)
-			other += int(absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.12)
-	return other > 25
+	if a is Wagon:
+		(a as Wagon)._hull.set_shader_parameter("loud", a.loud)
+	get_tree().paused = false
+	var n: int = 0
+	var far: float = 0.0
+	var dark: int = 0
+	var mean: Vector3 = Vector3.ZERO
+	for y: int in range(0, patch.size.y, 2):
+		for x: int in range(0, patch.size.x, 2):
+			var p: Color = one.get_pixel(x, y)
+			var q: Color = two.get_pixel(x, y)
+			var d: float = (absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b)) / 3.0
+			if d > 0.02:
+				n += 1
+				far += d
+				if p.get_luminance() < 0.12 and q.get_luminance() > p.get_luminance() + 0.05:
+					dark += 1
+				elif p.get_luminance() > 0.12:            # the outline is dark for everybody
+					mean += Vector3(p.r, p.g, p.b)
+	if int(scene.stage.roofs.masked.get(a.id, 0)) < 4:      # only an arm or a sword is hidden: that bit is there and has its outline
+		return far / float(n) if n >= 12 and dark > 0 else 0.0
+	if n < 40 or dark < n / 25:
+		return 0.0
+	var right: bool = [mean.z > mean.x * 1.25, mean.x > mean.y * 1.5 and mean.x > mean.z * 1.8, mean.x > mean.y * 1.1 and mean.y > mean.z * 1.4][side]
+	return far / float(n) if right else 0.0
 
 
 ## Is the window really in the picture? The same patch of the world with the windows shut and open again.
@@ -1137,6 +1259,12 @@ func _tools() -> void:
 
 func _bench() -> void:
 	await _still()
+	scene.stage.cuts.auto = not args.has("shut")
+	if args.has("brief"):                          # only the picture that the graphics card limits, for comparing
+		scene.stage.eye.frame(scene.WHOLE, true)
+		await _sit(1.0)
+		await _time("the whole quarter", 6.0)
+		return
 	var all: PackedFloat32Array = PackedFloat32Array()
 	for v: int in range(3):
 		scene.set_view(v, true)
@@ -1197,6 +1325,8 @@ func _tell(what: String, ms: PackedFloat32Array) -> void:
 func _shots() -> void:
 	await _still()
 	scene.auto_suspend = false
+	scene.stage.cuts.auto = not args.has("shut")
+	ui._refresh()
 	var eye: Eye = scene.stage.eye
 	var plans: Dictionary = {
 		"whole": [scene.WHOLE, {}],

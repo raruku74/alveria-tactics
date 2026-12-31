@@ -4,6 +4,8 @@ extends "res://scenes/map_v8_hd2d/field/play/actor.gd"
 
 const WOOD: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/wagon.gdshader")
 const SHAPE: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/wagon_hidden.gdshader")
+const HULL: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/wagon_hull.gdshader")
+const SHOWS: Color = Color(1.0, 0.56, 0.05)     ## both wagons behind a house; the band and the ring tell which one
 const RADIUS: float = 0.150
 const AXLES: Array[Vector3] = [Vector3(0.245, 0.158, 0.265), Vector3(0.245, 0.158, -0.265), Vector3(-0.245, 0.158, 0.265), Vector3(-0.245, 0.158, -0.265)]
 const BOX: AABB = AABB(Vector3(-0.46, 0.0, -0.30), Vector3(0.96, 0.82, 0.60))
@@ -13,6 +15,7 @@ var band: Color = Color.WHITE
 var waiting: bool = false              ## told to stand still
 var heading: float = 0.0               ## where the shaft should point: turn round the vertical axis, 0 = east
 var rolling: bool = false              ## the director drives it: it follows the way at once
+var _hull: ShaderMaterial = ShaderMaterial.new()
 var _wheels: Array[Node3D] = []
 var _model: Node3D = Node3D.new()
 var _roll: float = 0.0
@@ -34,7 +37,9 @@ func build(unit: RefCounted, parts: Dictionary, colour: Color) -> void:
 	var pr: Array = Kit.stage["probe"]
 	_mat = Kit.make(WOOD, {"probe_tex": load("res://scenes/map_v8_hd2d/res/probe.res"), "probe_rect": Vector4(pr[0], pr[1], pr[2], pr[3]), "band": band})
 	_veil.shader = SHAPE
-	_veil.set_shader_parameter("tone", Color(band, 0.85))
+	_veil.set_shader_parameter("tone", SHOWS)
+	_hull.shader = HULL
+	_hull.render_priority = 4
 	_veil.render_priority = 3
 	_mat.next_pass = _veil
 	add_child(_card)
@@ -145,6 +150,15 @@ func covers(px: Vector2, camera: Camera3D) -> bool:
 	return BOX.intersects_ray(into * camera.project_ray_origin(px), into.basis * camera.project_ray_normal(px)) != null
 
 
+func set_masked(on: bool, shut: float) -> void:
+	super(on, shut)                       # canvas is pale: it keeps its own light
+	_mat.set_shader_parameter("self_fill", 0.56 + 0.12 * masked)
+	_hull.set_shader_parameter("loud", loud)
+	var over: Material = _hull if loud > 0.01 and _solid else null      # the outline costs nothing while nobody needs it
+	if _veil.next_pass != over:
+		_veil.next_pass = over
+
+
 func set_spent(_on: bool) -> void:
 	pass
 
@@ -160,7 +174,7 @@ func set_lean(texels: float) -> void:
 func set_dissolve(k: float) -> void:
 	_mat.set_shader_parameter("dissolve", k)
 	_solid = k < 0.35
-	_veil.set_shader_parameter("tone", Color(band, 0.85 if k <= 0.0 else 0.0))
+	_veil.set_shader_parameter("tone", Color(SHOWS, 1.0 if k <= 0.0 else 0.0))
 	_contact.visible = _solid
 
 
