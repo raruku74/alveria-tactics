@@ -31,12 +31,13 @@ const TURNS: Array = [
 		{"unit": "ally_archer", "to": Vector2i(8, 2), "target": Vector2i(10, 2)},
 		{"unit": "ally_mage", "to": Vector2i(7, 2), "target": Vector2i(6, 1), "slot": 1},
 		{"unit": "protag_sword", "to": Vector2i(11, 4)},
-		{"unit": "ally_armor_axe", "to": Vector2i(7, 4)}
+		# Confirm the hand axe on Wait. This moves it ahead of the iron axe.
+		{"unit": "ally_armor_axe", "to": Vector2i(7, 4), "slot": 1}
 	],
 	[
 		{"unit": "protag_sword", "to": Vector2i(11, 1)},
 		{"unit": "ally_lance", "to": Vector2i(9, 1), "target": Vector2i(7, 1), "slot": 1, "art": "thrust"},
-		{"unit": "ally_armor_axe", "to": Vector2i(6, 1), "target": Vector2i(7, 1), "slot": 0, "art": "smash"},
+		{"unit": "ally_armor_axe", "to": Vector2i(6, 1), "target": Vector2i(7, 1), "slot": 1, "art": "smash"},
 		{"unit": "ally_mage", "to": Vector2i(7, 3), "target": Vector2i(7, 1), "slot": 0}
 	]
 ]

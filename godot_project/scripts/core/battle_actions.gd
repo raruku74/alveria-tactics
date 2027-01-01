@@ -88,8 +88,15 @@ static func _item_plan(unit: Unit, plan: Dictionary, use: Dictionary) -> Diction
 
 
 static func forecast_from(s: State, unit: Unit, origin: Vector2i, target: Vector2i,
-		slot: int, art_id: String = "", nominal: bool = false) -> Dictionary:
-	if not unit.alive() or unit.statuses.has("sleep") or slot < -1 or slot >= unit.inventory.size():
+		slot: int, art_id: String = "", nominal: bool = true) -> Dictionary:
+	if not unit.alive() or unit.statuses.has("sleep") or slot >= unit.inventory.size():
+		return {}
+	# Keep the requested command slot so the UI can confirm or discard it unchanged.
+	if target == Grid.NONE:
+		if art_id != "" or (slot not in [-1, Unit.UNEQUIP] and unit.weapon(slot).is_empty()):
+			return {}
+		return {"unit": unit.id, "to": origin, "target": target, "slot": slot, "art": "", "kind": "wait"}
+	if slot < -1:
 		return {}
 	if slot == -1:
 		slot = unit.equipped
@@ -97,13 +104,6 @@ static func forecast_from(s: State, unit: Unit, origin: Vector2i, target: Vector
 	if slot >= 0 and unit.data.items.has(unit.inventory[slot].id):
 		return _item_plan(unit, plan, unit.data.items[unit.inventory[slot].id].get("battle", {}))
 	var item: Dictionary = unit.weapon(slot)
-	if item.is_empty() and slot != -1:
-		return {}
-	if target == Grid.NONE:
-		if art_id != "":
-			return {}
-		plan.kind = "wait"
-		return plan
 	if not unit.can_use(item) or target == origin or (art_id != "" and (not art_id in unit.arts or not unit.can_use_art(art_id, slot))):
 		return {}
 	var art: Dictionary = s.data.arts.get(art_id, {})
@@ -155,13 +155,16 @@ static func resolve(s: State, plan: Dictionary) -> void:
 	var other: Unit = s.units.get(plan.get("other", ""))
 	var moved: bool = unit.pos != plan.to
 	unit.pos = plan.to
-	if plan.kind != "item":
+	if plan.kind not in ["item", "wait"] and plan.slot >= 0:
 		unit.equipped = plan.slot
 	var item: Dictionary = unit.weapon()
 	var art: Dictionary = s.data.arts.get(plan.art, {})
 	s.events.append({"kind": "move", "unit": unit.id, "to": unit.pos})
 	s.collect(unit)
 	match plan.kind:
+		"wait":
+			if plan.slot != -1:
+				unit.equip_front(plan.slot)
 		"bridge":
 			s.toggle_bridge(plan.bridge, unit.id)
 		"escort_order":

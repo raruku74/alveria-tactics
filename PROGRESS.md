@@ -1,6 +1,6 @@
 # Alveria Tactics — Project Progress (`PROGRESS.md`)
 
-Last Updated: `2026-12-31`
+Last Updated: `2027-01-01`
 
 ## Current phase — Phase 2 Mobile Standard Locked on Real Galaxy S26 Ultra (120 FPS Verified) -> Ready for Playable True-HD-2D Chapter 1 Integration
 
@@ -528,3 +528,34 @@ foreach ($suite in 'run_tests','run_campaign_tests','run_official_tests','run_tr
     if ($LASTEXITCODE -ne 0) { throw $suite }
 }
 ```
+
+## 2027-01-01 全章共通 BattleCore — 名目命中予測と単独装備（Claude Code 引き継ぎ）
+
+`SPEC.md` の `f18479e` に準拠。第1章を含む全章で共通の `res://scripts/core/battle.gd` を使う。
+
+### 予測パネルと攻撃順
+
+- `battle.preview(id, to, target, slot = -1, art = "", canto = Grid.NONE, nominal = true)` と `Actions.forecast_from(state, unit, to, target, slot, art_id = "", nominal = true)` は命中率が正なら全弾命中・非必殺、0% は外れで計算する。互換引数に `false` を指定しても乱数は読まない。実戦の命中・必殺・HP・演出は `act()` 確定後の `state.events` と実状態から取得する。
+- 右パネルは `plan.can_reply` を確認し、`plan.counter.damage / hit / crit / follow` を使う。名目上の先制撃破などで `countered == false` でも、`can_reply && attack.hit < 100` なら「外した場合の反撃」として表示できる。攻撃順は `countered` と `counter.strikes` を使う。リスクだけの反撃は `strikes = []`、`total = 0` で HP に加算しない。射程外・丸腰・既にブレイク中・初撃で確実にブレイクする場合などは反撃欄を空にする。
+
+### 「持ち物」から待機する手順
+
+- 行動可能なら隣接者や消耗品の有無にかかわらず「持ち物」を開ける。仮選択は UI 側に保持し、`battle.preview(id, to, Grid.NONE, slot)` で確認する。「戻る」は仮選択を破棄するだけで移動・装備・履歴・時戻し回数は不変。待機確定時だけ `battle.act(id, to, Grid.NONE, slot)` を呼ぶ。移動、装備、待機で履歴は1件。
+- 待機の `plan.slot` は入力値を維持する。`-1` は装備と並びを維持、`0` 以上は元の所持枠の武器を先頭に移して `equipped = 0`、`Battle.UNEQUIP`（`-3`）は並びを維持して `equipped = -1`。`Battle.ACCESSORY`（`-2`）は輸送隊用。先頭移動後は所持枠を再取得する。消耗品は従来の `act(id, to, to, item_slot)` を使う。
+- 移動を確定して行動を残す場合だけ `battle.equip_from(id, to, slot)` を使う。武器枠または `Battle.UNEQUIP` を渡す。変更なしは `false`。成功時はその場でも `move_locked = true`、`acted = false`。交換・輸送隊の確定後も移動先は現在地に固定。丸腰から攻撃するには武器枠を明示する。装備可能な武器を持ちながら外している場合は宝箱・交換・輸送隊でも丸腰を維持する。
+- 丸腰は反撃・通常ブレイクなし。特効ダメージは有効。中断は既存の形式2と同じ保存項目を使う。コマンド定数 `-3` は装備値に保存しない。
+
+### 検証
+
+直上の PowerShell で Windows / Godot 4.8 stable headless を実行。8本とも終了コード0、失敗・エラー・警告各0。初回のサンドボックス内では証明書ストアと `user://` 保存が失敗したため、変更前後とも通常権限で検証した。
+
+| スイート | 結果 |
+| --- | --- |
+| `run_tests` | 48件 / 2,014検証。第1章はマウス・タッチ入力の両方で5ターン勝利 |
+| `run_campaign_tests` | 20件 / 1,648検証 |
+| `run_official_tests` | 16件 / 1,307検証。16シードで予測不変、外れ・通常命中・必殺の実戦再現 |
+| `run_trade_tests` | 14件 / 324検証。単独持ち替え・丸腰待機、敵AIと実反撃、再開と時戻しを比較 |
+| `test_map_k7` / `test_map_r4` | K7 は7・8ターン、R4 は両経路8ターン勝利 |
+| `test_map_v8` / `test_map_v8_conquest` | 922検証 / 816検証。両マップとも橋・迂回の両経路で勝利 |
+
+固定シード0の命中62%で、予測は11ダメージ・敵HP 0、実戦は2RN [83, 83] で外れて敵が反撃・追撃。中断再開後の時戻しから同じ入力で乱数・イベント・状態が一致。乱数生成器を外しても予測可能。第1章の操作テストは4ターン目の手斧の先頭移動を反映し、5ターン目に鉄の斧を新しい枠から選択する。シーン・データ・アセット・書き出し設定は変更なし。新しいパネルとメニューの接続・Galaxy 実機確認は今回の範囲外。

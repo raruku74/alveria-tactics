@@ -189,6 +189,7 @@ func layout(b: Core) -> void:
 
 func play(direct: bool) -> void:
 	var b := Core.new(DATA)
+	var replay := Core.new(DATA)
 	var s := b.state
 	var route: Array = BRIDGE_ROUTE if direct else NORTH_ROUTE
 	var announced := {}
@@ -234,15 +235,25 @@ func play(direct: bool) -> void:
 			var target := Vector2i(cmd[3], cmd[4]) if cmd.size() > 3 else Core.Grid.NONE
 			var slot: int = cmd[5] if cmd.size() > 3 else -1
 			var art: String = cmd[6] if cmd.size() == 7 else ""
+			replay.state.restore(s.snapshot())
 			var forecast := b.preview(cmd[0], to, target, slot, art)
 			if not check(not forecast.is_empty() and b.act(cmd[0], to, target, slot, art), "T%d %s" % [turn, cmd]):
 				return
 			if forecast.kind == "attack":
 				var other := s.units[forecast.other]
-				check(other.hp == forecast.target_hp and other.pos == forecast.target_end_pos, "forecast HP/position")
+				check(replay.act(cmd[0], to, target, slot, art) and replay.state.snapshot() == s.snapshot(),
+						"live HP, position, events and RNG reproduce without prior preview")
+				var ordinary := true
+				for event: Dictionary in s.events:
+					if event.kind == "strike":
+						ordinary = ordinary and event.hit and not event.critical
+						breaks += int(event["break"] == "break" and event.target == other.id)
+				if ordinary:
+					check(other.hp == forecast.target_hp and other.pos == forecast.target_end_pos, "ordinary hit HP/position")
+				else:
+					check(forecast.attack.strikes.front() == forecast.attack.damage, "nominal first strike")
 				arts += int(art != "")
 				effective += int(forecast.attack.effective)
-				breaks += int(forecast.target_broken)
 		var preview := b.escort_preview()
 		check(b.end_turn(), "end")
 		for event: Dictionary in s.events:

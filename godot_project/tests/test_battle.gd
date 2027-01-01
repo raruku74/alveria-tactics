@@ -37,6 +37,60 @@ func test_validate_preview_and_action_boundary() -> bool:
 	return true
 
 
+func test_nominal_lethal_keeps_counter_profile_without_rng() -> bool:
+	var b := Battle.new()
+	var s := b.state
+	var hero := s.units[s.hero_id]
+	var foe := s.units.e_a2_sword
+	isolate(s, [hero.id, foe.id])
+	foe.pos = hero.pos + Vector2i.RIGHT
+	foe.hp = 1
+	foe.buffs.spd = 19
+	hero.debuffs.hit = 1
+	s.rng.seed = 0
+	var before := s.snapshot()
+	var stream := s.rng
+	s.rng = null # A copied stream would also fail this test.
+	var plan := b.preview(hero.id, hero.pos, foe.pos)
+	var direct := Actions.forecast_from(s, hero, hero.pos, foe.pos, -1)
+	eq(b.preview(hero.id, hero.pos, foe.pos, -1, "", Grid.NONE, false), plan, "no RNG opt-out")
+	s.rng = stream
+	eq(s.snapshot(), before, "forecast needs no RNG or mutation")
+	eq([plan.attack.hit, plan.attack.strikes, plan.target_hp], [62, [11], 0], "nominal lethal")
+	check(plan.can_reply and not plan.countered and plan.hp == hero.hp, "risk only, no timeline damage")
+	var reply := Math.profile(s, foe, hero, foe.pos, hero.pos, foe.weapon(), hero.weapon(), {}, false)
+	eq(plan.counter, reply, "full reverse profile including damage, hit and crit")
+	eq(direct.counter, reply, "direct forecast has the same risk")
+	check(plan.counter.follow and plan.counter.strikes.is_empty() and plan.counter.total == 0, "potential follow")
+	check(b.act(hero.id, hero.pos, foe.pos), "execute uncertain strike")
+	var miss: Dictionary = s.events[1]
+	eq([miss.rn, miss.hit, miss.amount, foe.hp], [[83, 83, -1], false, 0, 1], "live 2RN miss")
+	eq([s.events[2].unit, s.events[3].unit, s.events[3].follow], [foe.id, foe.id, true], "reply and follow")
+	var after := s.snapshot()
+	var path := "user://test_nominal_%d.bin" % OS.get_process_id()
+	var copy := Battle.new()
+	check(Suspend.save(b, path) == OK and Suspend.resume(copy, path), "resume after miss")
+	eq(DirAccess.remove_absolute(ProjectSettings.globalize_path(path)), OK, "remove test slot")
+	eq(copy.state.snapshot(), after, "resume actual rolls and effects")
+	check(copy.rewind() and b.rewind(), "rewind both timelines")
+	eq(copy.state.snapshot(), before, "pre-attack stream restored")
+	check(copy.act(hero.id, hero.pos, foe.pos), "replay without preview")
+	eq(copy.state.snapshot(), after, "same miss and counter rolls")
+	foe.broken = 1
+	var blocked := b.preview(hero.id, hero.pos, foe.pos)
+	check(not blocked.can_reply and blocked.counter.is_empty(), "already broken")
+	foe.broken = 0
+	arm(foe, "iron_bow", "archer")
+	blocked = b.preview(hero.id, hero.pos, foe.pos)
+	check(not blocked.can_reply and blocked.counter.is_empty(), "bow cannot reply at one tile")
+	arm(foe, "iron_axe", "fighter")
+	foe.buffs.clear()
+	blocked = b.preview(hero.id, hero.pos, foe.pos)
+	check(blocked.attack.hit == 100 and blocked.target_broken and not blocked.can_reply \
+			and blocked.counter.is_empty(), "guaranteed break")
+	return true
+
+
 func test_rewind_restores_rng_and_never_refunds_uses() -> bool:
 	var b: Battle = Battle.new()
 	var start: Dictionary = b.state.snapshot()

@@ -9,6 +9,7 @@ const Unit := preload("res://scripts/core/battle_unit.gd")
 const Actions := preload("res://scripts/core/battle_actions.gd")
 const AI := preload("res://scripts/core/enemy_ai.gd")
 const ACCESSORY := -2 # supply_from: deposit the worn accessory
+const UNEQUIP := Unit.UNEQUIP # wait / equip_from: leave the weapon slot empty
 
 signal changed(events: Array)
 
@@ -26,14 +27,14 @@ func _init(path: String = Data.CHAPTER) -> void:
 
 
 func preview(id: String, to: Vector2i, target: Vector2i = Grid.NONE, slot: int = -1,
-		art: String = "", canto: Vector2i = Grid.NONE) -> Dictionary:
+		art: String = "", canto: Vector2i = Grid.NONE, nominal: bool = true) -> Dictionary:
 	var unit: Unit = state.units.get(id)
 	if state.phase != "player" or not state.ready(unit):
 		return {}
 	var area: Dictionary = state.destinations(unit)
 	if not area.has(to):
 		return {}
-	var plan: Dictionary = Actions.forecast_from(state, unit, to, target, slot, art)
+	var plan: Dictionary = Actions.forecast_from(state, unit, to, target, slot, art, nominal)
 	if plan.is_empty():
 		return {}
 	plan.cost = area[to]
@@ -259,17 +260,21 @@ func trade(id: String, to: Vector2i, ally_id: String, slot_a: int, slot_b: int) 
 			"give": a.get("id", ""), "take": b.get("id", "")})
 
 
-## Equip and move a weapon to the front without treating self as a partner.
+## Commit movement but keep the action. For cancellable equipment use preview + wait.
 func equip_from(id: String, to: Vector2i, slot: int) -> bool:
 	var unit: Unit = state.units.get(id)
 	var cost: int = _transfer_cost(unit, to)
-	if cost < 0 or slot < 0 or unit.weapon(slot).is_empty() or (slot == 0 and unit.equipped == 0):
+	if cost < 0:
+		return false
+	if slot == UNEQUIP:
+		if unit.equipped < 0:
+			return false
+	elif slot < 0 or unit.weapon(slot).is_empty() or (slot == 0 and unit.equipped == 0):
 		return false
 	_start_transfer(unit, to, cost, "trade", id)
-	unit.inventory.push_front(unit.inventory.pop_at(slot))
-	unit.equipped = 0
+	unit.equip_front(slot)
 	return _finish_transfer(unit, {"kind": "trade", "unit": id, "target": id,
-			"give": "", "take": unit.inventory[0].id})
+			"give": "", "take": unit.weapon().get("id", "")})
 
 
 func can_supply(id: String, to: Vector2i) -> bool:
@@ -337,11 +342,13 @@ func supply(id: String, give: int, take: int) -> bool:
 			state.convoy.append({"id": old, "accessory": true})
 	else:
 		_record(id, "supply")
+		var stay_unarmed := unit.unarmed_by_choice()
 		if give != -1:
 			state.convoy.append(unit.inventory.pop_at(give))
 		if take != -1:
 			unit.inventory.append(state.convoy.pop_at(take))
-		unit.select_available()
+		if not stay_unarmed:
+			unit.select_available()
 	unit.acted = true
 	state.events.append({"kind": "supply", "unit": id})
 	changed.emit(state.events)

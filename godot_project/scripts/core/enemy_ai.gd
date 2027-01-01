@@ -42,7 +42,7 @@ static func choose(s: State) -> Dictionary:
 			for id: String in s.bridges:
 				var bridge: Dictionary = s.bridges[id]
 				if bridge.enemy_operable and bridge.down and s.bridge_clear(id) and s.destinations(enemy).has(bridge.lever):
-					var plan := Actions.forecast_from(s, enemy, bridge.lever, Grid.NONE, enemy.equipped)
+					var plan := Actions.forecast_from(s, enemy, bridge.lever, Grid.NONE, -1)
 					if not plan.is_empty():
 						plan.kind = "bridge"
 						plan.bridge = id
@@ -50,7 +50,7 @@ static func choose(s: State) -> Dictionary:
 		if enemy.spawn.has("capture_id"):
 			var point: Vector2i = s.bases[enemy.spawn.capture_id]
 			if s.destinations(enemy).has(point):
-				return Actions.forecast_from(s, enemy, point, Grid.NONE, enemy.equipped)
+				return Actions.forecast_from(s, enemy, point, Grid.NONE, -1)
 		var choice: Dictionary = best_action(s, enemy)
 		if choice.is_empty():
 			if enemy.ai in ["squad_linked", "range_triggered", "charge"]:
@@ -85,7 +85,7 @@ static func best_action(s: State, enemy: Unit) -> Dictionary:
 			for pos: Vector2i in origins:
 				if not s.grid.in_range(pos, other.pos, item, s.data.arts.get(choice.art, {})):
 					continue
-				var plan: Dictionary = Actions.forecast_from(s, enemy, pos, other.pos, choice.slot, choice.art, true)
+				var plan: Dictionary = Actions.forecast_from(s, enemy, pos, other.pos, choice.slot, choice.art)
 				if plan.is_empty() or not _score(s, plan, other, origins[pos]):
 					continue
 				if best.is_empty() or plan.score > best.score:
@@ -144,7 +144,7 @@ static func _score(s: State, plan: Dictionary, other: Unit, cost: int) -> bool:
 static func _boss_action(s: State, boss: Unit) -> Dictionary:
 	if boss.ultimate.is_empty() or boss.shield_broken():
 		return {}
-	var plan: Dictionary = Actions.forecast_from(s, boss, boss.pos, Grid.NONE, boss.equipped)
+	var plan: Dictionary = Actions.forecast_from(s, boss, boss.pos, Grid.NONE, -1)
 	if not boss.stance.is_empty() and s.turn >= boss.stance.due:
 		plan.kind = "ultimate" if boss.can_use_art(boss.ultimate.art_id) else "cancel"
 		plan.priority = 7
@@ -177,7 +177,7 @@ static func _advance(s: State, unit: Unit) -> Dictionary:
 		path.reverse()
 		for pos: Vector2i in path:
 			if pos != unit.pos and reachable.has(pos):
-				return Actions.forecast_from(s, unit, pos, Grid.NONE, unit.equipped)
+				return Actions.forecast_from(s, unit, pos, Grid.NONE, -1)
 		# A completely sealed approach requires attacking the blocking line.
 	var best_cost: int = 2147483647
 	var next: Vector2i = unit.pos
@@ -197,7 +197,7 @@ static func _advance(s: State, unit: Unit) -> Dictionary:
 					var goal: Vector2i = other.pos + Vector2i(dx, dy)
 					if costs.get(goal, 2147483647) >= best_cost or not s.grid.in_range(goal, other.pos, item):
 						continue
-					var plan: Dictionary = Actions.forecast_from(s, unit, goal, other.pos, option.slot, "", true)
+					var plan: Dictionary = Actions.forecast_from(s, unit, goal, other.pos, option.slot)
 					if plan.is_empty() or not _score(s, plan, other, 0):
 						continue
 					var route: Array[Vector2i] = s.grid.path(unit.pos, goal, unit.job.movement, best_cost, occupied)
@@ -213,7 +213,7 @@ static func _advance(s: State, unit: Unit) -> Dictionary:
 						best_cost = cost
 	if next == unit.pos:
 		return {}
-	return Actions.forecast_from(s, unit, next, Grid.NONE, unit.equipped)
+	return Actions.forecast_from(s, unit, next, Grid.NONE, -1)
 
 
 static func _add_canto(s: State, plan: Dictionary) -> void:

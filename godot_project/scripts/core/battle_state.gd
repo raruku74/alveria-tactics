@@ -215,9 +215,7 @@ func collect(unit: Unit) -> void:
 	if send:
 		convoy.append(item)
 	else:
-		unit.inventory.append(item)
-		if unit.equipped < 0 or unit.inventory.size() == 1:
-			unit.select_available()
+		unit.exchange_slot(-1, item)
 	events.append({"kind": "chest", "unit": unit.id, "item": item.id, "convoy": send})
 
 

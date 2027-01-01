@@ -60,14 +60,8 @@ class Combatant:
 
 static func exchange(s: State, src: Unit, dst: Unit, origin: Vector2i, slot: int,
 		art: Dictionary = {}, live: bool = false, moved: bool = false,
-		nominal: bool = false) -> Dictionary:
-	# AI scoring uses nominal hits. Exact forecasts simulate the same rolls on a private stream.
-	var rolls: RandomNumberGenerator = null
-	if live:
-		rolls = s.rng
-	elif not nominal:
-		rolls = RandomNumberGenerator.new()
-		rolls.state = s.rng.state
+		_nominal: bool = true) -> Dictionary:
+	# Keep the old positional argument for callers. Only live combat can roll.
 	var a: Combatant = Combatant.new(src, slot, art)
 	var b: Combatant = Combatant.new(dst, dst.equipped)
 	if not src.can_use(a.item):
@@ -75,16 +69,21 @@ static func exchange(s: State, src: Unit, dst: Unit, origin: Vector2i, slot: int
 	a.line = Math.profile(s, src, dst, origin, dst.pos, a.item, b.item, art, true, moved)
 	if a.item.get("double_initiation", false) and art.is_empty():
 		a.count = 2
-	if dst.spawn_turn < s.turn and dst.can_use(b.item) and Math.offensive(b.item) and s.grid.in_range(dst.pos, origin, b.item):
+	if not b.blocked() and dst.spawn_turn < s.turn and dst.can_use(b.item) \
+			and Math.offensive(b.item) and s.grid.in_range(dst.pos, origin, b.item):
 		b.line = Math.profile(s, dst, src, dst.pos, origin, b.item, a.item, {}, false, moved)
-	var possible_reply: bool = not b.line.is_empty() and not b.blocked()
-	_volley(s, a, b, false, live, rolls)
+	_volley(s, a, b, false, live)
+	# Keep the pre-strike profile even on nominal lethal damage. A guaranteed
+	# opening break rules out a reply, while a miss can still leave one open.
+	if not live and b.blocked() and a.line.hit == 100:
+		b.line = {}
+	var possible_reply: bool = not b.line.is_empty()
 	if possible_reply and not b.blocked():
-		_volley(s, b, a, false, live, rolls)
+		_volley(s, b, a, false, live)
 	if a.line.follow:
-		_volley(s, a, b, true, live, rolls)
+		_volley(s, a, b, true, live)
 	elif possible_reply and not b.blocked() and b.line.follow:
-		_volley(s, b, a, true, live, rolls)
+		_volley(s, b, a, true, live)
 
 	# End-of-exchange effects happen once, even for a multi-hit weapon.
 	a.healed = a.recover(a.line.heal)
@@ -168,16 +167,14 @@ static func _pushed(s: State, src: Combatant, dst: Combatant, origin: Vector2i,
 	return end
 
 
-static func _volley(s: State, src: Combatant, dst: Combatant, follow: bool, live: bool,
-		rolls: RandomNumberGenerator) -> void:
+static func _volley(s: State, src: Combatant, dst: Combatant, follow: bool, live: bool) -> void:
 	for index: int in src.count:
 		if src.hp <= 0 or dst.hp <= 0 or src.line.strikes.size() >= src.limit:
 			return
 		var line: Dictionary = src.line
 		var roll: Dictionary = {"hit": line.hit > 0, "critical": false}
-		if rolls != null:
-			roll = Math.roll(rolls, line.hit, line.crit)
 		if live:
+			roll = Math.roll(s.rng, line.hit, line.crit)
 			src.unit.spend(src.art)
 		var hit: bool = roll.hit
 		var damage: int = 0

@@ -192,19 +192,23 @@ func _compare(b: Battle, to: Vector2i) -> Dictionary:
 	var before := s.snapshot()
 	var plan := b.preview(src.id, to, dst.pos)
 	eq(s.snapshot(), before, "no forecast side effects")
+	for line: Dictionary in [plan.attack, plan.counter]:
+		for damage: int in line.get("strikes", []):
+			eq(damage, line.damage if line.hit > 0 else 0, "nominal non-critical strike")
 	check(b.act(src.id, to, dst.pos), "commit")
-	eq([src.hp, dst.hp], [plan.hp, plan.target_hp], "forecast HP")
-	eq([src.pos, dst.pos], [plan.end_pos, plan.target_end_pos], "forecast positions")
-	var hits: Array = []
-	var replies: Array = []
+	var after := s.snapshot()
+	var ordinary := true
 	for e: Dictionary in s.events:
 		if e.kind == "strike":
-			if e.unit == src.id:
-				hits.append(e.amount)
-			else:
-				replies.append(e.amount)
-	eq(hits, plan.attack.strikes, "exact strikes")
-	eq(replies, plan.counter.get("strikes", []), "exact replies")
+			var line: Dictionary = plan.attack if e.unit == src.id else plan.counter
+			var scale: int = int(s.data.rules.critical_multiplier) if e.critical else 1
+			eq(e.amount, line.damage * scale if e.hit else 0, "live strike follows actual roll")
+			ordinary = ordinary and not e.critical and e.hit == (line.hit > 0)
+	if ordinary:
+		eq([src.hp, dst.hp], [plan.hp, plan.target_hp], "ordinary hit HP")
+		eq([src.pos, dst.pos], [plan.end_pos, plan.target_end_pos], "ordinary hit positions")
+	check(b.rewind() and b.act(src.id, to, dst.pos), "replay duel")
+	eq(s.snapshot(), after, "same HP, positions, strikes and RNG")
 	return plan
 
 
@@ -476,7 +480,7 @@ func test_skills_forecast_and_counter() -> bool:
 	return true
 
 
-func test_all_conditions_exact_exchange() -> bool:
+func test_all_conditions_nominal_and_live_exchange() -> bool:
 	for key: String in ["always", "adjacent_ally", "no_adjacent_ally", "initiate", "defend",
 			"player_phase", "enemy_phase", "hp_below_50", "hp_above_50", "full_hp", "weapon_family"]:
 		var b := _duel()
@@ -501,7 +505,10 @@ func test_all_conditions_exact_exchange() -> bool:
 		var line: Dictionary = forecast.counter if defending else forecast.attack
 		eq(line.attack, 18, "active " + key)
 		var resolved := Combat.exchange(s, src, dst, src.pos, 0, {}, true)
-		eq(resolved, forecast, "every field " + key)
+		var live_line: Dictionary = resolved.counter if defending else resolved.attack
+		eq([live_line.attack, live_line.hit, live_line.crit], [line.attack, line.hit, line.crit], "live " + key)
+		s.restore(original)
+		eq(Combat.exchange(s, src, dst, src.pos, 0, {}, true), resolved, "replay every field " + key)
 	return true
 
 
@@ -525,14 +532,26 @@ func test_hit_and_movement_and_random_outcomes() -> bool:
 	eq(enhanced.attack.crit, baseline.attack.crit + 5, "crit")
 	var seen: Dictionary = {}
 	var before := b.state.snapshot()
+	var nominal := b.preview(u.id, u.pos, t.pos)
+	check(nominal.attack.hit > 0 and nominal.attack.hit < 100 and nominal.attack.damage > 0, "uncertain hit")
+	eq(nominal.attack.strikes.front(), nominal.attack.damage, "nominal first blow")
 	for seed_value: int in 16:
 		b.state.restore(before)
 		b.state.rng.seed = seed_value
-		var forecast := Combat.exchange(b.state, u, t, u.pos, 0)
-		var resolved := Combat.exchange(b.state, u, t, u.pos, 0, {}, true)
-		eq(resolved, forecast, "same rolls " + str(seed_value))
-		var first: Dictionary = b.state.events.front()
+		var start := b.state.snapshot()
+		eq(b.preview(u.id, u.pos, t.pos), nominal, "seed-independent forecast")
+		eq(Actions.forecast_from(b.state, u, u.pos, t.pos, -1).attack, nominal.attack, "same default")
+		eq(b.state.snapshot(), start, "preview preserves RNG")
+		check(b.act(u.id, u.pos, t.pos), "execute seed " + str(seed_value))
+		var first: Dictionary = b.state.events[1]
+		eq(first.hit, Math.two_rn(nominal.attack.hit, first.rn[0], first.rn[1]), "2RN only on execute")
+		var scale: int = int(b.data.rules.critical_multiplier) if first.critical else 1
+		eq(first.amount, nominal.attack.damage * scale if first.hit else 0, "actual damage")
 		seen["critical" if first.critical else ("hit" if first.hit else "miss")] = true
+		var after := b.state.snapshot()
+		b.state.restore(start)
+		check(b.act(u.id, u.pos, t.pos), "repeat seed " + str(seed_value))
+		eq(b.state.snapshot(), after, "same live rolls and state")
 	check(seen.has_all(["critical", "hit", "miss"]), "exercised all roll outcomes")
 	return true
 

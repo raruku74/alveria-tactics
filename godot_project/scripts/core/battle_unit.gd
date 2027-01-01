@@ -2,6 +2,7 @@ extends RefCounted
 ## A combatant keeps immutable spawn/class data separate from rewindable state.
 
 const Data := preload("res://scripts/core/battle_data.gd")
+const UNEQUIP := -3 # Command only. -1 keeps the current weapon, -2 is reserved for accessories.
 const SAVED: Array[String] = [
 	"pos", "hp", "acted", "active", "broken", "shields", "stance", "debuffs",
 	"timed", "statuses", "buffs", "skills", "inventory", "equipped", "accessory_id", "miracle_used", "art_uses",
@@ -201,17 +202,37 @@ func clear_spent() -> void:
 		select_available()
 
 
-func select_available() -> void:
-	equipped = -1
+## Called after validating the original slot. Unequipping keeps the bag in order.
+func equip_front(slot: int) -> void:
+	if slot == UNEQUIP:
+		equipped = -1
+	elif slot >= 0:
+		if slot > 0:
+			inventory.push_front(inventory.pop_at(slot))
+		equipped = 0
+
+
+func _first_weapon() -> int:
 	for slot: int in inventory.size():
 		if not weapon(slot).is_empty():
-			equipped = slot
-			break
+			return slot
+	return -1
+
+
+func select_available() -> void:
+	equipped = _first_weapon()
+
+
+## Receiving a first usable weapon still auto-equips it. A unit already
+## carrying one with an empty equipment slot chose to stay unarmed.
+func unarmed_by_choice() -> bool:
+	return equipped < 0 and _first_weapon() >= 0
 
 
 ## The controller has already checked both ends. Preserve the equipped instance
 ## even if an earlier slot disappears or several weapons share the same ID.
 func exchange_slot(slot: int, incoming: Dictionary) -> void:
+	var stay_unarmed := unarmed_by_choice()
 	if slot == -1:
 		inventory.append(incoming)
 	elif incoming.is_empty():
@@ -224,7 +245,7 @@ func exchange_slot(slot: int, incoming: Dictionary) -> void:
 		inventory[slot] = incoming
 		if equipped == slot:
 			equipped = -1
-	if weapon().is_empty():
+	if not stay_unarmed and weapon().is_empty():
 		select_available()
 
 

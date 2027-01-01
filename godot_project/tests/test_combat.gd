@@ -85,11 +85,13 @@ func test_effective_damage_and_magic() -> bool:
 		target.job = s.data.jobs[pair[1]]
 		target.spawn.monster = pair[0] == "light_tome"
 		var item: Dictionary = s.data.weapons[pair[0]]
-		var attack: Dictionary = Math.profile(s, caster, target, caster.pos, target.pos, item, {})
+		var attack: Dictionary = Math.profile(s, caster, target, caster.pos, target.pos, item, item)
 		var power: int = caster.stats.mag if item.kind == "magic" else caster.stats.str
 		eq(attack.attack, power + int(item.might) * 3, "effective triples might only")
 		check(attack.effective, "effective " + str(pair[0]))
 		eq(attack.breaks, pair[1] != "armor_knight", "effective and armor immunity")
+		var unarmed := Math.profile(s, caster, target, caster.pos, target.pos, item, {})
+		check(unarmed.effective and not unarmed.breaks, "effective against unarmed without break")
 	target.job = s.data.jobs.pegasus_knight
 	target.accessory_id = "sky_guard"
 	check(not Math.effective(s.data.weapons.wind_tome, target), "charm")

@@ -301,6 +301,102 @@ func _cleanup(path: String) -> void:
 	eq(DirAccess.remove_absolute(ProjectSettings.globalize_path(path)), OK, "remove test slot")
 
 
+func test_solo_wait_enemy_phase_suspend_and_rewind() -> bool:
+	for slot: int in [1, Battle.UNEQUIP]:
+		var b := Battle.new()
+		var s := b.state
+		var actor := s.units[LANCE]
+		var enemy := s.units.e_a3_lance
+		isolate(s, [actor.id, enemy.id])
+		enemy.pos = FOE
+		var start := s.snapshot()
+		var bag := actor.inventory.duplicate(true)
+		check(b.trade_partners(LANCE, BRIDGE).is_empty(), "solo")
+		var plan := b.preview(LANCE, BRIDGE, Grid.NONE, slot)
+		eq([plan.kind, plan.slot], ["wait", slot], "pending selection")
+		eq(s.snapshot(), start, "cancel drops both pending move and equipment")
+		check(b.history.is_empty() and b.act(LANCE, BRIDGE, Grid.NONE, slot), "confirm solo wait")
+		check(actor.pos == BRIDGE and actor.acted and b.history.size() == 1, "one command")
+		var unarmed := slot == Battle.UNEQUIP
+		eq(actor.equipped, -1 if unarmed else 0, "persist only real equipment indices")
+		eq(actor.inventory, bag if unarmed else [bag[1], bag[0]], "order and uses")
+		var waited := s.snapshot()
+		var path := _slot()
+		eq(Suspend.save(b, path), OK, "save after solo wait")
+		var copy := Battle.new()
+		check(Suspend.resume(copy, path), "resume solo wait")
+		_cleanup(path)
+		eq(copy.state.snapshot(), waited, "exact equipment after resume")
+		eq(copy.history, b.history, "resume wait checkpoint")
+		check(b.end_turn(), "start enemy turn")
+		var choice := AI.choose(s)
+		eq([choice.kind, choice.other, choice.can_reply, choice.countered],
+				["attack", LANCE, not unarmed, not unarmed], "AI sees actual equipped weapon")
+		check(not choice.target_broken and choice.counter.is_empty() == unarmed, "no invented break or reply")
+		var events := enemy_phase(b)
+		var incoming := 0
+		var replies := 0
+		for event: Dictionary in events:
+			if event.kind == "strike":
+				incoming += int(event.unit == enemy.id)
+				replies += int(event.unit == LANCE)
+				if unarmed:
+					eq(event["break"], "", "no break")
+		check(incoming > 0 and (replies == 0) == unarmed, "actual attack and counter count")
+		if unarmed:
+			eq([actor.equipped, actor.inventory, actor.broken], [-1, bag, 0], "still unarmed next turn")
+		eq(enemy_phase(copy), events, "same strikes and rolls from suspend")
+		eq(copy.state.snapshot(), s.snapshot(), "same next turn")
+		check(copy.rewind(1), "rewind enemy phase")
+		eq(copy.state.snapshot(), waited, "back to equipped or unarmed wait")
+		eq(enemy_phase(copy), events, "enemy replay")
+		check(copy.rewind(0), "rewind solo wait")
+		eq(copy.state.snapshot(), start, "original tile, slots, uses and RNG")
+	return true
+
+
+func test_solo_equip_lock_and_validation() -> bool:
+	var b := Battle.new()
+	var a := b.state.units[LANCE]
+	isolate(b.state, [LANCE, "e_a1_axe"])
+	a.inventory.append(b.data.new_item("vulnerary"))
+	a.inventory.append(b.data.new_item("iron_sword"))
+	a.equipped = 1
+	var before := b.state.snapshot()
+	for slot: int in [Battle.ACCESSORY, -4, 2, 3, 4]:
+		check(not b.act(LANCE, BRIDGE, Grid.NONE, slot), "invalid wait equipment")
+		check(not b.equip_from(LANCE, BRIDGE, slot), "invalid equip")
+	check(not b.act(LANCE, BRIDGE, FOE, Battle.UNEQUIP), "no unarmed attack")
+	check(not b.act(LANCE, BRIDGE, Grid.NONE, Battle.UNEQUIP, "thrust"), "no art on wait")
+	check(b.history.is_empty(), "no invalid checkpoints")
+	eq(b.state.snapshot(), before, "rejections preserve state")
+	check(b.act(LANCE, a.pos), "default wait")
+	eq([a.equipped, a.inventory], [1, before.units[LANCE].inventory], "keep slot and order")
+	check(b.rewind(), "undo default wait")
+	check(b.equip_from(LANCE, BRIDGE, Battle.UNEQUIP), "commit move and disarm")
+	_locked(b, a, BRIDGE)
+	check(a.equipped == -1 and not b.equip_from(LANCE, BRIDGE, Battle.UNEQUIP), "no duplicate transfer")
+	check(not b.act(LANCE, BRIDGE, FOE), "no implicit attack")
+	check(b.act(LANCE, BRIDGE, FOE, 1), "explicit weapon attacks after disarm")
+	check(a.acted and a.weapon().id == "javelin", "attack equips weapon")
+	check(b.rewind() and a.equipped == -1 and a.move_locked, "undo just attack")
+	check(b.act(LANCE, BRIDGE) and a.equipped == -1, "default wait keeps unarmed")
+	return true
+
+
+func test_solo_chest_and_supply_preserve_unequip() -> bool:
+	var b := Battle.new()
+	var hero := b.state.units[HERO]
+	hero.pos = Vector2i(11, 4)
+	var chest := Vector2i(11, 1)
+	check(b.equip_from(HERO, chest, Battle.UNEQUIP), "disarm on chest")
+	check(hero.equipped == -1 and hero.inventory[1].id == "armorslayer", "loot without rearming")
+	check(b.supply_from(HERO, chest, 1, -1) and hero.equipped == -1, "supply respects unequip")
+	check(b.equip_from(HERO, chest, 0) and hero.equipped == 0, "rearm in place")
+	check(b.act(HERO, chest, Grid.NONE, Battle.UNEQUIP) and hero.equipped == -1, "unarmed in-place wait")
+	return true
+
+
 func test_suspend_chain() -> bool:
 	var b := _bridge()
 	var a: Unit = b.state.units[LANCE]

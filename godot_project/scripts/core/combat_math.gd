@@ -72,7 +72,8 @@ static func profile(s: State, src: Unit, dst: Unit, origin: Vector2i, target: Ve
 	var avoid: int = target_speed * 2 + luck + int(cover.avoid_bonus) + dst.value("avoid", guard)
 	var crit: int = int(item.crit) + floori(skill / 2.0) - luck + src.value("crit", offense) + int(art.get("crit", 0))
 	crit -= dst.value("crit_avoid", guard)
-	var breaks: bool = dst.max_shields == 0 and not dst.break_immune() and (advantage > 0 or special)
+	var breaks: bool = not other.is_empty() and dst.max_shields == 0 \
+			and not dst.break_immune() and (advantage > 0 or special)
 	return {
 		"item": item.id, "art": art.get("id", ""), "speed": attack_speed, "target_speed": target_speed,
 		"attack": attack, "defense": defense, "height": height, "height_hit": height_hit,
