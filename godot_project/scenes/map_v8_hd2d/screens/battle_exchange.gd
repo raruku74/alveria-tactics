@@ -212,7 +212,7 @@ func definition(id: String) -> Dictionary:
 func can_wield() -> bool:
 	if pick.is_empty() or pick["side"] != "own" or pick["index"] < 0:
 		return false
-	return not unit.weapon(pick["index"]).is_empty() and not (pick["index"] == 0 and unit.equipped == 0)
+	return not unit.weapon(pick["index"]).is_empty() and pick["index"] != ui.hand(unit)
 
 
 ## What the golden key would do for the convoy: the two numbers of supply_from().
@@ -291,6 +291,11 @@ func _supply(mine: int, theirs: int) -> void:
 
 func equip() -> void:
 	if can_wield():
+		if not unit.move_locked:                 # nothing has changed hands yet: only tried on, going back still takes the walk back
+			var index: int = pick["index"]
+			closed.emit()
+			ui.put_on(index)
+			return
 		var item: String = _name(picked())
 		_answer(game().equip_from(unit.id, to, pick["index"]), item + "を装備しました", "ui_confirm")
 
@@ -555,7 +560,7 @@ func _row(c: CanvasItem, r: Rect2, a: float, side: String, row: int, owner_: Uni
 		low = "残り %d/%d 回" % [int(item["uses"]), int(d["uses"])]
 	else:
 		Ink.medal(c, at, 38.0, "ring" if str(item["id"]).ends_with("ring") else "shield", Color("ffe0a0"), a)
-	var held: bool = mode == "trade" and index == owner_.equipped or side == "own" and index == unit.equipped
+	var held: bool = mode == "trade" and index == ui.hand(owner_) or side == "own" and index == ui.hand(unit)
 	var tail: String = "装備中" if held else ("着用中" if index == Battle.ACCESSORY else ("" if able else "装備不可"))
 	var says: String = {"physical": "威力", "magic": "威力", "heal": "回復"}.get(d.get("kind", ""), "")
 	var side_: String = "%s %d" % [says, int(d["might"])] if says != "" else ("装身具" if item.get("accessory", false) and side == "other" else "")

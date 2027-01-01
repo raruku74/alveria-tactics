@@ -2,7 +2,7 @@ extends Node3D
 ## The harbour town (MAP_V8): the shared rules engine, played on a stage of its own. After scenes/map_r4_hd2d/field/field.gd.
 ##
 ## rules     res://scripts/core/battle.gd            decides everything, knows nothing about pictures
-## selection scenes/battle_prototype/battle_selection.gd  what the player has picked, shared with the other scenes
+## selection field/play/selection.gd  what the player has picked (battle_prototype/battle_selection.gd, shared with the other scenes) and tries on
 ## stage     world/stage.gd                          the town, its water, the light
 ## director  play/director.gd                        stages the finished events
 ## hud       play/hud.gd                             plates, buttons and every pointer
@@ -29,7 +29,7 @@ const Battle := preload("res://scripts/core/battle.gd")
 const Unit := preload("res://scripts/core/battle_unit.gd")
 const Actions := preload("res://scripts/core/battle_actions.gd")
 const Suspend := preload("res://scripts/core/battle_suspend.gd")
-const Selection := preload("res://scenes/battle_prototype/battle_selection.gd")
+const Selection := preload("res://scenes/map_v8_hd2d/field/play/selection.gd")
 const Player := preload("res://scripts/vfx/vfx_player.gd")
 const SCREEN: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/screen.gdshader")
 const SHOCK: Shader = preload("res://scenes/map_v8_hd2d/field/shaders/shock.gdshader")
@@ -770,8 +770,10 @@ func _other_weapon(t: Vector2i) -> bool:
 	return false
 
 
-## Everything that can be reached with anything in the bag, not only with the weapon in hand.
+## Everything that can be reached with anything in the bag, not only with the weapon in hand. While something is tried on, only what that reaches.
 func _whole_reach() -> Dictionary:
+	if selection.gear != Selection.KEEP:
+		return selection.reach
 	var all: Dictionary = {}
 	var kind: String = selection.unit.weapon(selection.slot).get("kind", "")
 	var from: Dictionary = selection.moves if selection.destination == NONE else {selection.destination: 0}

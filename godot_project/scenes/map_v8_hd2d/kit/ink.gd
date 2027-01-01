@@ -356,11 +356,11 @@ static func medal(c: CanvasItem, at: Vector2, r: float, name_: String, tone: Col
 
 
 static func family_icon(family: String) -> String:
-	return FAMILY_ICON.get(family, tool_icon(family))
+	return FAMILY_ICON.get(family, tool_icon(family)) if family != "" else ""      # empty hands: a medal without a picture
 
 
 static func family_tone(family: String) -> Color:
-	return FAMILY_TONE.get(family, tool_tone(family))
+	return FAMILY_TONE.get(family, tool_tone(family)) if family != "" else MUTED
 
 
 ## A life bar. after < 0: no prediction. The part about to go blinks; the part about to come back glows green.

@@ -3,6 +3,8 @@ extends Node
 ##   --run=bridge | north | block | orders | lost_wagon | lost_hero | late | picking | windows | tools      real mouse events; with --mobile-test real touch events (run with --fixed-fps 15)
 ##   with --conquest the hard battle: --run=bridge | north follow the two routes of tests/test_map_v8_conquest.gd order by order;
 ##   --run=after (poison, seal, lunge, freeze, the raised bridge, the captain) and --run=waves (reinforcements, time, slots, the other battle)
+##   --run=nominal (a blow that will miss is foretold as a hit, with the reply it risks), --run=gear (a weapon tried on, taken back, confirmed, or
+##   changed after a deal), --run=bare (waiting with empty hands, the enemy's turn, time and the slot): in both battles
 ##   windows in parts, side by side: --view=0..2  --who=0 friend | 1 enemy | 2 wagon [--half=0|1] | 3 contours and cursor
 ##   --bench                                        frame times (run with --disable-vsync); --brief: only the whole quarter; --shut: with key H off (also for --shots)
 ##   --shots=<dir> [--only=a,b]                     stills
@@ -55,6 +57,7 @@ var strangers: int = 0                   ## events of the real mouse and keyboar
 var _mine: bool = false
 var _events: Array = []
 var _over: bool = false
+var _rival: String = ""                  ## another foe than usual for the forecasts
 var _shot: Dictionary = {}
 
 
@@ -120,6 +123,9 @@ func _go() -> void:
 			"late": await _lose("late", 12)
 			"after": await _aftermath()
 			"waves": await _waves()
+			"nominal": await _nominal()
+			"gear": await _gear()
+			"bare": await _bare()
 			_:
 				if scene.conquest:
 					await _replay(args["run"] != "north")
@@ -1696,6 +1702,426 @@ func _tools() -> void:
 	# left in the middle and taken up again
 	var there: Battle = Battle.new(scene.war())
 	_ok(scene.Suspend.resume(there, ui.slot) and there.state.snapshot() == game.state.snapshot(), "the battle can be left and taken up again")
+
+
+# --- Forecasts without foresight, and the bag ----------------------------------------------------------------------
+
+const Combat := preload("res://scripts/core/battle_actions.gd")
+const Sheet := preload("res://scenes/map_v8_hd2d/screens/unit_sheet.gd")
+
+
+## Every word that stands on the plates and the sheets in the next pictures.
+func _words() -> Array:
+	ui.Ink.words.clear()
+	ui.Ink.auditing = true
+	for c: Control in [ui._plates, ui._shield, ui.forecast._ink, ui.dossier, ui.dossier.roll, ui.past]:
+		c.queue_redraw()
+	for b: Control in ui._dialog_taps:
+		b.queue_redraw()
+	await _frames(2)
+	ui.Ink.auditing = false
+	var over: Array = ui.Ink.words.filter(func(w: Dictionary) -> bool: return w["over"]).map(func(w: Dictionary) -> String: return w["text"])
+	_ok(over.is_empty(), "words that do not fit: %s" % [over])
+	var out: Array = ui.Ink.words.map(func(w: Dictionary) -> String: return w["text"])
+	ui.Ink.words.clear()
+	return out
+
+
+func _foe() -> String:
+	return _rival if _rival != "" else ("winch" if scene.conquest else "runner")
+
+
+## The hero at home (5, 8), three steps from a foe who stands alone, the same in every copy of the battle.
+func _face_off(b: Battle, seed_: int, hp: int) -> void:
+	b.state.units[_foe()].pos = Vector2i(8, 9)
+	b.state.units[_foe()].hp = hp
+	if args["run"] == "nominal" and not scene.conquest:      # nobody in the normal battle can be missed by the hero: a lucky foe
+		b.state.units[_foe()].stats.lck = 30
+	b.state.rng.seed = seed_
+
+
+func _aim_at(from: Vector2i) -> Dictionary:
+	await _tap_tile(scene.game.state.units["hero"].pos)
+	await _tap_tile(from)
+	await _tap_tile(Vector2i(8, 9))
+	await _sit(0.9)
+	_ok(scene.selection.unit != null and scene.selection.unit.id == "hero", "the hero is chosen")
+	return scene.selection.pending.duplicate(true)
+
+
+func _strikes(from: int, who: String) -> Array:
+	return _events.slice(from).filter(func(e: Dictionary) -> bool: return e["kind"] == "strike" and e["unit"] == who)
+
+
+func _nominal() -> void:
+	_rival = "south_blade" if scene.conquest else ""      # 85 to hit, as the data has it
+	var foe: String = _foe()
+	var at: Vector2i = Vector2i(7, 9)
+	# 1. a blow that would kill by its numbers and misses in truth, and a longer exchange that begins with a miss
+	for hp: int in [6, 0]:
+		var full: int = int(scene.game.state.units[foe].stats.hp)
+		var life: int = hp if hp > 0 else full
+		var luck: int = -1
+		for k: int in range(4000):
+			var probe: Battle = Battle.new(scene.war())
+			_face_off(probe, k, life)
+			if not probe.act("hero", at, Vector2i(8, 9)):
+				break
+			var blows: Array = probe.state.events.filter(func(e: Dictionary) -> bool: return e["kind"] == "strike")
+			if blows.size() >= 2 and not blows[0]["hit"] and blows[1]["unit"] == foe and blows[1]["hit"] and probe.state.units["hero"].alive():
+				luck = k
+				break
+		if not _ok(luck >= 0, "a seed whose first blow misses and whose reply lands"):
+			return
+		await _fresh(func(b: Battle) -> void: _face_off(b, luck, life))
+		var game: Battle = scene.game
+		for u: Unit in [game.state.units["hero"], game.state.units[foe]]:
+			_put(u.id, u.pos)
+		var plan: Dictionary = await _aim_at(at)
+		if not _ok(plan.get("kind", "") == "attack" and int(plan["attack"]["hit"]) < 100, "a forecast with less than 100: %s" % [plan.get("attack", {})]):
+			return
+		var m: Dictionary = ui.forecast.model
+		var dealt: int = int(plan["attack"]["damage"])
+		_ok(dealt > 0 and m["rows"][0]["label"] == "攻撃" and m["rows"][0]["value"] == str(dealt), "the first arrow shows the damage of a hit: %s" % [m["rows"]])
+		_ok(int(m["right"]["after"]) == int(plan["target_hp"]) and int(m["right"]["after"]) <= maxi(0, life - dealt), "the bar counts the hit: %d of %d" % [m["right"]["after"], life])
+		var words: Array = await _words()
+		var b: Dictionary = plan["counter"]
+		_ok(m["right"]["cells"][0]["value"] == str(int(b["damage"])) and m["right"]["cells"][1]["value"] == str(int(b["hit"])) and m["right"]["cells"][2]["value"] == str(int(b["crit"])), "damage, hit and crit of the reply on the right: %s" % [m["right"]["cells"]])
+		if hp > 0:
+			_ok(int(plan["target_hp"]) == 0 and not plan["countered"] and plan["can_reply"], "killed by the numbers, no reply in the exchange")
+			_ok(m["right"].get("risk", false) and words.has("外した場合の反撃") and words.has("反撃ダメージ") and words.has("反撃命中") and words.has("反撃必殺"), "the risk after a miss is written on the right")
+			_ok(m["rows"].all(func(row: Dictionary) -> bool: return row["ours"]) and int(m["left"]["after"]) == game.state.units["hero"].hp, "and is in no arrow and in no bar")
+		else:
+			_ok(plan["countered"] and not m["right"].get("risk", false) and not words.has("外した場合の反撃"), "an exchange with a reply has no separate risk")
+		await _fits("the forecast")
+		await _picture("nominal_%s" % ("risk" if hp > 0 else "reply"))
+		var mine: int = game.state.units["hero"].hp
+		var seen: int = _events.size()
+		await _hit(ui.forecast.go, "go")
+		await _still()
+		var ours: Array = _strikes(seen, "hero")
+		var theirs: Array = _strikes(seen, foe)
+		_ok(not ours.is_empty() and not ours[0]["hit"] and not theirs.is_empty() and theirs[0]["hit"], "in truth it misses, and the reply lands")
+		_ok(game.state.units["hero"].hp < mine and (hp == 0 or int(theirs[0]["amount"]) in [int(b["damage"]), 3 * int(b["damage"])]), "the reply costs life: %d → %d" % [mine, game.state.units["hero"].hp])
+		_ok(twin.act("hero", at, Vector2i(8, 9)) and twin.state.snapshot() == game.state.snapshot(), "the twin battle agrees")
+		print("[NOMINAL] seed %d, hit %d, foretold %d, in truth %s, reply %s" % [luck, plan["attack"]["hit"], dealt, ours.map(func(e: Dictionary) -> int: return e["amount"]), theirs.map(func(e: Dictionary) -> int: return e["amount"])])
+	# 2. nobody who could strike back: a dash as before
+	_rival = ""
+	foe = _foe()
+	for case: String in ["far", "bare", "broken", "sure"]:
+		await _fresh(func(b: Battle) -> void:
+			_face_off(b, 1, 6)
+			var u: Unit = b.state.units[foe]
+			var h: Unit = b.state.units["hero"]
+			if case == "far":
+				b.state.units["wbow"].pos = Vector2i(5, 7)
+			elif case == "bare":
+				u.equipped = -1
+			elif case == "broken":
+				u.broken = 1
+			else:                                  # a weapon with the advantage that cannot miss: broken for certain
+				h.inventory[0] = b.data.new_item("iron_lance" if u.weapon().family == "sword" else ("iron_axe" if u.weapon().family == "lance" else "iron_sword"))
+				h.job = h.job.duplicate()
+				h.job.families = ["sword", "lance", "axe"]
+				h.proficiency["lance"] = 999.0
+				h.proficiency["axe"] = 999.0
+				h.stats.skl = 90
+				u.hp = int(u.stats.hp))
+		for id: String in ["hero", "wbow", foe]:
+			_put(id, scene.game.state.units[id].pos)
+		if case == "far":
+			await _tap_tile(Vector2i(5, 7))
+			await _tap_tile(Vector2i(6, 9))
+			await _tap_tile(Vector2i(8, 9))
+			await _sit(0.6)
+		else:
+			await _aim_at(at)
+		var plan: Dictionary = scene.selection.pending
+		if not _ok(plan.get("kind", "") == "attack", "%s: a forecast" % case):
+			continue
+		_ok(plan["unit"] == ("wbow" if case == "far" else "hero") and not plan["can_reply"], "%s: no reply by the rules" % case)
+		if case == "sure":
+			_ok(int(plan["attack"]["hit"]) == 100 and plan["target_broken"], "sure: broken for certain")
+		var cells: Array = ui.forecast.model["right"]["cells"]
+		_ok(cells.all(func(cell: Dictionary) -> bool: return cell["value"] == "—") and not ui.forecast.model["right"].get("risk", false), "%s: dashes on the right" % case)
+		var words: Array = await _words()
+		_ok(not words.has("外した場合の反撃"), "%s: and no risk" % case)
+		if case == "bare":
+			_ok(words.has("装備なし"), "empty hands are named in the forecast")
+			await _picture("nominal_bare")
+
+
+## A place to walk to where nobody of ours stands next to it.
+func _lonely(id: String) -> Vector2i:
+	var st: RefCounted = scene.game.state
+	var best: Vector2i = NONE
+	var area: Dictionary = st.destinations(st.units[id])
+	for t: Vector2i in area:
+		if t != st.units[id].pos and not st.adjacent_ally(st.units[id], t) and st.grid.tile(t).terrain in ["wet_cobble", "market_street"] and (best == NONE or Battle.Grid.distance(t, Vector2i(7, 8)) < Battle.Grid.distance(best, Vector2i(7, 8))):
+			best = t
+	return best
+
+
+func _open_bag() -> void:
+	_ok(ui.tools.visible and ui.tools.label == "持ち物", "the bag is offered")
+	await _hit(ui.tools, "bag")
+	_ok(ui.dialog == "item", "the bag opens")
+	_cross(ui._shield.get_node("Key_dialog_close"), ui.dialog_box())
+
+
+func _accept_word() -> String:
+	return ui._shield.get_node("Key_accept").label
+
+
+## What the strip says must be what the rules would say of somebody who really holds this (slot of the rules; -3: nothing).
+func _strip_says(id: String, what: int) -> void:
+	await _sit(0.4)
+	var real: Battle = Battle.new(scene.war())
+	real.state.restore(scene.game.state.snapshot())
+	if what != -1:
+		_ok(real.equip_from(id, scene.game.state.units[id].pos, what), "the rules allow it")
+	var u: Unit = real.state.units[id]
+	var f: Dictionary = Sheet.figures(real.state, u)
+	var words: Array = await _words()
+	_ok(words.has(str(u.weapon().get("name", "装備なし"))), "the strip names %s" % u.weapon().get("name", "装備なし"))
+	for key: String in ["attack", "hit", "speed", "avoid"]:
+		_ok(words.has(str(f.get(key, "－"))), "the strip: %s %s" % [key, f.get(key, "－")])
+	_ok(words.has("仮装備") == (scene.selection.gear != -1), "and says whether it is only tried on")
+
+
+func _untouched(before: Dictionary, size_: int, left: int, when: String) -> void:
+	_ok(scene.game.state.snapshot() == before and scene.game.history.size() == size_ and scene.game.rewinds == left, "%s: the battle, its history and the turns back are as they were" % when)
+
+
+func _gear() -> void:
+	await _fresh(func(_b: Battle) -> void: pass)
+	var game: Battle = scene.game
+	var rider: Unit = game.state.units["rider"]
+	var first: Dictionary = game.state.snapshot()
+	var steel: String = rider.weapon(1)["name"]
+	var iron: String = rider.weapon(0)["name"]
+	var to: Vector2i = _lonely("rider")
+	# 1. walk, another lance, back: nothing has happened
+	await _tap_tile(rider.pos)
+	_ok(ui.tools.visible and rider.hp == int(rider.stats.hp) and ui.usable().is_empty(), "the bag is there before walking, with nothing to drink")
+	await _strip_says("rider", -1)
+	await _tap_tile(to)
+	_ok(not ui.trade.visible and not ui.supply.visible, "nobody stands next to %s" % to)
+	await _open_bag()
+	var rows: Array = ui._dialog_taps.filter(func(b: Tap) -> bool: return str(b.name).begins_with("Key_row_"))
+	_ok(rows.size() == rider.inventory.size() and rows.all(func(b: Tap) -> bool: return b.size.y >= 112.0), "a row for each of the %d things" % rows.size())
+	await _dialog("row_0")
+	_ok(_accept_word() == "装備を外す" and not ui._shield.get_node("Key_accept").disabled, "what is in hand can be put away")
+	await _dialog("row_2")
+	_ok(_accept_word() == "使う" and ui._shield.get_node("Key_accept").disabled, "a draught without a wound cannot be used")
+	await _dialog("row_1")
+	_ok(_accept_word() == "装備する", "another weapon can be wielded")
+	var words: Array = await _words()
+	_ok(words.has("装備中") and words.any(func(w: String) -> bool: return w.contains("攻撃 ") and w.contains("→")), "the bag says what changes")
+	await _sit(0.3)
+	await _picture("gear_bag")
+	await _dialog("accept")
+	_ok(ui.dialog == "" and scene.selection.gear == 1 and scene.selection.pending["slot"] == 1 and scene.selection.destination == to, "tried on, still at the same square")
+	_untouched(first, 0, 3, "tried on")
+	await _strip_says("rider", 1)
+	_ok(scene.tiles != null and scene._whole_reach() == Combat.range_from(game.state, rider, {to: 0}, 1), "the reach on the floor is the one of this weapon from here")
+	await _picture("gear_tried")
+	await _hit(ui.detail, "detail")
+	words = await _words()
+	_ok(ui.dossier.visible and words.has("仮装備と地形") and words.has(steel), "the sheet knows it, too")
+	await _hit(ui.dossier.close_key, "close")
+	_ok(scene.selection.gear == 1, "and looking does not drop it")
+	await _hit(ui.cancel, "back")
+	_ok(scene.selection.unit == rider and scene.selection.destination == NONE and scene.selection.gear == -1 and scene.selection.pending.is_empty(), "back: neither walk nor weapon")
+	_untouched(first, 0, 3, "back")
+	await _strip_says("rider", -1)
+	_ok(_figures_stand(), "the figure has not moved")
+	await _hit(ui.cancel, "back")
+	# 2. tried on before walking, then a walk and the wait: one line of history
+	await _tap_tile(rider.pos)
+	await _open_bag()
+	await _dialog("row_1")
+	await _dialog("accept")
+	_ok(scene.selection.gear == 1 and scene.selection.destination == NONE and ui.finish.label == "待機", "tried on before walking: the wait is offered at once")
+	await _tap_tile(to)
+	_ok(scene.selection.pending["slot"] == 1, "it stays on while a square is chosen")
+	await _hit(ui.finish, "wait")
+	await _still()
+	_ok(twin.act("rider", to, NONE, 1) and twin.state.snapshot() == game.state.snapshot() and game.history.size() == 1, "walk, weapon and wait are one order")
+	_ok(rider.weapon()["name"] == steel and rider.acted, "and it is in hand")
+	_ok(ui.told(game.history[0]) == "%s：%sに持ち替えて待機" % [rider.title, steel], "the history says: " + ui.told(game.history[0]))
+	# 3. a weapon that was only looked at in a forecast is not put on by the wait
+	await _fresh(func(b: Battle) -> void: _face_off(b, 1, int(b.state.units[_foe()].stats.hp)))
+	game = scene.game
+	for id: String in ["hero", _foe()]:
+		_put(id, game.state.units[id].pos)
+	await _tap_tile(Vector2i(5, 8))
+	await _tap_tile(Vector2i(7, 9))
+	await _tap_tile(Vector2i(8, 9))
+	if ui.forecast.newer.visible:
+		await _hit(ui.forecast.newer, "next weapon")
+	await _hit(ui.forecast.back, "back")
+	_ok(scene.selection.pending.get("kind", "") == "wait" and scene.selection.pending["slot"] == -1, "back from the forecast: a wait that changes nothing")
+	await _hit(ui.finish, "wait")
+	await _still()
+	_ok(twin.act("hero", Vector2i(7, 9)) and twin.state.snapshot() == game.state.snapshot(), "the twin battle agrees on the plain wait")
+	_ok(ui.told(game.history[0]).ends_with("：待機"), "the history says: " + ui.told(game.history[0]))
+	# 4. after a deal the walk is settled: changes are carried out at once, and everything else stays open
+	await _fresh(func(b: Battle) -> void:
+		_face_off(b, 3, int(b.state.units[_foe()].stats.hp))
+		b.state.units["wshield"].pos = Vector2i(7, 8))
+	game = scene.game
+	for id: String in ["hero", "wshield", _foe()]:
+		_put(id, game.state.units[id].pos)
+	var hero: Unit = game.state.units["hero"]
+	await _tap_tile(Vector2i(5, 8))
+	await _tap_tile(Vector2i(7, 9))
+	await _open_bag()
+	await _dialog("row_0")
+	await _dialog("accept")
+	_ok(scene.selection.gear == Battle.UNEQUIP, "empty hands are only tried on")
+	await _hit(ui.trade, "trade")
+	await _hit(ui.exchange.own[1], "own 1")
+	await _hit(ui.exchange.other[4], "a free place")
+	await _hit(ui.exchange.close_key, "close")
+	await _still()
+	_ok(hero.move_locked and hero.pos == Vector2i(7, 9) and hero.equipped == 0 and scene.selection.gear == -1, "the deal settles the walk and nothing else")
+	_ok(scene.hud.notice.contains("取り消されました"), "and it is said that the trial is over: " + scene.hud.notice)
+	_ok(twin.trade("hero", Vector2i(7, 9), "wshield", 1, -1) and twin.state.snapshot() == game.state.snapshot(), "the twin battle agrees on the deal")
+	await _open_bag()
+	words = await _words()
+	_ok(words.has("移動は確定済みです"), "the bag says that the walk is settled")
+	await _dialog("row_0")
+	await _dialog("accept")
+	await _still()
+	_ok(hero.equipped == -1 and not hero.acted and scene.selection.unit == hero, "put away at once, the order stays open")
+	_ok(twin.equip_from("hero", Vector2i(7, 9), Battle.UNEQUIP) and twin.state.snapshot() == game.state.snapshot(), "the twin battle agrees on empty hands")
+	_ok(ui.told(game.history[-1]) == hero.title + "：装備を外す", "the history says: " + ui.told(game.history[-1]))
+	await _strip_says("hero", -1)
+	_ok(ui.trade.visible and ui.finish.label == "待機", "another deal and the wait stay open")
+	await _picture("gear_locked_bare")
+	await _open_bag()
+	await _dialog("row_0")
+	_ok(_accept_word() == "装備する", "it can be taken up again")
+	await _dialog("accept")
+	await _still()
+	_ok(hero.equipped == 0 and twin.equip_from("hero", Vector2i(7, 9), 0) and twin.state.snapshot() == game.state.snapshot(), "and is")
+	_ok(ui.told(game.history[-1]).ends_with("を装備"), "the history says: " + ui.told(game.history[-1]))
+	await _open_bag()
+	await _dialog("row_0")
+	await _dialog("accept")
+	await _still()
+	twin.equip_from("hero", Vector2i(7, 9), Battle.UNEQUIP)
+	await _tap_tile(Vector2i(8, 9))
+	_ok(scene.selection.pending.get("kind", "") == "attack" and scene.selection.pending["slot"] == 0 and ui.forecast.model["left"]["item"] == hero.weapon(0)["name"], "with empty hands an enemy is attacked with a named weapon")
+	await _hit(ui.forecast.go, "go")
+	await _still()
+	_ok(hero.acted and twin.act("hero", Vector2i(7, 9), Vector2i(8, 9), 0) and twin.state.snapshot() == game.state.snapshot(), "the twin battle agrees on the blow")
+	await _hit(ui.rewind, "rewind")
+	await _sit(0.5)
+	words = await _words()
+	_ok(words.has(hero.title + "：装備を外す"), "the scroll shows it: %s" % [words])
+	await _picture("gear_history")
+	await _hit(ui._shield.get_node("Key_dialog_close"), "close")
+	print("[GEAR] tried on and taken back; before and after walking; settled by a deal: %s / %s" % [iron, steel])
+
+
+func _bare() -> void:
+	var at: Vector2i = Vector2i(6, 9)
+	var foe: String = _foe()
+	var setup: Callable = func(b: Battle) -> void:
+		b.state.units[foe].pos = Vector2i(8, 9)
+		b.state.units[foe].active = true
+	await _fresh(setup)
+	var game: Battle = scene.game
+	for id: String in ["wshield", foe]:
+		_put(id, game.state.units[id].pos)
+	var tank: Unit = game.state.units["wshield"]
+	var first: Dictionary = game.state.snapshot()
+	# the same wait with the axe in hand: this one strikes back
+	var armed: Battle = Battle.new(scene.war())
+	setup.call(armed)
+	armed.act("wshield", at)
+	armed.end_turn()
+	var replies: Array = [0]
+	armed.changed.connect(func(events: Array) -> void: replies[0] += events.filter(func(e: Dictionary) -> bool: return e["kind"] == "strike" and e["unit"] == "wshield").size())
+	while armed.enemy_step():
+		pass
+	_ok(replies[0] > 0, "with the axe in hand there are %d replies" % replies[0])
+	await _tap_tile(tank.pos)
+	await _tap_tile(at)
+	await _open_bag()
+	await _dialog("row_0")
+	_ok(_accept_word() == "装備を外す", "the axe can be put away")
+	await _sit(0.3)
+	await _picture("bare_bag")
+	await _dialog("accept")
+	_ok(scene.selection.pending["slot"] == Battle.UNEQUIP and (scene._whole_reach() as Dictionary).is_empty(), "empty hands, no reach")
+	_untouched(first, 0, 3, "empty hands tried on")
+	await _strip_says("wshield", Battle.UNEQUIP)
+	await _picture("bare_strip")
+	await _hit(ui.finish, "wait")
+	await _still()
+	var bag: Array = tank.inventory.duplicate(true)
+	_ok(tank.equipped == -1 and tank.acted and tank.pos == at and game.history.size() == 1, "waits with empty hands, one line of history")
+	_ok(bag == first["units"]["wshield"]["inventory"], "the bag keeps its order")
+	_ok(twin.act("wshield", at, NONE, Battle.UNEQUIP) and twin.state.snapshot() == game.state.snapshot(), "the twin battle agrees")
+	_ok(ui.told(game.history[0]) == tank.title + "：装備を外して待機", "the history says: " + ui.told(game.history[0]))
+	await _leave_and_return("waiting with empty hands")
+	game = scene.game
+	tank = game.state.units["wshield"]
+	_ok(tank.equipped == -1, "still empty hands from the slot")
+	await _open_sheet("wshield")
+	var words: Array = await _words()
+	_ok(words.any(func(w: String) -> bool: return w.begins_with("装備なし")) and not words.has("装備"), "the sheet says that nothing is in hand")
+	await _fits("the sheet of empty hands")
+	await _picture("bare_sheet")
+	await _hit(ui.dossier.close_key, "close")
+	await _hit(ui.cancel, "back")
+	# the enemy's turn
+	var seen: int = _events.size()
+	await _end_turn(1)
+	twin.end_turn()
+	while twin.enemy_step():
+		pass
+	var after: Dictionary = game.state.snapshot()
+	_ok(twin.state.snapshot() == after, "the twin battle agrees after the enemy's turn")
+	var blows: int = _events.slice(seen).filter(func(e: Dictionary) -> bool: return e["kind"] == "strike" and e["target"] == "wshield").size()
+	_ok(blows > 0 and _strikes(seen, "wshield").is_empty(), "%d blows against empty hands, no reply" % blows)
+	_ok(tank.alive() and tank.equipped == -1, "and the hands stay empty")
+	_board_agrees("turn 2")
+	await _leave_and_return("after the enemy's turn")
+	game = scene.game
+	# time back to before the wait, and the same once more
+	await _hit(ui.rewind, "rewind")
+	await _sit(0.4)
+	await _until(func() -> bool: return ui.past.settled(), 2.0)
+	for i: int in range(12):                       # the oldest line is at the end of the scroll
+		if ui.past.box(0).end.y <= ui.past.size.y:
+			break
+		await _drag(ui.past.global_position + ui.past.size * Vector2(0.4, 0.8), Vector2(0.0, -ui.past.size.y * 0.55))
+		await _until(func() -> bool: return ui.past.settled(), 2.0)
+	words = await _words()
+	_ok(words.has(game.state.units["wshield"].title + "：装備を外して待機"), "the scroll shows the wait with empty hands")
+	await _picture("bare_history")
+	await _hit(ui._shield.get_node("Key_dialog_close"), "close")
+	await _wind_back(0, 2)
+	twin.rewind(0)
+	_ok(game.state.snapshot() == first and twin.state.snapshot() == first, "back: the axe is in hand, the walk not done")
+	_ok(game.state.units["wshield"].equipped == 0, "armed again")
+	await _leave_and_return("after the turn back")
+	game = scene.game
+	await _tap_tile(game.state.units["wshield"].pos)
+	await _strip_says("wshield", -1)
+	await _tap_tile(at)
+	await _open_bag()
+	await _dialog("row_0")
+	await _dialog("accept")
+	await _hit(ui.finish, "wait")
+	await _still()
+	await _end_turn(1)
+	_ok(game.state.snapshot() == after, "the same orders bring the same turn, blow by blow")
+	print("[BARE] %d blows taken without a reply (armed: %d replies); slot, time and repetition agree" % [blows, replies[0]])
 
 
 # --- Frame times --------------------------------------------------------------------------------------------------

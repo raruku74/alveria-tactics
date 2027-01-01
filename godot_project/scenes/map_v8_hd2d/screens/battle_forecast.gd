@@ -190,7 +190,10 @@ func _side(m: Dictionary, x: float, w: float, right: bool) -> void:
 			c.draw_rect(Rect2(box.position.x, box.position.y + 14.0, 1.5, 92.0), Color(Ink.GOLD, 0.35))
 		var cell: Dictionary = cells[i]
 		var dead: bool = cell.get("off", false)
-		Ink.say(c, Ink.bold, Rect2(box.position.x + 8.0, y2 + 6.0, third - 16.0, 36.0), cell["title"], 28, Ink.MUTED, 0.5)
+		var risk: bool = m.get("risk", false)          # only if our blow misses: amber, and never part of the arrows or the bars
+		if risk:
+			c.draw_rect(Rect2(box.position.x + 4.0, y2 + 4.0, third - 8.0, 112.0), Color(Ink.WARN, 0.10))
+		Ink.say(c, Ink.bold, Rect2(box.position.x + 8.0, y2 + 6.0, third - 16.0, 36.0), cell["title"], 28, Ink.MUTED if not risk else Ink.WARN, 0.5)
 		var v: String = cell["value"]
 		var times: int = int(cell.get("times", 1))
 		var row: Rect2 = Rect2(box.position.x + 8.0, y2 + 40.0, third - 16.0, 74.0)
@@ -198,10 +201,10 @@ func _side(m: Dictionary, x: float, w: float, right: bool) -> void:
 			var wv: float = Ink.wide(Ink.serif, v, 64)
 			var wt: float = Ink.wide(Ink.serif, "×%d" % times, 46)
 			var x0: float = row.get_center().x - (wv + wt + 6.0) * 0.5
-			Ink.say(c, Ink.serif, Rect2(x0, row.position.y, wv + 1.0, row.size.y), v, 64, Ink.PALE, 0.0, 6)
+			Ink.say(c, Ink.serif, Rect2(x0, row.position.y, wv + 1.0, row.size.y), v, 64, Ink.PALE if not risk else Ink.WARN, 0.0, 6)
 			Ink.say(c, Ink.serif, Rect2(x0 + wv + 6.0, row.position.y + 6.0, wt + 1.0, row.size.y - 6.0), "×%d" % times, 46, Ink.GOLD_HI, 0.0, 6)
 		else:
-			Ink.say(c, Ink.serif, row, v, 64 if not dead else 40, Ink.PALE if not dead else Color("8b93ac"), 0.5, 6)
+			Ink.say(c, Ink.serif, row, v, 64 if not dead else 40, Color("8b93ac") if dead else (Ink.WARN if risk else Ink.PALE), 0.5, 6)
 	_badges(m, l, r, right)
 
 
@@ -359,9 +362,9 @@ static func rows_of(plan: Dictionary, volley: int) -> Array:
 		var why: String = "反撃できない"
 		if plan["can_reply"]:
 			why = "反撃を封じる"
-		elif not b.is_empty():
+		elif plan["target_broken"]:                  # broken for certain by the first blow
 			why = "ブレイク中"
-		rows.append({"ours": false, "kind": "sealed" if plan["can_reply"] or not b.is_empty() else "none", "label": why, "value": ""})
+		rows.append({"ours": false, "kind": "sealed" if plan["can_reply"] or plan["target_broken"] else "none", "label": why, "value": ""})
 	for i: int in range(first, ours.size()):
 		rows.append({"ours": true, "kind": "hit", "label": "追撃", "value": str(int(ours[i]))})
 	for i: int in range(1, theirs.size()):
@@ -413,7 +416,12 @@ static func model_of(game: Battle, plan: Dictionary, faces: Dictionary, choices:
 		r["after"] = int(plan["target_hp"])
 		l["cells"] = _cells(a, volley * (2 if a["follow"] else 1))
 		_spend(l, u, int(plan["slot"]), (a["strikes"] as Array).size(), int(art.get("cost", 1)))
-		if b.is_empty() or (b["strikes"] as Array).is_empty():
+		if risky(plan):
+			r["risk"] = true
+			r["cells"] = _cells(b, 2 if b["follow"] and not a["follow"] else 1)
+			for cell: Dictionary in r["cells"]:
+				cell["title"] = "反撃" + str(cell["title"])
+		elif b.is_empty() or (b["strikes"] as Array).is_empty():
 			r["cells"] = _cells({}, 0)
 		else:
 			r["cells"] = _cells(b, 2 if b["follow"] and not a["follow"] else 1)
@@ -421,6 +429,8 @@ static func model_of(game: Battle, plan: Dictionary, faces: Dictionary, choices:
 		_talk(l["badges"], a)
 		if not b.is_empty():
 			_talk(r["badges"], b)
+		if risky(plan):
+			r["badges"].push_front(["外した場合の反撃", "danger", "bad"])
 		if plan["target_broken"]:
 			r["badges"].push_front(["BREAK", "broken", "break"])
 		if v.max_shields > 0:
@@ -451,6 +461,11 @@ static func model_of(game: Battle, plan: Dictionary, faces: Dictionary, choices:
 	m["left"] = l
 	m["right"] = r
 	return m
+
+
+## Nobody strikes back in the exchange as foretold, but somebody would after a miss.
+static func risky(plan: Dictionary) -> bool:
+	return plan["kind"] == "attack" and not plan["countered"] and plan["can_reply"] and int(plan["attack"]["hit"]) < 100 and not (plan["counter"] as Dictionary).is_empty()
 
 
 static func _person(u: Unit, faces: Dictionary) -> Dictionary:

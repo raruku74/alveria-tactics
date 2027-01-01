@@ -126,8 +126,9 @@ func _gui_input(e: InputEvent) -> void:
 # --- Numbers --------------------------------------------------------------------------------------------------
 
 ## Fighting numbers of somebody where they stand, by the rules of the engine, before any opponent is known.
-static func figures(state: RefCounted, u: Unit) -> Dictionary:
-	var item: Dictionary = u.weapon()
+## `slot`: with what in hand; below -1 with nothing.
+static func figures(state: RefCounted, u: Unit, slot: int = -1) -> Dictionary:
+	var item: Dictionary = u.weapon(slot)
 	var near: bool = not u.skills.is_empty() and state.adjacent_ally(u, u.pos)
 	var ground: Dictionary = state.grid.tile(u.pos)
 	var speed: int = Math.speed(u, item, near)
@@ -139,6 +140,11 @@ static func figures(state: RefCounted, u: Unit) -> Dictionary:
 		out["crit"] = 0 if item.get("no_crit", false) else int(item.crit) + floori(u.stat("skl", item, near) / 2.0) + u.stat("crit", item, near)
 		out["reach"] = Link.reach(item)
 	return out
+
+
+## Somebody who could carry a weapon and has none in hand.
+func bare() -> bool:
+	return not ui.wagon(unit) and unit.weapon(ui.hand(unit)).is_empty()
 
 
 func rank(family: String) -> String:
@@ -156,7 +162,7 @@ static func signed(n: int) -> String:
 
 ## The right column, line by line.
 func _gather() -> void:
-	_things = [{"kind": "head", "h": 46.0, "title": "所持品", "note": "%d / %d" % [unit.inventory.size(), int(unit.data.rules.max_items)]}]
+	_things = [{"kind": "head", "h": 46.0, "title": "所持品", "note": ("装備なし　" if bare() else "") + "%d / %d" % [unit.inventory.size(), int(unit.data.rules.max_items)]}]
 	for i: int in range(unit.inventory.size()):
 		var id: String = unit.inventory[i].id
 		if not unit.data.weapons.has(id):
@@ -165,7 +171,7 @@ func _gather() -> void:
 			continue
 		var d: Dictionary = unit.data.weapons[id]
 		var more: String = "・".join(Link.traits_of(d))
-		_things.append({"kind": "item", "h": 90.0 if more == "" else 126.0, "def": d, "uses": int(unit.inventory[i].uses), "held": i == unit.equipped, "able": not unit.weapon(i).is_empty(), "more": more})
+		_things.append({"kind": "item", "h": 90.0 if more == "" else 126.0, "def": d, "uses": int(unit.inventory[i].uses), "held": i == ui.hand(unit), "able": not unit.weapon(i).is_empty(), "more": more})
 	var worn: Dictionary = unit.accessory()
 	if not worn.is_empty():
 		_things.append({"kind": "worn", "h": 90.0, "name": worn.name, "icon": "ring" if unit.accessory_id.ends_with("ring") else "shield", "more": "・".join(Link.traits_of(worn))})
@@ -410,8 +416,8 @@ func _strengths(r: Rect2) -> void:
 	var x: float = r.position.x
 	var y: float = r.position.y
 	var w: float = r.size.x
-	var item: Dictionary = unit.weapon()
-	var f: Dictionary = figures(ui.scene.game.state, unit)
+	var item: Dictionary = unit.weapon(ui.hand(unit))
+	var f: Dictionary = figures(ui.scene.game.state, unit, ui.hand(unit))
 	_head(self, Rect2(x, y, w, 44.0), "能力", "")
 	y += 48.0
 	for s: Array in STATS:
@@ -427,7 +433,7 @@ func _strengths(r: Rect2) -> void:
 		Ink.bar(self, Rect2(x + 206.0, y + 19.0, w - 212.0, 13.0), float(now), s[2], -1.0, Ink.GOLD if now == base else tone, 0.0)
 		y += 51.0
 	y += 8.0
-	_head(self, Rect2(x, y, w, 44.0), "戦闘", "いまの装備と地形")
+	_head(self, Rect2(x, y, w, 44.0), "戦闘", "装備なし" if bare() else ("仮装備と地形" if ui.trying(unit) else "いまの装備と地形"))
 	y += 48.0
 	var heal: bool = f["kind"] == "heal"
 	var cells: Array = [["回復" if heal else "攻撃", str(f["attack"]) if f.has("attack") else "－"], ["命中", str(f["hit"]) if f.has("hit") and not heal else "－"], ["必殺", str(f["crit"]) if f.has("crit") and not heal else "－"], ["攻速", str(f["speed"])], ["回避", str(f["avoid"])], ["射程", f.get("reach", "－")]]

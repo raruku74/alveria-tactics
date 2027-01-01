@@ -18,6 +18,7 @@ const Exchange := preload("res://scenes/map_v8_hd2d/screens/battle_exchange.gd")
 const Band := preload("res://scenes/map_v8_hd2d/screens/battle_band.gd")
 const Bank := preload("res://scenes/map_v8_hd2d/field/play/bank.gd")
 const Battle := preload("res://scripts/core/battle.gd")
+const Choice := preload("res://scenes/map_v8_hd2d/field/play/selection.gd")
 const Unit := preload("res://scripts/core/battle_unit.gd")
 const Actions := preload("res://scripts/core/battle_actions.gd")
 const FIELD: String = "res://scenes/map_v8_hd2d/field/field.tscn"
@@ -56,7 +57,7 @@ var finish: Tap
 var cancel: Tap
 var trade: Tap                         ## belongings, with a companion next to the square
 var supply: Tap                        ## the convoy, next to the protagonist
-var tools: Tap                         ## what the chosen one carries and could use now
+var tools: Tap                         ## 持ち物: everything the chosen one carries, to wield, to put away, to use
 var view_key: Tap                      ## from above, as usual, from below
 var cut_key: Tap                       ## windows in walls and crowns round whoever stands behind them (H)
 var span: Tap                          ## 橋: walk to the lever and move the drawbridge
@@ -90,6 +91,8 @@ var _banner: Dictionary = {}
 var _queue: Array = []                 ## the order of action: [unit, state] with state now, next, wait, done
 var _queue_key: String = ""
 var _result_t: float = 0.0
+var _tales: Dictionary = {}            ## line of the history -> what was done with the equipment
+var _tale_stamp: Array = []
 var _armed: bool = false               ## an order of ours was the last thing that happened
 var _still_t: float = 0.0              ## how long everybody has been done with nothing else going on
 var _heard_tile: Vector2i = NONE
@@ -234,8 +237,8 @@ func _ready() -> void:
 	cancel = _key("戻る", "back", "back")
 	supply = _key("輸送隊", "bag", "supply")
 	trade = _key("交換", "swap", "trade")
-	tools = _key("道具", "flask", "item")
-	tools.tone = Ink.GOOD
+	tools = _key("持ち物", "sword", "item")
+	tools.tone = Ink.GOLD_HI
 	span = _key("橋", "lever", "bridge")
 	span.tone = Ink.WARN
 	span.voice = "-"                         # it answers with a refusal while somebody stands on the bridge
@@ -317,7 +320,7 @@ func _seat() -> void:
 func _seat_orders() -> void:
 	var s: Rect2 = Safe.rect(self)
 	var x: float = s.end.x - 136.0
-	for b: Tap in [cancel, sign_key, span, tools, supply, trade]:
+	for b: Tap in [cancel, tools, sign_key, span, supply, trade]:
 		b.place(Rect2(x, s.end.y - 272.0, 136.0, 124.0))
 		if b.visible or b == cancel:
 			x -= 146.0
@@ -506,7 +509,7 @@ func order(key: String) -> void:
 				_open_dialog("escort")
 			return
 		"item":
-			if not usable().is_empty():
+			if can_open_bag():
 				_open_dialog("item")
 			return
 		"inspect":
@@ -517,7 +520,7 @@ func order(key: String) -> void:
 				dossier.show_unit(who)
 			return
 		"confirm":
-			if not sel.pending.is_empty():
+			if not sel.pending.is_empty() or sel.waits():
 				sel.confirm()
 		"back":
 			sel.back()
@@ -527,7 +530,7 @@ func order(key: String) -> void:
 			_open_dialog("rewind")
 			return
 		"finish":
-			if sel.pending.get("kind", "") == "wait":
+			if sel.waits():
 				sel.confirm()
 			else:
 				_open_dialog("end")
@@ -573,7 +576,9 @@ func can_sign() -> bool:
 ## Something has changed hands: the rules have settled the walk, so every plan made before it is void. The chosen one
 ## stands on the new square with everything but walking still open.
 func _dealt() -> void:
+	var tried: bool = trying(scene.selection.unit)
 	_stand(scene.selection.unit)
+	_dropped(tried)
 	_sig = ""
 
 
@@ -581,6 +586,70 @@ func _stand(who: Unit) -> void:
 	scene.selection.inspect(who.pos)
 	scene.selection.pick(who.pos)                # proposes to wait there
 	scene._refresh()
+
+
+## The place in the bag that counts as worn: what is tried on while a wait is being planned, else the real one. Below zero: empty hands.
+func hand(u: Unit) -> int:
+	return scene.selection.hand() if scene.selection.unit == u else u.equipped
+
+
+func trying(u: Unit) -> bool:
+	return scene.selection.unit == u and scene.selection.gear != Choice.KEEP
+
+
+## Another order than the wait leaves what was only tried on behind; that is said, not passed over.
+func _dropped(tried: bool) -> void:
+	if tried:
+		scene.hud.notice = "仮の装備変更は取り消されました"
+
+
+func can_open_bag() -> bool:
+	var sel: RefCounted = scene.selection
+	return sel.actionable() and not sel.pending.has("other") and not sel.unit.inventory.is_empty()
+
+
+## What the golden key of the bag does with this thing: use, wield, doff or nothing.
+func deed(i: int) -> String:
+	var u: Unit = scene.selection.unit
+	if u == null or i < 0 or i >= u.inventory.size():
+		return ""
+	if usable().any(func(p: Dictionary) -> bool: return p["slot"] == i):
+		return "use"
+	if u.weapon(i).is_empty():
+		return ""
+	return "doff" if i == hand(u) else "wield"
+
+
+## A weapon from the bag, or Battle.UNEQUIP. Only tried on while the walk can still be taken back; once a deal has settled it, the rules do it at once.
+func put_on(what: int) -> void:
+	var sel: RefCounted = scene.selection
+	var u: Unit = sel.unit
+	if u == null:
+		return
+	var name_: String = u.weapon(what).get("name", "")
+	if not u.move_locked:
+		if not sel.wear(what):
+			Sound.se("ui_error")
+	elif scene.game.equip_from(u.id, u.pos, what):
+		_stand(u)
+		scene.hud.notice = "%sを装備しました" % name_ if name_ != "" else "装備を外しました"
+	else:
+		Sound.se("ui_error")
+	scene._attend()
+	scene._refresh()
+	_sig = ""
+
+
+## What changes with this in hand instead: [label, before, after]
+func compared(what: int) -> Array:
+	var u: Unit = scene.selection.unit
+	var now: Dictionary = Dossier.figures(scene.game.state, u, hand(u))
+	var then: Dictionary = Dossier.figures(scene.game.state, u, what)
+	var out: Array = []
+	for k: Array in [["attack", "回復" if then["kind"] == "heal" else "攻撃"], ["hit", "命中"], ["speed", "攻速"], ["avoid", "回避"]]:
+		var heal: bool = k[0] == "hit"                 # a staff that heals never misses
+		out.append([k[1], "－" if heal and now["kind"] == "heal" else str(now.get(k[0], "－")), "－" if heal and then["kind"] == "heal" else str(then.get(k[0], "－"))])
+	return out
 
 
 ## The plans of every tool that would do something for the chosen one where they are about to stand.
@@ -596,12 +665,6 @@ func usable() -> Array:
 			if plan.get("kind", "") == "item":
 				out.append(plan)
 	return out
-
-
-## Tools in the bag of the chosen one, whether they would help now or not.
-func carried() -> Array:
-	var u: Unit = scene.selection.unit
-	return range(u.inventory.size()).filter(func(i: int) -> bool: return scene.game.data.items.has(u.inventory[i].id)) if u != null else []
 
 
 ## Weapons and combat arts share one pair of arrows; only what reaches the target from here is offered.
@@ -653,16 +716,14 @@ func _open_dialog(what: String) -> void:
 			turn_.voice = "-"
 			turn_.enable(false)
 		"item":
-			var bag: Array = carried()
 			var plans: Array = usable()
-			for i: int in range(bag.size()):
-				var row: Tap = _dialog_key(Tap.make(Tap.Look.PLAIN), "row/%d" % bag[i], Rect2(box.position.x + 40.0, box.position.y + 156.0 + 122.0 * float(i), box.size.x - 80.0, 114.0))
-				var fit: Array = plans.filter(func(p: Dictionary) -> bool: return p["slot"] == bag[i])
-				row.painter = _paint_tool.bind(bag[i], fit[0] if not fit.is_empty() else {})
+			for i: int in range(scene.selection.unit.inventory.size()):
+				var row: Tap = _dialog_key(Tap.make(Tap.Look.PLAIN), "row/%d" % i, Rect2(box.position.x + 40.0, box.position.y + 156.0 + 122.0 * float(i), box.size.x - 80.0, 114.0))
+				var fit: Array = plans.filter(func(p: Dictionary) -> bool: return p["slot"] == i)
+				row.painter = _paint_belonging.bind(i, fit[0] if not fit.is_empty() else {})
 				row.voice = "ui_cursor_move"
-				row.enable(not fit.is_empty())
-			var use_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "使う", "check", 38), "accept", Rect2(box.get_center().x - 260.0, y, 520.0, 112.0))
-			use_.enable(false)
+			var do_: Tap = _dialog_key(Tap.make(Tap.Look.GOLD, "装備する", "check", 38), "accept", Rect2(box.end.x - 440.0, y, 400.0, 112.0))
+			do_.enable(false)
 			if plans.size() == 1:                # nothing to choose between
 				_dialog_order("row/%d" % plans[0]["slot"])
 		"bridge":
@@ -713,8 +774,8 @@ func dialog_box() -> Rect2:
 	if dialog == "rewind":
 		return Rect2((size - Vector2(1320.0, 1000.0)) * 0.5, Vector2(1320.0, 1000.0))
 	if dialog == "item":
-		var high: float = 306.0 + 122.0 * float(maxi(1, carried().size()))
-		return Rect2((size - Vector2(1040.0, high)) * 0.5 + Vector2(0.0, 26.0), Vector2(1040.0, high))
+		var high: float = 306.0 + 122.0 * float(maxi(1, scene.selection.unit.inventory.size() if scene.selection.unit != null else 1))
+		return Rect2((size - Vector2(1240.0, high)) * 0.5 + Vector2(0.0, 26.0), Vector2(1240.0, high))
 	if dialog == "escort":
 		var tall: float = 306.0 + 142.0 * float(maxi(1, scene.wagons_beside(place()).size()))
 		return Rect2((size - Vector2(1040.0, tall)) * 0.5 + Vector2(0.0, 26.0), Vector2(1040.0, tall))
@@ -743,6 +804,12 @@ func _dialog_order(key: String) -> void:
 			b.set_lit(b.name == "Key_row_%d" % choice)
 			if b.name == "Key_accept":
 				b.enable(true)
+				if dialog == "item":
+					var what: String = deed(choice)
+					b.enable(what != "")
+					b.symbol = "back" if what == "doff" else "check"
+					b.set_words({"use": "使う", "doff": "装備を外す"}.get(what, "装備する" if scene.game.data.weapons.has(scene.selection.unit.inventory[choice].id) else "使う"))
+					b.queue_redraw()
 				if dialog == "escort":
 					var w: Unit = scene.wagons_beside(place())[choice]
 					b.set_words("進行させる" if scene.game.state.escorts[w.id].paused else "待機させる")
@@ -774,9 +841,11 @@ func _dialog_order(key: String) -> void:
 				_end_turn()
 			"bridge":
 				var who: String = scene.selection.unit.id if scene.selection.unit != null else ""
+				var tried: bool = who != "" and trying(scene.selection.unit)
 				_close_dialog()
 				if who != "" and scene.game.toggle_bridge(who, scene.BRIDGE):
 					scene.selection.reset()
+					_dropped(tried)
 				scene._refresh()
 			"escort":
 				var near: Array[Unit] = scene.wagons_beside(place())
@@ -785,17 +854,26 @@ func _dialog_order(key: String) -> void:
 				var w: String = near[choice].id
 				var by: String = scene.selection.unit.id
 				var from: Vector2i = place()
+				var tried: bool = trying(scene.selection.unit)
 				_close_dialog()
 				if scene.game.set_escort_wait(by, w, not scene.game.state.escorts[w].paused, from):
 					scene.selection.reset()
+					_dropped(tried)
 				scene._refresh()
 			"item":
-				var chosen: Array = usable().filter(func(p: Dictionary) -> bool: return p["slot"] == choice)
-				if chosen.is_empty():
+				var what: String = deed(choice)
+				if what in ["wield", "doff"]:
+					var index: int = choice if what == "wield" else Battle.UNEQUIP
+					_close_dialog()
+					put_on(index)
+				if what != "use":
 					return
+				var chosen: Dictionary = usable().filter(func(p: Dictionary) -> bool: return p["slot"] == choice)[0]
+				var tried: bool = trying(scene.selection.unit)
 				_close_dialog()
-				if scene.game.act(chosen[0]["unit"], chosen[0]["to"], chosen[0]["to"], chosen[0]["slot"]):
+				if scene.game.act(chosen["unit"], chosen["to"], chosen["to"], chosen["slot"]):
 					scene.selection.reset()
+					_dropped(tried)
 				scene._refresh()
 	elif key == "back" and dialog != "result":
 		_close_dialog()
@@ -822,10 +900,11 @@ func told(h: Dictionary) -> String:
 		"attack": deed = other + "へ攻撃"
 		"heal": deed = other + "を回復"
 		"status": deed = other + "を妨害"
-		"wait", "move": deed = "待機"
+		"wait": deed = _gear_told(h, "待機")
+		"move": deed = "待機"
 		"item": deed = str(scene.game.data.items.get(h.get("item", ""), {}).get("name", "道具")) + "を使用"
 		"supply": deed = "輸送隊を使用"
-		"trade": deed = "装備を持ち替え" if h["other"] == h["unit"] else other + "と交換"
+		"trade": deed = _gear_told(h, "") if h["other"] == h["unit"] else other + "と交換"
 		"repair": deed = "武器を修理"
 		"bridge": deed = "跳ね橋を操作"
 		"escort_order": deed = other + "へ指示"
@@ -833,6 +912,45 @@ func told(h: Dictionary) -> String:
 		"ultimate": deed = "奥義を放つ"
 		_: deed = "行動"
 	return "%s：%s" % [scene.game.state.units[h["unit"]].title, deed]
+
+
+## The history only knows that somebody waited or changed equipment; with what shows in the two moments around it.
+func _gear_told(h: Dictionary, end: String) -> String:
+	var stamp: Array = [scene.game.get_instance_id(), scene.game.history.size(), scene.game.rewinds]
+	if stamp != _tale_stamp:
+		_tale_stamp = stamp
+		_tales = {}
+	var past_: Array = scene.game.history
+	var i: int = past_.size() - 1
+	while i >= 0 and not is_same(past_[i], h):
+		i -= 1
+	if i < 0:
+		return end if end != "" else "装備を変更"
+	if not _tales.has(i):
+		var then: Dictionary = scene.game.state.units[h["unit"]].snapshot() if i == past_.size() - 1 else _moment_of(past_[i + 1], h["unit"])
+		_tales[i] = _gear_words(_worn(_moment_of(h, h["unit"])), _worn(then), then, h["unit"], end)
+	return _tales[i]
+
+
+func _moment_of(h: Dictionary, id: String) -> Dictionary:
+	return bytes_to_var((h["bytes"] as PackedByteArray).decompress(h["size"], FileAccess.COMPRESSION_FASTLZ))["units"][id]
+
+
+## The thing in hand in a stored moment, {} for empty hands.
+func _worn(u: Dictionary) -> Dictionary:
+	return u["inventory"][u["equipped"]] if int(u["equipped"]) >= 0 and int(u["equipped"]) < (u["inventory"] as Array).size() else {}
+
+
+func _gear_words(before: Dictionary, after: Dictionary, then: Dictionary, id: String, end: String) -> String:
+	if before == after:
+		var bare: bool = after.is_empty() and end != "" and scene.game.state.units[id].team == "player" and not (then["inventory"] as Array).is_empty()
+		return "装備なしで待機" if bare else (end if end != "" else "装備を変更")
+	if after.is_empty():
+		return "装備を外して待機" if end != "" else "装備を外す"
+	var name_: String = str(scene.game.data.weapons.get(after["id"], {}).get("name", "武器"))
+	if before.is_empty():
+		return name_ + ("を装備して待機" if end != "" else "を装備")
+	return name_ + ("に持ち替えて待機" if end != "" else "に持ち替え")
 
 
 # --- The turn that ends by itself -----------------------------------------------------------------------------
@@ -1025,7 +1143,7 @@ func _process(delta: float) -> void:
 			Sound.se("ui_cursor_move")
 	var sel: RefCounted = scene.selection
 	var plan: Dictionary = sel.pending
-	var sig: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [sel.unit.id if sel.unit != null else "", plan.get("kind", ""), plan.get("to", ""), plan.get("target", ""), sel.slot, sel.art, scene.hud.hover_tile, scene.game.history.size(), scene.game.rewinds, sel.show_danger, busy(), scene.game.state.turn, dialog, scene.hud.paused, Cast.thumbs.size(), detail.is_hovered()]
+	var sig: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [sel.unit.id if sel.unit != null else "", plan.get("kind", ""), plan.get("to", ""), plan.get("target", ""), sel.slot, sel.art, scene.hud.hover_tile, scene.game.history.size(), scene.game.rewinds, sel.show_danger, busy(), scene.game.state.turn, dialog, scene.hud.paused, Cast.thumbs.size(), detail.is_hovered(), sel.gear]
 	if sig != _sig:
 		_sig = sig
 		_refresh()
@@ -1081,7 +1199,7 @@ func _refresh() -> void:
 	else:
 		forecast.close()
 		_aim = ""
-	var waiting: bool = plan.get("kind", "") == "wait"
+	var waiting: bool = sel.waits()
 	for b: Tap in [danger, rewind, finish, view_key, cut_key]:
 		b.visible = not fight and not quiet and (not scene.hud.paused or b != finish)
 	view_key.set_words(scene.view_name())
@@ -1098,7 +1216,7 @@ func _refresh() -> void:
 		span.tone = Ink.WARN if free else Color("8f9ab4")
 		span.queue_redraw()
 	sign_key.visible = not fight and not quiet and can_sign()
-	tools.visible = not fight and not quiet and not usable().is_empty()
+	tools.visible = not fight and not quiet and can_open_bag()
 	_seat_orders()
 	_line_up()
 	_tune()
@@ -1233,6 +1351,8 @@ func _paint() -> void:
 	var word: String = scene.hud.notice if scene.hud.notice != "" else sel.hint
 	if word == "" and sel.actionable() and sel.unit.move_locked:
 		word = "移動は確定済み　この場から行動できます"
+	if word == "" and sel.actionable() and trying(sel.unit):
+		word = "仮装備：%s　待機で確定・戻るで取り消し" % sel.unit.weapon(hand(sel.unit)).get("name", "装備なし")
 	if _still_t > 0.0:
 		word = "全員行動済み　敵の番へ進みます"
 	if word != "" and not fight and not busy():
@@ -1546,7 +1666,10 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 	Ink.plate(c, r, k, 14.0)
 	var x: float = r.position.x + 24.0
 	var y: float = r.position.y
-	var item: Dictionary = u.weapon()
+	var held: int = hand(u)
+	var item: Dictionary = u.weapon(held)
+	if trying(u):
+		Ink.badge(c, Vector2(r.position.x + 352.0, tag.position.y + 8.0), "仮装備", "", Color("5a4413"), Ink.WARN, k)
 	# job, movement, weapon
 	Ink.say(c, Ink.bold, Rect2(x, y + 14.0, 210.0, 48.0), "補給荷車" if wagon(u) else u.job.name, 32, Color(Ink.PALE, k))
 	Ink.icon(c, "boot", Rect2(x + 222.0, y + 22.0, 34.0, 34.0), Color(Ink.MUTED, k))
@@ -1554,11 +1677,14 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 	if not item.is_empty():
 		Ink.medal(c, Vector2(x + 24.0, y + 100.0), 24.0, Ink.family_icon(item.family), Ink.family_tone(item.family), k)
 		Ink.say(c, Ink.bold, Rect2(x + 58.0, y + 76.0, 190.0, 48.0), item.name, 32, Color(Ink.PALE, k))
-		Ink.say(c, Ink.bold, Rect2(x + 252.0, y + 76.0, 100.0, 48.0), "%d/%d" % [u.durability(), int(item.uses)], 28, Color(Ink.MUTED, k))
+		Ink.say(c, Ink.bold, Rect2(x + 252.0, y + 76.0, 100.0, 48.0), "%d/%d" % [u.durability(held), int(item.uses)], 28, Color(Ink.MUTED, k))
 	elif wagon(u):
 		var stop: bool = scene.game.state.escorts[u.id].paused
 		Ink.icon(c, "wagon", Rect2(x + 2.0, y + 78.0, 46.0, 46.0), Color(scene.Signs.TONES[u.id], k))
 		Ink.say(c, Ink.bold, Rect2(x + 58.0, y + 76.0, 290.0, 48.0), "待機中" if stop else "進行中", 32, Color(Ink.WARN if stop else Ink.GOOD, k))
+	else:
+		c.draw_arc(Vector2(x + 24.0, y + 100.0), 22.0, 0.0, TAU, 40, Color(Ink.MUTED, 0.8 * k), 2.0, true)
+		Ink.say(c, Ink.bold, Rect2(x + 58.0, y + 76.0, 290.0, 48.0), "装備なし", 32, Color(Ink.MUTED, k))
 	# life
 	var hx: float = x + 374.0
 	c.draw_rect(Rect2(hx - 14.0, y + 20.0, 1.5, 102.0), Color(Ink.GOLD, 0.4 * k))
@@ -1569,7 +1695,7 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 	# strengths
 	var sx: float = hx + 276.0
 	c.draw_rect(Rect2(sx - 14.0, y + 20.0, 1.5, 102.0), Color(Ink.GOLD, 0.4 * k))
-	var f: Dictionary = Dossier.figures(scene.game.state, u)
+	var f: Dictionary = Dossier.figures(scene.game.state, u, held)
 	var ground: Dictionary = scene.game.state.grid.tile(u.pos)
 	var heal: bool = f["kind"] == "heal"
 	var rows: Array = [
@@ -1597,7 +1723,7 @@ func _strip(c: Control, u: Unit, k: float) -> void:
 				if d.is_empty():
 					Ink.medal(c, p, 25.0, Ink.tool_icon(u.inventory[i].id), Ink.tool_tone(u.inventory[i].id), k, Ink.GOLD_LO)
 				else:
-					Ink.medal(c, p, 25.0, Ink.family_icon(d.family), Ink.family_tone(d.family), k, Ink.GOLD_HI if i == u.equipped else Ink.GOLD_LO)
+					Ink.medal(c, p, 25.0, Ink.family_icon(d.family), Ink.family_tone(d.family), k, Ink.GOLD_HI if i == held else Ink.GOLD_LO)
 			else:
 				c.draw_arc(p, 23.0, 0.0, TAU, 40, Color(Ink.GOLD_LO, 0.6 * k), 1.5, true)
 		var note: String = ""
@@ -1684,8 +1810,7 @@ func _paint_dialog() -> void:
 			Ink.say(c, Ink.serif, title, "荷馬車への指示", 48, Ink.GOLD_HI, 0.5, 6)
 			Ink.say(c, Ink.bold, line, "指示を出すと、%sの行動は終わります" % scene.selection.unit.title if scene.selection.unit != null else "", 30, Ink.MUTED, 0.5)
 		"item":
-			Ink.say(c, Ink.serif, title, "道具", 48, Ink.GOLD_HI, 0.5, 6)
-			Ink.say(c, Ink.bold, line, "使うと、%sの行動は終わります" % scene.selection.unit.title if scene.selection.unit != null else "", 30, Ink.MUTED, 0.5)
+			_paint_bag(c, r, title, line)
 
 
 ## The bridge from the side as it will be: two leaves between two quays, over the water.
@@ -1758,6 +1883,56 @@ func _paint_defeat(c: Control) -> void:
 	Ink.say(c, Ink.roman, Rect2(0.0, size.y * 0.22, size.x, 60.0), "DEFEAT", 48, Color(Ink.FOE, 0.9 * a), 0.5, 8)
 	Ink.say(c, Ink.serif, Rect2(0.0, size.y * 0.28, size.x, 210.0), "敗　北", 160, Color(1.0, 0.72, 0.66, a), 0.5, 16)
 	Ink.say(c, Ink.serif, Rect2(0.0, size.y * 0.50, size.x, 60.0), defeat_word(), 42, Color(Ink.PALE, a), 0.5, 8)
+
+
+## Head and foot of the bag: whose it is, what the choice changes, and what the golden key means for the walk.
+func _paint_bag(c: Control, r: Rect2, title: Rect2, line: Rect2) -> void:
+	var u: Unit = scene.selection.unit
+	if u == null:
+		return
+	Ink.say(c, Ink.serif, title, "%sの持ち物　%d/%d" % [u.title, u.inventory.size(), int(scene.game.data.rules.max_items)], 46, Ink.GOLD_HI, 0.5, 6)
+	var what: String = deed(choice)
+	if what in ["wield", "doff"]:
+		var parts: Array = compared(choice if what == "wield" else Battle.UNEQUIP)
+		var words: Array = parts.map(func(p: Array) -> String: return "%s %s" % [p[0], p[1] if p[1] == p[2] else "%s→%s" % [p[1], p[2]]])
+		Ink.say(c, Ink.bold, line, "　".join(words), 32, Ink.PALE, 0.5)
+	else:
+		var none: bool = u.weapon(hand(u)).is_empty()
+		Ink.say(c, Ink.bold, line, "いまは装備なし　品を選んでください" if none and choice < 0 else ("品を選んでください" if choice < 0 else ""), 30, Ink.MUTED, 0.5)
+	var one: String = "「待機」を押すまでは仮の装備です" if not u.move_locked else "移動は確定済みです"
+	var two: String = "「戻る」で移動ごと取り消せます" if not u.move_locked else "装備はすぐに変わり、行動は残ります"
+	if what == "use":
+		one = "使うと、%sの行動は終わります" % u.title
+		two = "仮の装備変更は取り消されます" if trying(u) else ""
+	elif choice >= 0 and what == "":
+		one = "いまは使えません" if scene.game.data.items.has(u.inventory[choice].id) else "この武器は装備できません"
+		two = ""
+	var at: Vector2 = Vector2(r.position.x + 48.0, r.end.y - 134.0)
+	Ink.say(c, Ink.bold, Rect2(at.x, at.y + (8.0 if two != "" else 32.0), r.size.x - 520.0, 48.0), one, 30, Ink.PALE)
+	Ink.say(c, Ink.bold, Rect2(at.x, at.y + 56.0, r.size.x - 520.0, 48.0), two, 30, Ink.MUTED)
+
+
+## One thing in the bag. Tools are drawn by _paint_tool; a weapon or a staff says what it is and whether it is in hand.
+func _paint_belonging(b: Tap, r: Rect2, a: float, slot_: int, plan: Dictionary) -> void:
+	var u: Unit = scene.selection.unit
+	if u == null or slot_ >= u.inventory.size():
+		return
+	var d: Dictionary = scene.game.data.weapons.get(u.inventory[slot_].id, {})
+	if d.is_empty():
+		_paint_tool(b, r, a, slot_, plan)
+		return
+	var able: bool = not u.weapon(slot_).is_empty()
+	var held: bool = slot_ == hand(u)
+	Ink.medal(b, r.position + Vector2(56.0, r.size.y * 0.5), 38.0, Ink.family_icon(d.family), Ink.family_tone(d.family), a, Ink.GOLD_HI if held else Ink.GOLD_LO)
+	Ink.say(b, Ink.serif, Rect2(r.position.x + 112.0, r.position.y + 10.0, 420.0, 50.0), d.name, 40, Color(Ink.PALE if able else Ink.MUTED, a))
+	Ink.say(b, Ink.bold, Rect2(r.position.x + 540.0, r.position.y + 10.0, 260.0, 50.0), "耐久 %d/%d" % [int(u.inventory[slot_].uses), int(d.uses)], 30, Color(Ink.GOLD_HI, a))
+	Ink.say(b, Ink.bold, Rect2(r.position.x + 112.0, r.position.y + 62.0, 760.0, 40.0), exchange.about(u.inventory[slot_]), 28, Color(Ink.MUTED, a))
+	var tail: String = "" if able else "装備できない"
+	if held:
+		tail = "仮装備中" if trying(u) else "装備中"
+	elif trying(u) and slot_ == u.equipped:
+		tail = "もとの装備"
+	Ink.say(b, Ink.serif, Rect2(r.end.x - 264.0, r.position.y, 240.0, r.size.y), tail, 38, Color((Ink.WARN if trying(u) else Ink.ALLY) if held else Ink.MUTED, a), 1.0, 6)
 
 
 ## A tool of the chosen one: what it is, how often it still works, and what it would do now.
