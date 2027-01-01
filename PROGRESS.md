@@ -572,7 +572,7 @@ foreach ($suite in 'run_tests','run_campaign_tests','run_official_tests','run_tr
 - 通常版の試遊結果は、コア更新で敵の選ぶ手が変わり、生存が跳ね橋 9 → 8 人、北の迂回 10 → 9 人になった（画面なしのテストでも同じ差）。
 - **未確認**：Galaxy S26 Ultra 実機、APK、人が遊んだときの手応え、今回の版の FPS。
 - 画面写真は `docs/screenshots/map_v8_hd2d/23`〜`31`。詳細は `scenes/map_v8_hd2d/README.md`。
-- **Galaxy S26 Ultra 用 APK v2 ビルド＆事前検証完了（2027-01-02、`builds/alveria_map_v8_conquest_v2.apk`・`173.28 MB`・`version/code=3`）**：`--export-pack` → `--main-pack --mobile-test --conquest` にて `nominal`（82/82）・`bare`（120/120）失敗 0・エラー 0 を確認後、`apksigner` v2/v3 署名 PASS・`project.godot` 差分 0 復元完了。実機確認待ち。
+- **Galaxy S26 Ultra 用 APK v2 実機検証 PASS（2027-01-02、`builds/alveria_map_v8_conquest_v2.apk`・`173.28 MB`・`version/code=3`）**：`--export-pack` → `--main-pack --mobile-test --conquest` にて `nominal`（82/82）・`bare`（120/120）失敗 0・エラー 0、`apksigner` v2/v3 署名 PASS・`project.godot` 差分 0 復元。監督による Galaxy S26 Ultra 実機にて名目予測＆統合「持ち物」（単独持ち替え・丸腰待機）の正常動作を確認 PASS！
 
 ## 08 アルタン草原連合 HD-2D 見本＆69種部品箱（2027-01-02 / Claude Duet・監督承認｜🎉 全大陸バイオーム 100% コンプリート！！）
 
