@@ -1,0 +1,108 @@
+{
+  "map_id": "altan_white_horse_camp_sample",
+  "display_name": "大草原の白馬営と浅瀬の渡し",
+  "note": "画作りの見本用の仮マップ。マップ名、地形の数値、野火・風・馬群の決まりはすべて提案・未承認。特定の章や物語、特定の部族とは関係しない",
+  "dimensions": {
+    "width": 24,
+    "height": 18
+  },
+  "elevation_step_m": 1.0,
+  "water_level_m": -0.3,
+  "grid_rows": [
+    "KKKK........22GGGGGGGGG2",
+    "KKKK..hhhh..22GGGGGGGGG2",
+    "1111..hhhh..222222222222",
+    "1111..hhhh..222222222222",
+    ".bb.......cd1111DDD11111",
+    ".aa.......cd1111CCC11GGG",
+    "~~~www~~....111111111GGG",
+    "~~~www~~~~..111111HH1GGG",
+    "~~~www~~~~~.111111111111",
+    "........~~~~bbbb111111TT",
+    "...hhhhh.~~~aaaa111111TT",
+    ".H.hhhhh.~~~FFFF..bb....",
+    "PPP.hhhh.wwwwhhhh.aa.QQQ",
+    "PPP.hhhh.wwwwhhhh.rr.QQQ",
+    "PPP.hhhh.wwwwhhhhHrr.QQQ",
+    ".........wwwwhhhh.rr....",
+    "rrrrrrrrrwwwwrrrrrrr....",
+    ".........~~~~..........."
+  ],
+  "tile_legend": {
+    ".": {"terrain": "草原", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "r": {"terrain": "荷車道", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "1": {"terrain": "丘の草地", "elevation": 1, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "2": {"terrain": "白馬営の丘", "elevation": 2, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "a": {"terrain": "草の斜面", "elevation": 0.25, "connects_elevations": [0, 0.5], "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "b": {"terrain": "草の斜面", "elevation": 0.75, "connects_elevations": [0.5, 1], "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "c": {"terrain": "草の斜面", "elevation": 0.25, "connects_elevations": [0, 0.5], "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "d": {"terrain": "草の斜面", "elevation": 0.75, "connects_elevations": [0.5, 1], "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "C": {"terrain": "草の斜面", "elevation": 1.25, "connects_elevations": [1, 1.5], "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "D": {"terrain": "草の斜面", "elevation": 1.75, "connects_elevations": [1.5, 2], "passable": {"infantry": true, "cavalry": true}, "move_cost": 1},
+    "h": {"terrain": "背の高い穂草", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1, "avoid": 15, "fuel": true, "when": {"burning": {"terrain": "燃える穂草", "passable": {"infantry": false, "cavalry": false}, "move_cost": 99, "avoid": 0}, "burnt": {"terrain": "焼け跡", "avoid": 0}, "flat": {"terrain": "踏みしだかれた草", "avoid": 0}}},
+    "w": {"terrain": "浅瀬の渡し", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 2, "cavalry_move_cost": 1, "avoid": -10},
+    "F": {"terrain": "馬防柵", "elevation": 0, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99, "burns": true, "when": {"burning": {"terrain": "燃える馬防柵"}, "burnt": {"terrain": "焼け落ちた馬防柵", "passable": {"infantry": true, "cavalry": true}, "move_cost": 1}}},
+    "P": {"terrain": "空の囲い", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1, "states": {"herd_west": {"terrain": "馬群のいる囲い", "passable": {"infantry": false, "cavalry": false}, "move_cost": 99}}},
+    "Q": {"terrain": "空の囲い", "elevation": 0, "passable": {"infantry": true, "cavalry": true}, "move_cost": 1, "states": {"herd_east": {"terrain": "馬群のいる囲い", "passable": {"infantry": false, "cavalry": false}, "move_cost": 99}}},
+    "~": {"terrain": "川の深み", "elevation": 0, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "K": {"terrain": "岩丘", "elevation": 1, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "G": {"terrain": "連結ゲル", "elevation": 2, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "T": {"terrain": "見張り櫓", "elevation": 1, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99},
+    "H": {"terrain": "焚き火", "elevation": 0, "passable": {"infantry": false, "cavalry": false}, "move_cost": 99}
+  },
+  "fences": {
+    "note": "柵のあるマスの境目 [x0, z0, x1, z1]。通れない",
+    "lines": [[0, 12, 3, 12], [0, 15, 3, 15], [21, 12, 24, 12], [21, 15, 24, 15]]
+  },
+  "gear_rule": {
+    "note": "提案・未承認",
+    "use": "光る枠のマスに立つと使える。敵味方どちらも、だれでも使える",
+    "costs": "使ったユニットは、そのターンの行動を終える",
+    "everyone_on_it": "燃え広がるマス、馬の走る道、群れが入る囲いにいた者は、いちばん近い通れるマスへよける。ダメージはない",
+    "never_locked_in": "風・野火・群れのどの組み合わせでも、どのマスからもほかのマスへ歩いて戻れる。炎に囲まれそうな穂草は同時に燃え、中の者は先によける"
+  },
+  "fire_rule": {
+    "note": "提案・未承認",
+    "turns_burning": 1,
+    "spreads": {"downwind": 2, "sideways": 1, "upwind": 0},
+    "smoke": {"tiles_downwind": 3, "bow_and_magic_hit": -20},
+    "burnt": "回避の補正がなくなり、二度と燃えない。先に焼いておけば火を止める帯になる",
+    "fence": "馬防柵に届くと柵も燃え、焼け落ちた跡は通れる。白馬営へ登る斜面が開く",
+    "seconds_per_turn_in_sample": 1.1
+  },
+  "wind_rule": {
+    "note": "提案・未承認。見本ではボタンで変わる",
+    "turns_between_changes": 3,
+    "turns_of_warning": 1,
+    "read_from": "旗、吹き流し、煙、草の波、雲の影"
+  },
+  "herd_rule": {
+    "note": "提案・未承認",
+    "lane": [[20, 13], [19, 13], [18, 13], [17, 13], [16, 13], [15, 13], [14, 13], [13, 13], [12, 13], [11, 13], [10, 13], [9, 13], [8, 13], [7, 13], [6, 13], [5, 13], [4, 13], [3, 13], [20, 14], [19, 14], [18, 14], [17, 14], [16, 14], [15, 14], [14, 14], [13, 14], [12, 14], [11, 14], [10, 14], [9, 14], [8, 14], [7, 14], [6, 14], [5, 14], [4, 14], [3, 14]],
+    "tramples": "道の穂草は倒れて回避の補正がなくなり、燃えない",
+    "pushed_infantry_move_next_turn": -2,
+    "pushed_cavalry_move_next_turn": 0,
+    "pen": "群れのいる囲いには入れない。空いた囲いは通れる"
+  },
+  "gear": [
+    {"id": "fire", "name": "穂草の野火", "states": ["whole", "burning", "burnt"], "start": "whole", "flags": {"whole": [], "burning": [], "burnt": []}, "color": 0, "spots": [{"tile": [2, 11], "name": "西の野営の焚き火", "lights": [[3, 11], [3, 10]]}, {"tile": [17, 15], "name": "渡し場の焚き火", "lights": [[16, 15], [16, 14]]}], "text": {"whole": "焚き火の枝で穂草に火を放つ。火は1ターンに風下へ2マス、横へ1マス走り、風上へは進まない。1ターンで燃え尽きて焼け跡になる。", "burning": "野火が風下へ走っている。燃えるマスには入れず、3マス風下まで煙が流れる。", "burnt": "焼け跡には回避の補正がなく、もう燃えない。「戻す」で穂草が元に戻る。"}, "verb": {"whole": "火を放つ", "burning": "火を放つ", "burnt": "火を放つ"}, "done": {"whole": "火はもう燃え移る草がない。", "burning": "穂草に火がついた。火は風下へ走る。", "burnt": "野火は燃え尽きた。"}, "short": {"whole": "穂草は立っている", "burning": "燃えている", "burnt": "焼け跡"}, "seconds": 1.1},
+    {"id": "herd", "name": "白馬の早駆け", "states": ["east", "west"], "start": "east", "flags": {"east": ["herd_east"], "west": ["herd_west"]}, "color": 1, "spots": [{"tile": [20, 12], "name": "東の囲いの木戸", "side": "east"}, {"tile": [2, 15], "name": "西の囲いの木戸", "side": "west"}], "text": {"east": "木戸を開けると、白馬の群れが浅瀬を渡って西の囲いまで駆け抜ける。道の2列にいる者は横へよける。踏まれた穂草は倒れ、火が渡らなくなる。", "west": "群れは西の囲いにいる。木戸を開けると、同じ道を駆けて東の囲いへ戻る。"}, "verb": {"east": "群れを放つ", "west": "群れを呼び戻す"}, "done": {"west": "群れが西の囲いに入った。踏まれた草の帯は、火を止める。", "east": "群れが東の囲いへ戻った。"}, "short": {"east": "群れは東の囲い", "west": "群れは西の囲い"}, "seconds": 5.2},
+    {"id": "wind", "name": "風向き", "states": ["west", "north", "east", "south"], "start": "west", "flags": {"west": [], "north": [], "east": [], "south": []}, "color": 2, "spots": [], "blows": {"west": [1, 0], "north": [0, 1], "east": [-1, 0], "south": [0, -1]}, "text": {"west": "", "north": "", "east": "", "south": ""}, "verb": {"west": "風を変える", "north": "風を変える", "east": "風を変える", "south": "風を変える"}, "done": {"west": "西風になった。火は東へ走る。", "north": "北風になった。火は南へ走る。", "east": "東風になった。火は西へ走る。", "south": "南風になった。火は北へ走る。"}, "short": {"west": "西風・東へ吹く", "north": "北風・南へ吹く", "east": "東風・西へ吹く", "south": "南風・北へ吹く"}, "seconds": 2.6}
+  ],
+  "actor": "elias",
+  "units": [
+    {"sprite": "elias", "side": "ally", "tile": [7, 15], "left": false, "move": 5, "reach": 1, "show": true, "hp": 0.9},
+    {"sprite": "knight_altan", "side": "ally", "tile": [14, 7], "left": true, "move": 4, "reach": 1, "hp": 1.0},
+    {"sprite": "guard_altan", "side": "ally", "tile": [6, 12], "left": false, "move": 4, "reach": 1, "hp": 0.75},
+    {"sprite": "guard_altan", "side": "ally", "tile": [16, 5], "left": true, "move": 4, "reach": 1, "hp": 1.0},
+    {"sprite": "guard_altan", "side": "ally", "tile": [20, 11], "left": true, "move": 4, "reach": 1, "hp": 0.6},
+    {"sprite": "guard_altan", "side": "ally", "tile": [19, 4], "left": false, "move": 4, "reach": 1, "hp": 1.0, "patrol": [[19, 4], [20, 4], [21, 4], [22, 4], [23, 4]]},
+    {"sprite": "enemy_soldier", "side": "foe", "tile": [12, 14], "left": false, "move": 4, "reach": 1, "show": true, "hp": 0.8},
+    {"sprite": "enemy_armor", "side": "foe", "tile": [6, 5], "left": true, "move": 3, "reach": 1, "hp": 1.0},
+    {"sprite": "enemy_soldier", "side": "foe", "tile": [14, 13], "left": false, "move": 4, "reach": 1, "hp": 0.7},
+    {"sprite": "enemy_boss", "side": "foe", "tile": [9, 5], "left": false, "move": 3, "reach": 1, "hp": 1.0},
+    {"sprite": "enemy_soldier", "side": "foe", "tile": [3, 3], "left": false, "move": 4, "reach": 1, "hp": 1.0},
+    {"sprite": "enemy_armor", "side": "foe", "tile": [4, 7], "left": true, "move": 3, "reach": 1, "hp": 0.5},
+    {"sprite": "enemy_soldier", "side": "foe", "tile": [5, 16], "left": false, "move": 4, "reach": 1, "hp": 1.0, "patrol": [[5, 16], [6, 16], [7, 16], [8, 16], [9, 16], [10, 16]]}
+  ]
+}

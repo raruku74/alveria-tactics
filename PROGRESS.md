@@ -572,3 +572,11 @@ foreach ($suite in 'run_tests','run_campaign_tests','run_official_tests','run_tr
 - 通常版の試遊結果は、コア更新で敵の選ぶ手が変わり、生存が跳ね橋 9 → 8 人、北の迂回 10 → 9 人になった（画面なしのテストでも同じ差）。
 - **未確認**：Galaxy S26 Ultra 実機、APK、人が遊んだときの手応え、今回の版の FPS。
 - 画面写真は `docs/screenshots/map_v8_hd2d/23`〜`31`。詳細は `scenes/map_v8_hd2d/README.md`。
+- **Galaxy S26 Ultra 用 APK v2 ビルド＆事前検証完了（2027-01-02、`builds/alveria_map_v8_conquest_v2.apk`・`173.28 MB`・`version/code=3`）**：`--export-pack` → `--main-pack --mobile-test --conquest` にて `nominal`（82/82）・`bare`（120/120）失敗 0・エラー 0 を確認後、`apksigner` v2/v3 署名 PASS・`project.godot` 差分 0 復元完了。実機確認待ち。
+
+## 08 アルタン草原連合 HD-2D 見本＆69種部品箱（2027-01-02 / Claude Duet・監督承認｜🎉 全大陸バイオーム 100% コンプリート！！）
+
+- `godot_project/scenes/biome_08_altan_hd2d_duet/`（99 ファイル・39.03 MB）：`biome_08_altan_hd2d_duet.tscn`（「大草原の白馬営と浅瀬の渡し」24×18・3段）＋ `kit_sample.tscn`（「夏営地の水場と車陣」）＋ **69種再利用キット（`stage/kit.gd`）**。
+- グランフェルド版 4 最適化＋不透明クッション＆少数穂板（マス表示時に自動で草が伏せる `duck_grass`）、5大黄金ルール＋南側視界確保＋Adreno 安全規約＆デッドロック防止（違反 0・外部依存 0・Tripo 重複 0）を完全遵守。
+- GTX 960（VSync なし）：PC 1080p 通常 **114.3〜174.0 fps**（最重の俯瞰＋野火炎上中でも **114.3 fps / 最大 9.41 ms**、軽量 **190.3〜274.4 fps**）、スマホ模擬 `1872×864` 900p 通常 **151.8〜223.3 fps（夕陽＋野火で最大 7.66 ms！）**（軽量 720p **196.4〜269.4 fps**）、`kit_sample` **115.3 / 203.6 fps**。
+- **承認ルール2種（約16,000通り検証・閉じ込め0）**：①穂草の野火（回避+15、風下2・横1マス/T延焼、風下3マス煙の弓魔命中-20提案、馬防柵を焼き落とし4マス新ルート開通、旗・草波・煙で風向き伝達）、②白馬の早駆け（敵味方操作可・行動終了、群れが浅瀬を渡り2列幅で歩兵退避＆次T移動-2提案［騎兵無効］＋穂草を踏み倒して防火帯化！）。本番微調整メモ：夕方の浅瀬は少し青緑寄りに調整可、穂草色も少し黄緑寄り可。
